@@ -1,0 +1,33 @@
+{
+  "type": "mekanismarmory:omega_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ASA",
+    "COC",
+    "HTH"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "S": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    "O": {
+      "item": "mekanism:mekasuit_boots"
+    },
+    "H": {
+      "item": "mekanism:hdpe_sheet"
+    },
+    "T": {
+      "item": "mekanism:teleportation_core"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_omega_boots",
+    "count": 1
+  }
+}

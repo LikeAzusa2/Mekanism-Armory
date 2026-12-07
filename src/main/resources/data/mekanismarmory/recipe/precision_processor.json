@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "APA",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    },
+    "A": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "P": {
+      "item": "mekanism:precision_sawmill"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:precision_processor",
+    "count": 1
+  }
+}

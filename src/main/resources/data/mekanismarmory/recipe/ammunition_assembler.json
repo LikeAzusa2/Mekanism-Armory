@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "ABA",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    },
+    "A": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "B": {
+      "item": "mekanism:combiner"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:ammunition_assembler",
+    "count": 1
+  }
+}

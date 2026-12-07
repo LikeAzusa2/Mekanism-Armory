@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pellet_antimatter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "mekanism:pellet_antimatter"}]}
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "mekanismarmory:module_quantum_judgment_unit"}
+    }
+  },
+  "requirements": [["has_pellet_antimatter", "has_the_recipe"]],
+  "rewards": {"recipes": ["mekanismarmory:module_quantum_judgment_unit"]}
+}

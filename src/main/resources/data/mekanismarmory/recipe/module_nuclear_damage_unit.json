@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["APA", "CBC", "APA"],
+  "key": {
+    "A": {"item": "mekanism:alloy_atomic"},
+    "P": {"item": "mekanism:pellet_polonium"},
+    "C": {"item": "mekanism:ultimate_control_circuit"},
+    "B": {"item": "mekanism:module_base"}
+  },
+  "result": {"id": "mekanismarmory:module_nuclear_damage_unit", "count": 1}
+}

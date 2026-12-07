@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:atomic_edge",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.atomic_edge.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.atomic_edge.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:atomic_edge"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

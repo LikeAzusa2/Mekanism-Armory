@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanismgenerators:fusion_reactor_frame"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_fusion_reactor_casing",
+    "count": 4
+  }
+}

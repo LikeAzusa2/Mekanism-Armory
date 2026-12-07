@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:dark_matter_condenser_casing"
+    },
+    {
+      "item": "mekanism:ultimate_chemical_tank"
+    },
+    {
+      "item": "mekanism:ultimate_universal_cable"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:dark_matter_condenser_port",
+    "count": 1
+  }
+}

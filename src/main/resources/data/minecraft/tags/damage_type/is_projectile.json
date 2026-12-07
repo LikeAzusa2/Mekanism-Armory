@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "mekanismarmory:gun_kinetic",
+    "mekanismarmory:gun_acid",
+    "mekanismarmory:sniper_electromagnetic"
+  ]
+}

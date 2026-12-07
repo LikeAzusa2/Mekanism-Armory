@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:steel_casing"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:sps_casing"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:dark_matter_condenser_casing",
+    "count": 4
+  }
+}

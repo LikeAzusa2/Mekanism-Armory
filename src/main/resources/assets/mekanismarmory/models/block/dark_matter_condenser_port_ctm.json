@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "mekanismarmory:block/megastructures/dark_matter_condenser_port_ctm"
+  }
+}

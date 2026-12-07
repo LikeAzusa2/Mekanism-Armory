@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:magazine_normal",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.magazine.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.magazine.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:magazine_normal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/rounds"
+}

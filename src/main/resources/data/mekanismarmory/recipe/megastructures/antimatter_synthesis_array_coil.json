@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:antimatter_synthesis_array_casing"
+    },
+    {
+      "item": "mekanism:laser_amplifier"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_synthesis_array_coil",
+    "count": 1
+  }
+}

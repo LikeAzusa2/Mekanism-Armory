@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "mekanismarmory:antimatter_fusion_reactor_casing",
+    "mekanismarmory:antimatter_fusion_reactor_glass",
+    "mekanismarmory:antimatter_fusion_reactor_port",
+    "mekanismarmory:antimatter_fusion_reactor_controller",
+    "mekanismarmory:antimatter_fusion_reactor_core",
+    "mekanismarmory:antimatter_fusion_reactor_coil",
+    "mekanismarmory:antimatter_fusion_reactor_injector",
+    "mekanismarmory:antimatter_synthesis_array_casing",
+    "mekanismarmory:antimatter_synthesis_array_glass",
+    "mekanismarmory:antimatter_synthesis_array_port",
+    "mekanismarmory:antimatter_synthesis_array_controller",
+    "mekanismarmory:antimatter_synthesis_array_core",
+    "mekanismarmory:antimatter_synthesis_array_coil",
+    "mekanismarmory:dark_matter_condenser_casing",
+    "mekanismarmory:dark_matter_condenser_glass",
+    "mekanismarmory:dark_matter_condenser_port",
+    "mekanismarmory:dark_matter_condenser_controller",
+    "mekanismarmory:dark_matter_condenser_core",
+    "mekanismarmory:dark_matter_condenser_coil"
+  ]
+}

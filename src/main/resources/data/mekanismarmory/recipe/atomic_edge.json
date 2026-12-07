@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["OAO", "RCR", " H "],
+  "key": {
+    "O": {"item": "mekanism:ingot_refined_obsidian"},
+    "A": {"item": "mekanism:pellet_antimatter"},
+    "R": {"item": "mekanism:alloy_atomic"},
+    "C": {"item": "mekanism:module_base"},
+    "H": {"item": "mekanism:hdpe_rod"}
+  },
+  "result": {"id": "mekanismarmory:atomic_edge", "count": 1}
+}

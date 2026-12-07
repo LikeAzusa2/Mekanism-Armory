@@ -1,0 +1,121 @@
+{
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "parent": "minecraft:block/block",
+  "texture_size": [
+    64,
+    64
+  ],
+  "textures": {
+    "rim": "mekanismarmory:block/megastructures/dark_matter_condenser_casing",
+    "particle": "mekanismarmory:block/megastructures/dark_matter_condenser_casing"
+  },
+  "elements": [
+    {
+      "name": "connected_structural_skin",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "north",
+          "tintindex": 1901
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "east",
+          "tintindex": 1901
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "south",
+          "tintindex": 1901
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "west",
+          "tintindex": 1901
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "up",
+          "tintindex": 1901
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rim",
+          "cullface": "down",
+          "tintindex": 1901
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "dark_matter_condenser_casing",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "scope": 0,
+      "color": 0,
+      "children": [
+        0
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

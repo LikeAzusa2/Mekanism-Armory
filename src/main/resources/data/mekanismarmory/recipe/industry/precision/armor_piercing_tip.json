@@ -1,0 +1,15 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "precision",
+  "inputs": [
+    {
+      "item": "mekanismarmory:strengthened_ap_blank",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:armor_piercing_tip",
+    "count": 8
+  },
+  "ticks": 100
+}

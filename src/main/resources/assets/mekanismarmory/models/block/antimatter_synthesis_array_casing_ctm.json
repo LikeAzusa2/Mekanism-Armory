@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "mekanismarmory:block/megastructures/antimatter_synthesis_array_casing_ctm"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:round_starpiercer",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.starpiercer.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.starpiercer.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:round_starpiercer"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/meka_sniper"
+}

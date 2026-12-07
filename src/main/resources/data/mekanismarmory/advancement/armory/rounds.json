@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:round_normal",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.rounds.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.rounds.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:round_normal",
+              "mekanismarmory:round_armor_piercing",
+              "mekanismarmory:round_explosive"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/ammunition_assembler"
+}

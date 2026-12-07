@@ -1,0 +1,19 @@
+{
+  "loader": "neoforge:obj",
+  "model": "mekanismarmory:models/item/meka_rifle/magazine.obj",
+  "mtl_override": "mekanismarmory:models/item/meka_rifle/meka_rifle_magazine.mtl",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "gui_light": "front",
+  "textures": {
+    "particle": "mekanismarmory:item/meka_rifle_magazine"
+  },
+  "transform": {
+    "translation": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  }
+}

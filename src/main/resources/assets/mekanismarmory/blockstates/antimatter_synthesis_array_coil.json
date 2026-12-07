@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "mekanismarmory:block/antimatter_synthesis_array_coil",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

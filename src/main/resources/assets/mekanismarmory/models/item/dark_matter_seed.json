@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "gui_light": "front",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "mekanismarmory:item/dark_matter_seed"
+  },
+  "display": {
+    "gui": { "rotation": [18, -28, 0], "scale": [1, 1, 1] },
+    "ground": { "translation": [0, 2, 0], "scale": [0.55, 0.55, 0.55] },
+    "fixed": { "scale": [0.8, 0.8, 0.8] },
+    "firstperson_righthand": { "rotation": [0, -35, 0], "translation": [-2, 5, -2], "scale": [0.42, 0.42, 0.42] },
+    "firstperson_lefthand": { "rotation": [0, 35, 0], "translation": [-2, 5, -2], "scale": [0.42, 0.42, 0.42] },
+    "thirdperson_righthand": { "translation": [0, 2, 0], "scale": [0.65, 0.65, 0.65] },
+    "thirdperson_lefthand": { "translation": [0, 2, 0], "scale": [0.65, 0.65, 0.65] }
+  }
+}

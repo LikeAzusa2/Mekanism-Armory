@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:annealed_steel",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.annealed_steel.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.annealed_steel.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:annealed_steel"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/precision_processor"
+}

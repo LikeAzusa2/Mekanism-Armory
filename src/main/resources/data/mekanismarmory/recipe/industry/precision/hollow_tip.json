@@ -1,0 +1,15 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "precision",
+  "inputs": [
+    {
+      "item": "mekanismarmory:annealed_steel",
+      "count": 2
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:hollow_tip",
+    "count": 8
+  },
+  "ticks": 100
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/precision_processor"
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/precision_processor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/precision_processor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/precision_processor",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ASA",
+    "CBC",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "S": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    "B": {
+      "item": "mekanism:module_base"
+    },
+    "D": {
+      "item": "mekanism:pellet_antimatter"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:module_event_horizon_unit",
+    "count": 1
+  }
+}

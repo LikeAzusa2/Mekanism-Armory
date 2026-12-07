@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:round_nullpoint",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.nullpoint.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.nullpoint.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:round_nullpoint"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/starpiercer"
+}

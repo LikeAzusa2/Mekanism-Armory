@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:combining",
+  "main_input": {
+    "item": "mekanism:ingot_steel",
+    "count": 4
+  },
+  "extra_input": {
+    "item": "mekanism:ingot_refined_obsidian",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:armor_piercing_blank",
+    "count": 4
+  }
+}

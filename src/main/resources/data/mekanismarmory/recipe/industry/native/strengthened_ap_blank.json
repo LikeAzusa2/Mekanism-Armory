@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "mekanismarmory:armor_piercing_blank",
+    "count": 4
+  },
+  "chemical_input": {
+    "chemical": "mekanism:carbon",
+    "amount": 40
+  },
+  "output": {
+    "id": "mekanismarmory:strengthened_ap_blank",
+    "count": 4
+  },
+  "per_tick_usage": false
+}

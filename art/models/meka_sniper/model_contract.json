@@ -1,0 +1,106 @@
+{
+  "source": "../meka_reference_rifle/meka_reference_rifle.bbmodel",
+  "production_replacement": true,
+  "parts": [
+    "fixed",
+    "bolt",
+    "magazine",
+    "charge_fill",
+    "charge_ready",
+    "spent_case"
+  ],
+  "anchors": {
+    "primary_grip": [
+      0,
+      0,
+      0
+    ],
+    "support_grip": [
+      0,
+      -2.5,
+      -12.8
+    ],
+    "muzzle": [
+      0,
+      2.7,
+      -24.65
+    ],
+    "optic_eye": [
+      0,
+      7.15,
+      1.55
+    ],
+    "sight_forward": [
+      0,
+      7.15,
+      -20
+    ],
+    "magazine_seat": [
+      0,
+      -0.45,
+      -4.705
+    ],
+    "magazine_grasp": [
+      0,
+      -4.85,
+      -4.705
+    ],
+    "bolt_axis": [
+      0,
+      1.5,
+      -5.8
+    ],
+    "bolt_grasp": [
+      2.91,
+      1.35,
+      -5.8
+    ],
+    "ejection_port": [
+      2.4,
+      2.7,
+      -5.6
+    ],
+    "ejection_direction": [
+      5.4,
+      4,
+      -6.1
+    ],
+    "primary_hand_target_point": [
+      0,
+      0,
+      0
+    ],
+    "support_hand_target_point": [
+      0,
+      -2.5,
+      -12.8
+    ],
+    "left_charge_readout": [
+      -1.906,
+      3.56,
+      8
+    ],
+    "right_charge_readout": [
+      1.906,
+      3.56,
+      8
+    ]
+  },
+  "stock_contact": [
+    0,
+    1.55,
+    12.23
+  ],
+  "bolt_source": "Original reference right-side service handle; no added or removed reference faces",
+  "charge_input": "Authoritative existing 30 tick sniper state",
+  "animation_durations_unchanged": true,
+  "vertices": 3562,
+  "faces": 3849,
+  "textures": [
+    "meka_sniper.png",
+    "meka_sniper_magazine_atlas.png",
+    "meka_sniper_breathing.png",
+    "meka_sniper_charge.png",
+    "meka_sniper_case.png"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "precision",
+  "inputs": [
+    {
+      "item": "mekanismarmory:annealed_steel",
+      "count": 4
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:sealed_canister_body",
+    "count": 1
+  },
+  "ticks": 200
+}

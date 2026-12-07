@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:crystallizing",
+  "input": {
+    "amount": 1,
+    "chemical": "mekanismarmory:dark_matter"
+  },
+  "output": {
+    "id": "mekanismarmory:dark_matter_seed",
+    "count": 1
+  }
+}

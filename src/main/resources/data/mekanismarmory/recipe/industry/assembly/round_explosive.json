@@ -1,0 +1,19 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:heavy_casing",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:explosive_tip",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:round_explosive",
+    "count": 1
+  },
+  "ticks": 60
+}

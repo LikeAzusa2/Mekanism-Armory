@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mekanismarmory:precision_processor",
+          "functions": [
+            {
+              "function": "minecraft:copy_name",
+              "source": "block_entity"
+            },
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "mekanism:items",
+                "mekanism:energy",
+                "mekanism:upgrades",
+                "mekanism:security",
+                "mekanism:side_config",
+                "mekanism:ejector",
+                "mekanism:redstone_control",
+                "minecraft:custom_name",
+                "mekanism:owner",
+                "mekanismarmory:industry_program"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

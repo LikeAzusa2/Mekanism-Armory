@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "mekanismarmory:dense_core_blank",
+    "count": 4
+  },
+  "chemical_input": {
+    "chemical": "mekanism:diamond",
+    "amount": 160
+  },
+  "output": {
+    "id": "mekanismarmory:strengthened_dense_blank",
+    "count": 4
+  },
+  "per_tick_usage": false
+}

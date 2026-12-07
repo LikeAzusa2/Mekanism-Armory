@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanism:pellet_antimatter"
+    },
+    {
+      "item": "mekanism:pellet_antimatter"
+    },
+    {
+      "item": "mekanismarmory:antimatter_fusion_reactor_casing"
+    },
+    {
+      "item": "mekanismgenerators:fusion_reactor_controller"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    {
+      "item": "mekanism:teleportation_core"
+    },
+    {
+      "item": "mekanism:teleportation_core"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_fusion_reactor_controller",
+    "count": 1
+  }
+}

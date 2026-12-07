@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:smelting",
+  "input": {
+    "item": "mekanismarmory:pickled_steel",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:annealed_steel",
+    "count": 1
+  }
+}

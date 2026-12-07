@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:ammunition_assembler",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.ammunition_assembler.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.ammunition_assembler.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:ammunition_assembler"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

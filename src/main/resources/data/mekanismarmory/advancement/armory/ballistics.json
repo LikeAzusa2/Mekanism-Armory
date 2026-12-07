@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:module_kinetic_firing_unit",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.ballistics.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.ballistics.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:module_kinetic_firing_unit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/meka_rifle"
+}

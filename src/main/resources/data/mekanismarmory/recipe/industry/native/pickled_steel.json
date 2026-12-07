@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:injecting",
+  "item_input": {
+    "item": "mekanism:ingot_steel",
+    "count": 8
+  },
+  "chemical_input": {
+    "chemical": "mekanism:hydrogen_chloride",
+    "amount": 80
+  },
+  "output": {
+    "id": "mekanismarmory:pickled_steel",
+    "count": 8
+  },
+  "per_tick_usage": false
+}

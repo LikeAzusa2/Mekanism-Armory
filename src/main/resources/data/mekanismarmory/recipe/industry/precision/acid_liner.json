@@ -1,0 +1,15 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "precision",
+  "inputs": [
+    {
+      "item": "mekanism:hdpe_sheet",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:acid_liner",
+    "count": 1
+  },
+  "ticks": 80
+}

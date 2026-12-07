@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:antimatter_fusion_reactor_casing"
+    },
+    {
+      "item": "mekanism:sps_port"
+    },
+    {
+      "item": "mekanism:supercharged_coil"
+    },
+    {
+      "item": "mekanism:supercharged_coil"
+    },
+    {
+      "item": "mekanism:supercharged_coil"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    {
+      "item": "mekanism:teleportation_core"
+    },
+    {
+      "item": "mekanism:teleportation_core"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_fusion_reactor_core",
+    "count": 1
+  }
+}

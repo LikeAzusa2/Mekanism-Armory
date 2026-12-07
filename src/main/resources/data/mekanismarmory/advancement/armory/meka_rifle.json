@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:meka_rifle",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.meka_rifle.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.meka_rifle.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_rifle"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

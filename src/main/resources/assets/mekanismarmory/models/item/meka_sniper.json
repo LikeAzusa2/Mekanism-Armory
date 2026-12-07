@@ -1,0 +1,158 @@
+{
+    "loader": "neoforge:obj",
+    "model": "mekanismarmory:models/item/meka_sniper_parts/fixed.obj",
+    "mtl_override": "mekanismarmory:models/item/meka_sniper_parts/meka_sniper.mtl",
+    "flip_v": true,
+    "automatic_culling": false,
+    "ambientocclusion": false,
+    "emissive_ambient": true,
+    "gui_light": "front",
+    "textures": {
+        "particle": "mekanismarmory:item/meka_sniper"
+    },
+    "transform": {
+        "translation": [
+            0.5,
+            0.5,
+            0.5
+        ]
+    },
+    "display": {
+        "firstperson_righthand": {
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.72,
+                0.72,
+                0.72
+            ]
+        },
+        "firstperson_lefthand": {
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.72,
+                0.72,
+                0.72
+            ]
+        },
+        "thirdperson_righthand": {
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.68,
+                0.68,
+                0.68
+            ]
+        },
+        "thirdperson_lefthand": {
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.68,
+                0.68,
+                0.68
+            ]
+        },
+        "gui": {
+            "rotation": [
+                18,
+                138,
+                -23
+            ],
+            "translation": [
+                0,
+                -0.5,
+                0
+            ],
+            "scale": [
+                0.3,
+                0.3,
+                0.3
+            ]
+        },
+        "ground": {
+            "rotation": [
+                0,
+                0,
+                90
+            ],
+            "translation": [
+                0,
+                2,
+                0
+            ],
+            "scale": [
+                0.3,
+                0.3,
+                0.3
+            ]
+        },
+        "fixed": {
+            "rotation": [
+                0,
+                90,
+                32
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.31,
+                0.31,
+                0.31
+            ]
+        },
+        "head": {
+            "rotation": [
+                0,
+                0,
+                0
+            ],
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.3,
+                0.3,
+                0.3
+            ]
+        }
+    }
+}

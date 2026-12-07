@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port_ctm"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:hollow_tip",
+      "count": 8
+    },
+    {
+      "item": "minecraft:tnt",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:explosive_tip",
+    "count": 8
+  },
+  "ticks": 160
+}

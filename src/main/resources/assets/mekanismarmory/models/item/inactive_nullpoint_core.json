@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekanismarmory:item/inactive_nullpoint_core"
+  }
+}

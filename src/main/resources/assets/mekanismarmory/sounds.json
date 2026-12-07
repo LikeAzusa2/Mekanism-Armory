@@ -1,0 +1,308 @@
+{
+  "rifle.fire.laser": {
+    "subtitle": "subtitles.mekanismarmory.rifle.fire.laser",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/laser_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/laser_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/laser_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "rifle.fire.radiation": {
+    "subtitle": "subtitles.mekanismarmory.rifle.fire.radiation",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/radiation_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/radiation_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/radiation_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "rifle.fire.normal": {
+    "subtitle": "subtitles.mekanismarmory.rifle.fire.normal",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/normal_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/normal_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/normal_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "rifle.fire.armor_piercing": {
+    "subtitle": "subtitles.mekanismarmory.rifle.fire.armor_piercing",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/armor_piercing_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/armor_piercing_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/armor_piercing_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "rifle.fire.explosive": {
+    "subtitle": "subtitles.mekanismarmory.rifle.fire.explosive",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/explosive_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/explosive_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mekanismarmory:rifle/explosive_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "rifle.impact.stone": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.stone",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/stone_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/stone_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.impact.metal": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.metal",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/metal_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/metal_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.impact.wood": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.wood",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/wood_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/wood_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.impact.flesh": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.flesh",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/flesh_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/flesh_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.impact.water": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.water",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/water_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/water_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.impact.shield": {
+    "subtitle": "subtitles.mekanismarmory.rifle.impact.shield",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/shield_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mekanismarmory:rifle/shield_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.acid.start": {
+    "subtitle": "subtitles.mekanismarmory.rifle.acid.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/acid_start",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.acid.loop": {
+    "subtitle": "subtitles.mekanismarmory.rifle.acid.loop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/acid_loop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "rifle.acid.stop": {
+    "subtitle": "subtitles.mekanismarmory.rifle.acid.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/acid_stop",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.burn.start": {
+    "subtitle": "subtitles.mekanismarmory.rifle.burn.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/burn_start",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "rifle.burn.loop": {
+    "subtitle": "subtitles.mekanismarmory.rifle.burn.loop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/burn_loop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "rifle.burn.stop": {
+    "subtitle": "subtitles.mekanismarmory.rifle.burn.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/burn_stop",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sniper.charge": {
+    "subtitle": "subtitles.mekanismarmory.sniper.charge",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.ready": {
+    "subtitle": "subtitles.mekanismarmory.sniper.ready",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/ready",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.fire.starpiercer": {
+    "subtitle": "subtitles.mekanismarmory.sniper.fire.starpiercer",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/starpiercer_1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "mekanismarmory:sniper/starpiercer_2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "sniper.fire.nullpoint": {
+    "subtitle": "subtitles.mekanismarmory.sniper.fire.nullpoint",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/nullpoint_1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "mekanismarmory:sniper/nullpoint_2",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "sniper.impact.stone": {
+    "subtitle": "subtitles.mekanismarmory.sniper.impact.stone",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/stone",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.impact.metal": {
+    "subtitle": "subtitles.mekanismarmory.sniper.impact.metal",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/metal",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.impact.soft": {
+    "subtitle": "subtitles.mekanismarmory.sniper.impact.soft",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/soft",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.impact.phase": {
+    "subtitle": "subtitles.mekanismarmory.sniper.impact.phase",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/phase",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sniper.impact.deflect": {
+    "subtitle": "subtitles.mekanismarmory.sniper.impact.deflect",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/deflect",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

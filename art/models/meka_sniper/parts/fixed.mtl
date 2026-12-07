@@ -1,0 +1,34 @@
+newmtl m_6ecec0d1-13e0-50e5-fda7-74140fa8f85b
+Kd 1 1 1
+Ka 0 0 0
+Ks 0 0 0
+d 1
+map_Kd ../meka_sniper.png
+
+newmtl m_881bdfe4-c3c5-85fd-59ad-552618449b05
+Kd 1 1 1
+Ka 0 0 0
+Ks 0 0 0
+d 1
+map_Kd ../meka_sniper_magazine_atlas.png
+
+newmtl m_81723689-2533-3ee0-07e1-fb07e4fb2589
+Kd 1 1 1
+Ka 1 1 1
+Ks 0 0 0
+d 1
+map_Kd ../meka_sniper_breathing.png
+
+newmtl m_c25330e2-2c37-1537-ab8a-cd81f7f23802
+Kd 1 1 1
+Ka 1 1 1
+Ks 0 0 0
+d 1
+map_Kd ../meka_sniper_charge.png
+
+newmtl m_545018df-e233-e9fe-f7df-a1e102a4042d
+Kd 1 1 1
+Ka 0 0 0
+Ks 0 0 0
+d 1
+map_Kd ../meka_sniper_case.png

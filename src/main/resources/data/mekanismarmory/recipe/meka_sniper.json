@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CoC",
+    "PLP",
+    "AEA"
+  ],
+  "key": {
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    "o": {
+      "item": "mekanism:configurator"
+    },
+    "P": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "L": {
+      "item": "mekanism:laser"
+    },
+    "A": {
+      "item": "mekanism:pellet_polonium"
+    },
+    "E": {
+      "item": "mekanism:basic_induction_cell"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_sniper",
+    "count": 1
+  }
+}

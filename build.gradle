@@ -1,0 +1,217 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+    id 'idea'
+}
+
+group = mod_group_id
+version = mod_version
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = uri('https://maven.blamejared.com/')
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
+        name = 'ModMaven'
+        url = uri('https://modmaven.dev/')
+        content {
+            includeGroup 'mekanism'
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+    exclude '**/.gitkeep', '**/.cache/**'
+}
+
+sourceSets.test.resources {
+    exclude '**/.gitkeep'
+}
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    deterministicTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+    deterministicTestImplementation.extendsFrom implementation
+    deterministicTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+    addModdingDependenciesTo sourceSets.deterministicTest
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        mekanismarmory_tests {
+            sourceSet sourceSets.gameTest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods.mekanismarmory]
+        }
+        server {
+            server()
+            loadedMods = [mods.mekanismarmory]
+            programArgument '--nogui'
+        }
+        data {
+            data()
+            loadedMods = [mods.mekanismarmory]
+            gameDirectory = project.file('run-data')
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources').absolutePath,
+                    '--existing', file('src/main/resources').absolutePath
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            gameDirectory = project.file('run-gametest')
+            loadedMods = [mods.mekanismarmory, mods.mekanismarmory_tests]
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'mekanismarmory_tests'
+        }
+    }
+
+}
+
+dependencies {
+    implementation "mekanism:Mekanism:${minecraft_version}-${mekanism_version}"
+    implementation "mekanism:Mekanism:${minecraft_version}-${mekanism_version}:generators"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mekanism_version_range : mekanism_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_license            : mod_license,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    filteringCharset = 'UTF-8'
+}
+
+def disintegrationTest = tasks.register('disintegrationTest', JavaExec) {
+    group = 'verification'
+    description = 'Run the standalone disintegration checks against the pinned Minecraft classes.'
+    dependsOn tasks.named('deterministicTestClasses')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.mekanismarmory.client.disintegration.DisintegrationDeterministicTest'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+tasks.named('check').configure { dependsOn disintegrationTest }
+
+def weaponPoseTest = tasks.register('weaponPoseTest', JavaExec) {
+    group = 'verification'
+    description = 'Verify original two-grip firearm mounts and head-to-barrel alignment.'
+    dependsOn tasks.named('deterministicTestClasses')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.mekanismarmory.client.weapon.WeaponPoseDeterministicTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check').configure { dependsOn weaponPoseTest }
+
+def quantumSwordPoseTest = tasks.register('quantumSwordPoseTest', JavaExec) {
+    group = 'verification'
+    description = 'Verify third-person slash direction through the native entity model transform.'
+    dependsOn tasks.named('deterministicTestClasses')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.mekanismarmory.client.quantum.QuantumSwordPoseDeterministicTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check').configure { dependsOn quantumSwordPoseTest }
+
+def gunCadenceTest = tasks.register('gunCadenceTest', JavaExec) {
+    group = 'verification'
+    description = 'Verify exact rifle RPM schedules, fractional carry and stall recovery.'
+    dependsOn tasks.named('deterministicTestClasses')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.mekanismarmory.common.gun.GunCadenceDeterministicTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check').configure { dependsOn gunCadenceTest }
+
+tasks.named('jar', Jar).configure {
+    from 'LICENSE'
+}
+
+// Conversion uses the JDK and the Groovy JSON parser already shipped with Gradle. Approved art stays read-only.
+def convertMekaSniper = tasks.register('convertMekaSniper') {
+    group = 'build'
+    description = 'Convert the approved six-part sniper and formal glTF/BIN animation export deterministically.'
+    inputs.files(fileTree('art/models/meka_sniper') {
+        include 'meka_sniper.gltf', 'meka_sniper.bin', '*.png', '*.png.mcmeta', 'parts/*.obj', 'parts/*.mtl'
+    }, file('tools/convert_meka_sniper.groovy'))
+    outputs.files(fileTree('src/main/resources/assets/mekanismarmory/models/item/meka_sniper_parts'),
+            file('src/main/resources/assets/mekanismarmory/models/item/meka_sniper.json'),
+            file('src/main/resources/assets/mekanismarmory/models/item/meka_sniper_magazine.json'),
+            file('src/main/resources/assets/mekanismarmory/animations/meka_sniper.json'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_magazine_atlas.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_breathing.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_breathing.png.mcmeta'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_charge.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_case.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/item/meka_sniper_magazine.png'),
+            file('src/main/resources/assets/mekanismarmory/textures/gui/meka_sniper_scope.png'))
+    doLast {
+        def variables = new Binding([projectRoot: projectDir, outputRoot: file('src/main/resources')])
+        new GroovyShell(getClass().classLoader, variables).evaluate(file('tools/convert_meka_sniper.groovy'))
+    }
+}
+tasks.named('processResources').configure { dependsOn convertMekaSniper }
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

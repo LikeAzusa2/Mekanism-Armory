@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanism:structural_glass"
+    },
+    {
+      "item": "mekanism:structural_glass"
+    },
+    {
+      "item": "mekanism:structural_glass"
+    },
+    {
+      "item": "mekanism:structural_glass"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "mekanismarmory:antimatter_fusion_reactor_casing"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_fusion_reactor_glass",
+    "count": 4
+  }
+}

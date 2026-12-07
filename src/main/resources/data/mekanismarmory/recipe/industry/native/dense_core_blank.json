@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:combining",
+  "main_input": {
+    "item": "mekanism:ingot_osmium",
+    "count": 4
+  },
+  "extra_input": {
+    "item": "mekanism:ingot_refined_obsidian",
+    "count": 4
+  },
+  "output": {
+    "id": "mekanismarmory:dense_core_blank",
+    "count": 4
+  }
+}

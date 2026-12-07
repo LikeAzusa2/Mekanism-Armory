@@ -1,0 +1,23 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:light_magazine_body",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:magazine_spring",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:magazine_follower",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:magazine_normal",
+    "count": 1
+  },
+  "ticks": 120
+}

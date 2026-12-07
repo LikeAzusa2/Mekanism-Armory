@@ -1,0 +1,9 @@
+{
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "particle": "mekanismarmory:item/module_laser_amplification_unit",
+    "layer0": "mekanismarmory:item/module_laser_amplification_unit"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:active_nullpoint_core",
+      "count": 1
+    },
+    {
+      "item": "mekanism:alloy_atomic",
+      "count": 1
+    },
+    {
+      "item": "mekanism:hdpe_sheet",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:nullpoint_tip",
+    "count": 1
+  },
+  "ticks": 200
+}

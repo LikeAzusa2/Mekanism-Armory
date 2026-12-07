@@ -1,0 +1,15 @@
+{
+  "type": "mekanism:combining",
+  "main_input": {
+    "item": "mekanism:ingot_lead",
+    "count": 8
+  },
+  "extra_input": {
+    "item": "minecraft:copper_ingot",
+    "count": 2
+  },
+  "output": {
+    "id": "mekanismarmory:soft_tip_blank",
+    "count": 8
+  }
+}

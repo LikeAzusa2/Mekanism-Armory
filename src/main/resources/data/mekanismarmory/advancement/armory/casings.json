@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:small_casing",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.casings.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.casings.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:small_casing",
+              "mekanismarmory:heavy_casing"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/annealed_steel"
+}

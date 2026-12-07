@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:nucleosynthesizing",
+  "item_input": {
+    "item": "mekanismarmory:inactive_nullpoint_core",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanism:antimatter",
+    "amount": 4000
+  },
+  "output": {
+    "id": "mekanismarmory:active_nullpoint_core",
+    "count": 1
+  },
+  "per_tick_usage": false,
+  "duration": 2000
+}

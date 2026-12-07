@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanism:modification_station",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.tweaker.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.tweaker.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanism:modification_station"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/atomic_edge"
+}

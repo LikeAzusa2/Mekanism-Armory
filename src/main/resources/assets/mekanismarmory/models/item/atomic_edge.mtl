@@ -1,0 +1,11 @@
+# Made in Blockbench 5.2.3
+newmtl m_d938200d-3309-c002-942e-9b35f0cdbf9c
+map_Kd mekanismarmory:item/atomic_edge
+# Blade-only emissive material; the sprite controls the breathing brightness.
+newmtl m_819d5a2c-8da0-a784-d0ae-c762afa18d04
+Ka 1 1 1
+Kd 1 1 1
+map_Kd mekanismarmory:item/atomic_edge_breathing
+newmtl m_ace28c1e-b5cb-e6c1-89c9-1d598ad6894b
+map_Kd mekanismarmory:item/atomic_edge_energy
+newmtl none

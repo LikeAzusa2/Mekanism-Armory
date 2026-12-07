@@ -1,0 +1,19 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:sealed_canister_body",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:shielding_liner",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:radiation_canister",
+    "count": 1
+  },
+  "ticks": 200
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:antimatter_synthesis_array_casing"
+    },
+    {
+      "item": "mekanism:ultimate_chemical_tank"
+    },
+    {
+      "item": "mekanism:ultimate_universal_cable"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_synthesis_array_port",
+    "count": 1
+  }
+}

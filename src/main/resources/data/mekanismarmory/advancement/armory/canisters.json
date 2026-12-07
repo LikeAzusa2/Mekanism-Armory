@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:acid_canister",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.canisters.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.canisters.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:acid_canister",
+              "mekanismarmory:radiation_canister"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/meka_rifle"
+}

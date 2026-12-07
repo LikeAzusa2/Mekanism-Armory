@@ -1,0 +1,19 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:small_casing",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:normal_tip",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:round_normal",
+    "count": 1
+  },
+  "ticks": 20
+}

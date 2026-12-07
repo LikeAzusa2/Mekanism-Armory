@@ -1,0 +1,15 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "precision",
+  "inputs": [
+    {
+      "item": "mekanism:hdpe_sheet",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:magazine_follower",
+    "count": 4
+  },
+  "ticks": 40
+}

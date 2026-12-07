@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:antimatter_fusion_reactor_casing"
+    },
+    {
+      "item": "mekanism:ultimate_chemical_tank"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:alloy_atomic"
+    },
+    {
+      "item": "mekanism:ultimate_control_circuit"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:antimatter_fusion_reactor_injector",
+    "count": 1
+  }
+}

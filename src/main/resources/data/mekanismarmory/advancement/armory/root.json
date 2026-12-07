@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:meka_rifle",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.root.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.root.description"
+    },
+    "announce_to_chat": false,
+    "background": "mekanism:textures/block/block_osmium.png",
+    "frame": "goal",
+    "show_toast": false
+  },
+  "criteria": {
+    "automatic": {
+      "trigger": "mekanism:logged_in"
+    }
+  },
+  "requirements": [
+    [
+      "automatic"
+    ]
+  ]
+}

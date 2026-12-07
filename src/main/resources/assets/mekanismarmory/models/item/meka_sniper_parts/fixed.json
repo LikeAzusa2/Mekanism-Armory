@@ -1,0 +1,20 @@
+{
+    "loader": "neoforge:obj",
+    "model": "mekanismarmory:models/item/meka_sniper_parts/fixed.obj",
+    "mtl_override": "mekanismarmory:models/item/meka_sniper_parts/meka_sniper.mtl",
+    "flip_v": true,
+    "automatic_culling": false,
+    "ambientocclusion": false,
+    "emissive_ambient": true,
+    "gui_light": "front",
+    "textures": {
+        "particle": "mekanismarmory:item/meka_sniper"
+    },
+    "transform": {
+        "translation": [
+            0.5,
+            0.5,
+            0.5
+        ]
+    }
+}

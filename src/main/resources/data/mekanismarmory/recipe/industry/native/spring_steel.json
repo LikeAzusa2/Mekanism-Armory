@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "mekanismarmory:annealed_steel",
+    "count": 4
+  },
+  "chemical_input": {
+    "chemical": "mekanism:carbon",
+    "amount": 40
+  },
+  "output": {
+    "id": "mekanismarmory:spring_steel",
+    "count": 4
+  },
+  "per_tick_usage": false
+}

@@ -1,0 +1,27 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:heavy_magazine_body",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:magazine_spring",
+      "count": 1
+    },
+    {
+      "item": "mekanismarmory:magazine_follower",
+      "count": 1
+    },
+    {
+      "item": "mekanism:ingot_osmium",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:meka_sniper_magazine",
+    "count": 1
+  },
+  "ticks": 160
+}
