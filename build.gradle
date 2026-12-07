@@ -142,7 +142,7 @@ def disintegrationTest = tasks.register('disintegrationTest', JavaExec) {
     description = 'Run the standalone disintegration checks against the pinned Minecraft classes.'
     dependsOn tasks.named('deterministicTestClasses')
     classpath = sourceSets.deterministicTest.runtimeClasspath
-    mainClass = 'dev.mekanismarmory.client.disintegration.DisintegrationDeterministicTest'
+    mainClass = 'dev.likeazusa2.mekanismarmory.client.disintegration.DisintegrationDeterministicTest'
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(21)
     }
@@ -154,7 +154,7 @@ def weaponPoseTest = tasks.register('weaponPoseTest', JavaExec) {
     description = 'Verify original two-grip firearm mounts and head-to-barrel alignment.'
     dependsOn tasks.named('deterministicTestClasses')
     classpath = sourceSets.deterministicTest.runtimeClasspath
-    mainClass = 'dev.mekanismarmory.client.weapon.WeaponPoseDeterministicTest'
+    mainClass = 'dev.likeazusa2.mekanismarmory.client.weapon.WeaponPoseDeterministicTest'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 tasks.named('check').configure { dependsOn weaponPoseTest }
@@ -164,7 +164,7 @@ def quantumSwordPoseTest = tasks.register('quantumSwordPoseTest', JavaExec) {
     description = 'Verify third-person slash direction through the native entity model transform.'
     dependsOn tasks.named('deterministicTestClasses')
     classpath = sourceSets.deterministicTest.runtimeClasspath
-    mainClass = 'dev.mekanismarmory.client.quantum.QuantumSwordPoseDeterministicTest'
+    mainClass = 'dev.likeazusa2.mekanismarmory.client.quantum.QuantumSwordPoseDeterministicTest'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 tasks.named('check').configure { dependsOn quantumSwordPoseTest }
@@ -174,7 +174,7 @@ def gunCadenceTest = tasks.register('gunCadenceTest', JavaExec) {
     description = 'Verify exact rifle RPM schedules, fractional carry and stall recovery.'
     dependsOn tasks.named('deterministicTestClasses')
     classpath = sourceSets.deterministicTest.runtimeClasspath
-    mainClass = 'dev.mekanismarmory.common.gun.GunCadenceDeterministicTest'
+    mainClass = 'dev.likeazusa2.mekanismarmory.common.gun.GunCadenceDeterministicTest'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 tasks.named('check').configure { dependsOn gunCadenceTest }

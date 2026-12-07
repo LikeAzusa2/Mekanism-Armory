@@ -1,5 +1,7 @@
 # Mekanism: Armory
 
+作者：likeazusa2
+
 面向 Minecraft 1.21.1 / NeoForge 的 Mekanism 战斗与终局工业附属。
 
 ## 主要内容
