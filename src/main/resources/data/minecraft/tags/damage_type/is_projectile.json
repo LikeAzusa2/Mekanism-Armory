@@ -3,6 +3,7 @@
   "values": [
     "mekanismarmory:gun_kinetic",
     "mekanismarmory:gun_acid",
-    "mekanismarmory:sniper_electromagnetic"
+    "mekanismarmory:sniper_electromagnetic",
+    "mekanismarmory:star_pulse"
   ]
 }

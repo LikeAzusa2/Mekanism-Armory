@@ -17,9 +17,16 @@ import org.jetbrains.annotations.NotNull;
 public class GunMagazineItem extends Item {
 
     public static final int CAPACITY = 30;
+    public static final int HIGH_CAPACITY = 60;
+    private final int capacity;
 
-    public GunMagazineItem(Properties properties) { super(properties.stacksTo(1)); }
-    public int capacity() { return CAPACITY; }
+    public GunMagazineItem(Properties properties) { this(properties, CAPACITY); }
+    public GunMagazineItem(Properties properties, int capacity) {
+        super(properties.stacksTo(1));
+        if (capacity <= 0) throw new IllegalArgumentException("Magazine capacity must be positive");
+        this.capacity = capacity;
+    }
+    public int capacity() { return capacity; }
 
     public static boolean isMagazineFor(ItemStack stack, GunMode mode) {
         return stack.getItem() instanceof GunMagazineItem && GunAmmoType.forMode(mode) != null
@@ -33,7 +40,7 @@ public class GunMagazineItem extends Item {
         GunAmmoType type = GunState.getAmmoType(stack);
         tooltip.add((type == null ? Component.translatable("tooltip.mekanismarmory.magazine_empty")
               : Component.translatable("tooltip.mekanismarmory.magazine_ammo", type.text())).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.magazine_rounds", GunState.getRounds(stack), CAPACITY)
+        tooltip.add(Component.translatable("tooltip.mekanismarmory.magazine_rounds", GunState.getRounds(stack), capacity)
               .withStyle(ChatFormatting.GRAY));
     }
 
@@ -44,7 +51,7 @@ public class GunMagazineItem extends Item {
 
     @Override
     public int getBarWidth(@NotNull ItemStack stack) {
-        return Math.round(13.0F * GunState.getRounds(stack) / CAPACITY);
+        return Math.round(13.0F * GunState.getRounds(stack) / capacity);
     }
 
     @Override

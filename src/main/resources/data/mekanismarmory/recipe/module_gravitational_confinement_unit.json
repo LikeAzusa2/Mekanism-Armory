@@ -1,12 +1,33 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["APA", "CBC", "APA"],
+  "pattern": [
+    "OeO",
+    "ABA",
+    "CTC"
+  ],
   "key": {
-    "A": {"item": "mekanism:alloy_atomic"},
-    "P": {"item": "minecraft:ender_pearl"},
-    "C": {"item": "mekanism:ultimate_control_circuit"},
-    "B": {"item": "mekanism:module_base"}
+    "O": {
+      "item": "mekanism:ingot_refined_obsidian"
+    },
+    "e": {
+      "item": "minecraft:ender_pearl"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "B": {
+      "item": "mekanism:module_base"
+    },
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
+    },
+    "T": {
+      "item": "mekanism:teleportation_core"
+    }
   },
-  "result": {"id": "mekanismarmory:module_gravitational_confinement_unit", "count": 1}
+  "result": {
+    "id": "mekanismarmory:module_gravitational_confinement_unit",
+    "count": 1
+  }
 }

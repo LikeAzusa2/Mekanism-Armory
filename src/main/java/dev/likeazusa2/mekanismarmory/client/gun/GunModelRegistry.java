@@ -39,6 +39,7 @@ public final class GunModelRegistry {
         for (Part part : Part.values()) {
             event.register(part.modelLocation());
         }
+        event.register(GunPartModels.highCapacityMagazineLocation());
     }
 
     @SubscribeEvent
@@ -51,6 +52,7 @@ public final class GunModelRegistry {
             }
         }
         GunPartModels.rebuild(baked);
+        GunPartModels.setHighCapacityMagazine(event.getModels().get(GunPartModels.highCapacityMagazineLocation()));
         //A recovered part must be allowed to log again if it disappears in a later resource set.
         MekaRifleBewlr.resetMissingReports();
     }

@@ -31,7 +31,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
- * Native Module Tweaker configuration of the eight Omega suit units.
+ * Native Module Tweaker configuration of the seven Omega suit units.
  *
  * <p>The enabled switch is the first native config of every unit and defaults to enabled. No unit is {@code noDisable()} and
  * there is no generic output-power or effect-multiplier config: every numeric control below is the absolute effect selected
@@ -43,10 +43,9 @@ import net.minecraft.world.entity.EquipmentSlot;
  * installed count. The enum order is the serialized order, so the prefixes are stable. Independent effects include an
  * explicit zero tier where the contract needs one: the Event Horizon shield capacity starts with OFF so the shield pool can be
  * switched off while the damage cap stays active, the Event Horizon damage cap starts with OFF, and isolation, resistance,
- * recoil, fold, transfer, aim-assist range, aim-assist cone and aim-assist speed each have an OFF/zero tier before their
+ * recoil, fold, aim-assist range, aim-assist cone and aim-assist speed each have an OFF/zero tier before their
  * positive values. A zero assist range or cone disables target selection while recoil stays independent. The Tactical Analysis
- * scan range is the exact fixed set 16/32/64 with a 32 default, and the Resonant Feed reserve is the exact fixed set
- * 0/16M/64M/128M with a 64M default.
+ * scan range is the exact fixed set 16/32/64 with a 32 default.
  *
  * <p>Saved and network codecs are strict. The native saved enum codec validates the selectable prefix on read; the wrapper
  * here additionally validates writes. The native enum stream codec does not validate a decoded ordinal by itself, so this
@@ -81,10 +80,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
     public static final ResourceLocation ASSIST_CONE = id("assist_cone");
     public static final ResourceLocation ASSIST_SPEED = id("assist_speed");
     public static final ResourceLocation AIM_ASSIST = id("aim_assist");
-    public static final ResourceLocation TRANSFER_RATE = id("transfer_rate");
-    public static final ResourceLocation RESERVE_ENERGY = id("reserve_energy");
-    public static final ResourceLocation FEED_MAINHAND = id("feed_mainhand");
-    public static final ResourceLocation FEED_OFFHAND = id("feed_offhand");
 
     /**
      * Event Horizon activation prices by the selected damage cap. The selected tier, not merely the installed count, chooses
@@ -93,7 +88,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
     private static final long[] HORIZON_CAP_COSTS = {8_000_000L, 16_000_000L, 32_000_000L};
 
     /**
-     * The eight Omega module types in their registration order.
+     * The seven Omega module types in their registration order.
      */
     public enum Kind {
         EVENT_HORIZON("event_horizon_unit", EquipmentSlot.CHEST, 3),
@@ -102,8 +97,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         INERTIAL_LOCK("inertial_lock_unit", EquipmentSlot.LEGS, 3),
         VECTOR_FOLD("vector_fold_unit", EquipmentSlot.FEET, 3),
         TACTICAL_ANALYSIS("tactical_analysis_unit", EquipmentSlot.HEAD, 1),
-        FIRE_CONTROL_SERVO("fire_control_servo_unit", EquipmentSlot.HEAD, 3),
-        RESONANT_FEED("resonant_feed_unit", EquipmentSlot.CHEST, 3);
+        FIRE_CONTROL_SERVO("fire_control_servo_unit", EquipmentSlot.HEAD, 3);
 
         private final String moduleId;
         private final EquipmentSlot slot;
@@ -139,7 +133,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                 case VECTOR_FOLD -> List.of(FOLD_RANGE);
                 case TACTICAL_ANALYSIS -> List.of(SCAN_RANGE);
                 case FIRE_CONTROL_SERVO -> List.of(RECOIL_PERCENT, ASSIST_RANGE, ASSIST_CONE, ASSIST_SPEED);
-                case RESONANT_FEED -> List.of(TRANSFER_RATE, RESERVE_ENERGY);
             };
         }
 
@@ -155,7 +148,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                 case VECTOR_FOLD -> List.of();
                 case TACTICAL_ANALYSIS -> List.of(TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS);
                 case FIRE_CONTROL_SERVO -> List.of(AIM_ASSIST, TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS);
-                case RESONANT_FEED -> List.of(FEED_MAINHAND, FEED_OFFHAND);
             };
         }
 
@@ -175,10 +167,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                 return false;
             } else if (AIM_ASSIST.equals(key)) {
                 return true;
-            } else if (FEED_MAINHAND.equals(key)) {
-                return true;
-            } else if (FEED_OFFHAND.equals(key)) {
-                return false;
             }
             throw new IllegalArgumentException(this + " has no boolean config " + key);
         }
@@ -375,10 +363,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
             return assistConeConfig(count);
         } else if (ASSIST_SPEED.equals(key)) {
             return assistSpeedConfig(count);
-        } else if (TRANSFER_RATE.equals(key)) {
-            return transferRateConfig(count);
-        } else if (RESERVE_ENERGY.equals(key)) {
-            return reserveEnergyConfig(count);
         }
         throw new IllegalArgumentException(kind + " has no numeric config " + key);
     }
@@ -393,12 +377,10 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
             return count + 1;
         } else if (DAMAGE_CAP.equals(key) || ISOLATION_PERCENT.equals(key) || RESISTANCE_PERCENT.equals(key)
               || FOLD_RANGE.equals(key) || RECOIL_PERCENT.equals(key) || ASSIST_RANGE.equals(key)
-              || ASSIST_CONE.equals(key) || ASSIST_SPEED.equals(key) || TRANSFER_RATE.equals(key)) {
+              || ASSIST_CONE.equals(key) || ASSIST_SPEED.equals(key)) {
             return count + 1;
         } else if (SCAN_RANGE.equals(key)) {
             return ScanRange.values().length;
-        } else if (RESERVE_ENERGY.equals(key)) {
-            return ReserveEnergy.values().length;
         }
         throw new IllegalArgumentException(kind + " has no numeric config " + key);
     }
@@ -465,12 +447,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                   .addConfig(ModuleBooleanConfig.create(TARGET_NEUTRAL, false))
                   .addConfig(ModuleBooleanConfig.create(TARGET_FRIENDLY, false))
                   .addConfig(ModuleBooleanConfig.create(TARGET_PLAYERS, false));
-            case RESONANT_FEED -> builder
-                  .addInstalledCountConfig(OmegaModule::transferRateConfig, OmegaModule::transferRateCodec,
-                        OmegaModule::transferRateStreamCodec)
-                  .addConfig(reserveEnergyConfig(1), reserveEnergyCodec(1), reserveEnergyStreamCodec(1))
-                  .addConfig(ModuleBooleanConfig.create(FEED_MAINHAND, true))
-                  .addConfig(ModuleBooleanConfig.create(FEED_OFFHAND, false));
         }
         return builder;
     }
@@ -620,8 +596,15 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
     public static Codec<ModuleEnumConfig<AssistCone>> assistConeCodec(int installedCount) {
         int count = clampCount(Kind.FIRE_CONTROL_SERVO, installedCount);
-        return strictSavedCodec(AssistCone.values(), AssistCone.class,
-              numericChoiceCount(Kind.FIRE_CONTROL_SERVO, ASSIST_CONE, count));
+        // Old selections keep their tier. The bounded codec still rejects tiers above the installed count.
+        Codec<AssistCone> legacy = Codec.STRING.comapFlatMap(name -> switch (name) {
+            case "degrees_2" -> DataResult.success(AssistCone.DEGREES_5);
+            case "degrees_3" -> DataResult.success(AssistCone.DEGREES_6);
+            case "degrees_4" -> DataResult.success(AssistCone.DEGREES_7);
+            default -> DataResult.error(() -> "Unknown legacy assist cone " + name);
+        }, AssistCone::getSerializedName);
+        return strictSavedCodec(Codec.withAlternative(StringRepresentable.fromEnum(AssistCone::values), legacy),
+              AssistCone.class, numericChoiceCount(Kind.FIRE_CONTROL_SERVO, ASSIST_CONE, count));
     }
 
     public static StreamCodec<ByteBuf, ModuleEnumConfig<AssistCone>> assistConeStreamCodec(int installedCount) {
@@ -646,36 +629,6 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         int count = clampCount(Kind.FIRE_CONTROL_SERVO, installedCount);
         return strictStreamCodec(AssistSpeed.values(), AssistSpeed.class,
               numericChoiceCount(Kind.FIRE_CONTROL_SERVO, ASSIST_SPEED, count));
-    }
-
-    public static ModuleEnumConfig<TransferRate> transferRateConfig(int installedCount) {
-        int count = clampCount(Kind.RESONANT_FEED, installedCount);
-        return ModuleEnumConfig.createBounded(TRANSFER_RATE, defaultTransferRate(count),
-              numericChoiceCount(Kind.RESONANT_FEED, TRANSFER_RATE, count));
-    }
-
-    public static Codec<ModuleEnumConfig<TransferRate>> transferRateCodec(int installedCount) {
-        int count = clampCount(Kind.RESONANT_FEED, installedCount);
-        return strictSavedCodec(TransferRate.values(), TransferRate.class,
-              numericChoiceCount(Kind.RESONANT_FEED, TRANSFER_RATE, count));
-    }
-
-    public static StreamCodec<ByteBuf, ModuleEnumConfig<TransferRate>> transferRateStreamCodec(int installedCount) {
-        int count = clampCount(Kind.RESONANT_FEED, installedCount);
-        return strictStreamCodec(TransferRate.values(), TransferRate.class,
-              numericChoiceCount(Kind.RESONANT_FEED, TRANSFER_RATE, count));
-    }
-
-    public static ModuleEnumConfig<ReserveEnergy> reserveEnergyConfig(int installedCount) {
-        return ModuleEnumConfig.createBounded(RESERVE_ENERGY, ReserveEnergy.JOULES_64M, ReserveEnergy.values().length);
-    }
-
-    public static Codec<ModuleEnumConfig<ReserveEnergy>> reserveEnergyCodec(int installedCount) {
-        return strictSavedCodec(ReserveEnergy.values(), ReserveEnergy.class, ReserveEnergy.values().length);
-    }
-
-    public static StreamCodec<ByteBuf, ModuleEnumConfig<ReserveEnergy>> reserveEnergyStreamCodec(int installedCount) {
-        return strictStreamCodec(ReserveEnergy.values(), ReserveEnergy.class, ReserveEnergy.values().length);
     }
 
     private static int clampCount(Kind kind, int installedCount) {
@@ -755,9 +708,9 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
     private static AssistCone defaultAssistCone(int count) {
         return switch (count) {
-            case 1 -> AssistCone.DEGREES_2;
-            case 2 -> AssistCone.DEGREES_3;
-            default -> AssistCone.DEGREES_4;
+            case 1 -> AssistCone.DEGREES_5;
+            case 2 -> AssistCone.DEGREES_6;
+            default -> AssistCone.DEGREES_7;
         };
     }
 
@@ -769,19 +722,15 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         };
     }
 
-    private static TransferRate defaultTransferRate(int count) {
-        return switch (count) {
-            case 1 -> TransferRate.JOULES_250_000;
-            case 2 -> TransferRate.JOULES_500_000;
-            default -> TransferRate.JOULES_1_000_000;
-        };
-    }
-
     private static <T extends Enum<T> & IHasTextComponent & StringRepresentable> Codec<ModuleEnumConfig<T>> strictSavedCodec(T[] values, Class<T> type,
           int selectableCount) {
         //StringRepresentable.fromEnum requires E extends Enum<E> & StringRepresentable, which the IHasTextComponent bound does
         //not imply statically; every Omega choice implements both, so the helper narrows the bound and checks the array once.
-        Codec<T> enumCodec = stringRepresentableCodec(type, values);
+        return strictSavedCodec(stringRepresentableCodec(type, values), type, selectableCount);
+    }
+
+    private static <T extends Enum<T> & IHasTextComponent & StringRepresentable> Codec<ModuleEnumConfig<T>> strictSavedCodec(
+          Codec<T> enumCodec, Class<T> type, int selectableCount) {
         Codec<ModuleEnumConfig<T>> base = ModuleEnumConfig.codec(enumCodec, type, selectableCount);
         return new Codec<>() {
             @Override
@@ -1155,9 +1104,9 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
     public enum AssistCone implements IHasTextComponent, StringRepresentable, NumberChoice {
         OFF(0, "0"),
-        DEGREES_2(2, "2"),
-        DEGREES_3(3, "3"),
-        DEGREES_4(4, "4");
+        DEGREES_5(5, "5"),
+        DEGREES_6(6, "6"),
+        DEGREES_7(7, "7");
 
         private static final AssistCone[] VALUES = values();
         private final double number;
@@ -1219,69 +1168,4 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         }
     }
 
-    public enum TransferRate implements IHasTextComponent, StringRepresentable, NumberChoice {
-        OFF(0, "0"),
-        JOULES_250_000(250_000, "250k"),
-        JOULES_500_000(500_000, "500k"),
-        JOULES_1_000_000(1_000_000, "1M");
-
-        private static final TransferRate[] VALUES = values();
-        private final double number;
-        private final String serializedName;
-        private final Component text;
-
-        TransferRate(double number, String label) {
-            this.number = number;
-            this.serializedName = name().toLowerCase(Locale.ROOT);
-            this.text = label(label);
-        }
-
-        @Override
-        public double number() {
-            return number;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return serializedName;
-        }
-
-        @Override
-        public Component getTextComponent() {
-            return text;
-        }
-    }
-
-    public enum ReserveEnergy implements IHasTextComponent, StringRepresentable, NumberChoice {
-        OFF(0, "0"),
-        JOULES_16M(16_000_000, "16M"),
-        JOULES_64M(64_000_000, "64M"),
-        JOULES_128M(128_000_000, "128M");
-
-        private static final ReserveEnergy[] VALUES = values();
-        private final double number;
-        private final String serializedName;
-        private final Component text;
-
-        ReserveEnergy(double number, String label) {
-            this.number = number;
-            this.serializedName = name().toLowerCase(Locale.ROOT);
-            this.text = label(label);
-        }
-
-        @Override
-        public double number() {
-            return number;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return serializedName;
-        }
-
-        @Override
-        public Component getTextComponent() {
-            return text;
-        }
-    }
 }

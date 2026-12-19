@@ -86,8 +86,6 @@ public final class MultiblockBuilderItem extends Item {
         var kind = selected(stack);
         tooltip.add(Component.translatable(TEXT + "selected", name(kind), kind.sizeX, kind.sizeY, kind.sizeZ).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable(TEXT + "controls").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(TEXT + "anchor").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(TEXT + "empty").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(TEXT + "creative_only").withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 

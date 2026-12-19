@@ -50,12 +50,22 @@ public final class MagazineReloadPlan {
     @Nullable
     public static MagazineReloadPlan quote(Inventory inventory, ItemStack gun, ItemStack loaded, Magazine magazine,
           Predicate<ItemStack> looseRound, int baseTicks, int perRoundTicks, int swapTicks) {
+        return quote(inventory, gun, loaded, magazine, looseRound, baseTicks, perRoundTicks, swapTicks, 0);
+    }
+
+    /** A zero required capacity retains automatic candidate selection for an ordinary short R press. */
+    @Nullable
+    public static MagazineReloadPlan quote(Inventory inventory, ItemStack gun, ItemStack loaded, Magazine magazine,
+          Predicate<ItemStack> looseRound, int baseTicks, int perRoundTicks, int swapTicks, int requiredCapacity) {
+        if (requiredCapacity < 0) throw new IllegalArgumentException("Negative required magazine capacity");
         boolean compatible = magazine.accepts(loaded);
         int current = compatible ? magazine.rounds(loaded) : 0;
-        if (compatible && magazine.typeMatches(loaded) && current == magazine.capacity(loaded)) return null;
+        int loadedCapacity = compatible ? magazine.capacity(loaded) : 0;
+        boolean loadedMatches = requiredCapacity == 0 || loadedCapacity == requiredCapacity;
+        if (compatible && loadedMatches && magazine.typeMatches(loaded) && current == loadedCapacity) return null;
         // A nonempty magazine can only receive its own ammo. An empty universal magazine may adopt the requested identity.
-        if (compatible && (current == 0 || magazine.typeMatches(loaded))) {
-            List<Input> inputs = inputs(inventory, looseRound, magazine.capacity(loaded) - current);
+        if (compatible && loadedMatches && (current == 0 || magazine.typeMatches(loaded))) {
+            List<Input> inputs = inputs(inventory, looseRound, loadedCapacity - current);
             int count = inputs.stream().mapToInt(Input::debit).sum();
             if (count > 0) {
                 ItemStack filled = loaded.copy();
@@ -70,6 +80,7 @@ public final class MagazineReloadPlan {
         for (int slot : slots()) {
             ItemStack stack = inventory.getItem(slot);
             if (!magazine.accepts(stack)) continue;
+            if (requiredCapacity != 0 && magazine.capacity(stack) != requiredCapacity) continue;
             int amount = magazine.rounds(stack);
             if (amount == 0 && empty == null) empty = new Input(slot, stack, stack.copy(), 0);
             if (magazine.typeMatches(stack) && amount > most) {
@@ -90,6 +101,17 @@ public final class MagazineReloadPlan {
             }
         }
         return null;
+    }
+
+    /** Explicit selection may replace even a fuller magazine. Never accept an armor or crafting slot. */
+    @Nullable
+    public static MagazineReloadPlan quoteSpare(Inventory inventory, ItemStack gun, ItemStack loaded,
+          Magazine magazine, int slot, int ticks) {
+        if ((slot < 0 || slot >= 36) && slot != Inventory.SLOT_OFFHAND) return null;
+        ItemStack stack = inventory.getItem(slot);
+        if (!magazine.accepts(stack) || !magazine.typeMatches(stack) || magazine.rounds(stack) == 0) return null;
+        Input spare = new Input(slot, stack, stack.copy(), 0);
+        return new MagazineReloadPlan(gun, loaded, stack, spare, List.of(), LoadingKind.SWAP, magazine.rounds(stack), ticks);
     }
 
     public boolean valid(Inventory inventory, ItemStack gun, ItemStack loaded) {

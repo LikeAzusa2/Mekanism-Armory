@@ -11,8 +11,10 @@ import org.joml.Vector3f;
 
 /** Model-derived muzzle anchors and server-owned launch geometry. No client supplies a firing position or aim. */
 public final class WeaponMuzzle {
-    public enum Kind { RIFLE, SNIPER }
+    public enum Kind { RIFLE, SNIPER, PISTOL }
 
+    public static final Vec3 PISTOL_ANCHOR = new Vec3(0, 2.69 / 16, -9.59 / 16);
+    public static final float PISTOL_SCALE = .64F;
     public static final Vec3 RIFLE_ANCHOR = new Vec3(0, 2.7 / 16, -25.125 / 16);
     public static final Vec3 SNIPER_ANCHOR = new Vec3(0, 2.7 / 16, -24.65 / 16);
     /** Initial model-bound tracer section; anonymous world particles must not compete with the hand projection. */
@@ -22,13 +24,20 @@ public final class WeaponMuzzle {
     private WeaponMuzzle() { }
 
     public static Vec3 anchor(Kind kind) {
-        return kind == Kind.RIFLE ? RIFLE_ANCHOR : SNIPER_ANCHOR;
+        return switch (kind) {
+            case RIFLE -> RIFLE_ANCHOR;
+            case SNIPER -> SNIPER_ANCHOR;
+            case PISTOL -> PISTOL_ANCHOR;
+        };
     }
 
     /** Settled view-model reference; each client binds visual emission to its actual animated model separately. */
     public static Vec3 viewOffset(Kind kind, HumanoidArm arm, boolean aiming) {
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         Vec3 point = anchor(kind);
+        if (kind == Kind.PISTOL) {
+            return point.scale(PISTOL_SCALE).add(pistolOffset(side, aiming ? 1 : 0));
+        }
         if (kind == Kind.RIFLE) {
             return point.scale(.68).add(aiming ? 0 : side * .26,
                   aiming ? -5.8 / 16 * .68 : -.40, aiming ? -.65 : -.58);
@@ -46,6 +55,10 @@ public final class WeaponMuzzle {
         }
         mount.scale(side * .72F, .72F, .72F).transformPosition(muzzle);
         return new Vec3(muzzle.x, muzzle.y, muzzle.z);
+    }
+
+    public static Vec3 pistolOffset(float side, float scan) {
+        return new Vec3(side * (.255 - .042 * scan), -.335 + .026 * scan, -.72 - .034 * scan);
     }
 
     public static Vec3 nominal(Player player, Kind kind, float partialTick) {

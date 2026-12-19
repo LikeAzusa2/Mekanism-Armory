@@ -1,12 +1,30 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["APA", "CBC", "APA"],
+  "pattern": [
+    "U U",
+    "AFA",
+    " EB"
+  ],
   "key": {
-    "A": {"item": "mekanism:alloy_atomic"},
-    "P": {"item": "mekanism:pellet_polonium"},
-    "C": {"item": "mekanism:ultimate_control_circuit"},
-    "B": {"item": "mekanism:module_base"}
+    "U": {
+      "item": "mekanism:ingot_uranium"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "F": {
+      "item": "mekanism:pellet_plutonium"
+    },
+    "E": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "B": {
+      "item": "mekanism:module_base"
+    }
   },
-  "result": {"id": "mekanismarmory:module_chain_fission_unit", "count": 1}
+  "result": {
+    "id": "mekanismarmory:module_chain_fission_unit",
+    "count": 1
+  }
 }

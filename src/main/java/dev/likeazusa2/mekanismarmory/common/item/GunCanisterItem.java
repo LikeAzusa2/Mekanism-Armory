@@ -227,7 +227,6 @@ public class GunCanisterItem extends Item {
         if (handler != null && handler.getChemicalTanks() > 0) {
             stored = handler.getChemicalInTank(0);
         }
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.canister_fill").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal(stored.isEmpty() ? "0 / " + CAPACITY + " mB" : stored.getAmount() + " / " + CAPACITY + " mB")
               .withStyle(ChatFormatting.AQUA));
     }

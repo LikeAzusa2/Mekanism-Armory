@@ -18,12 +18,13 @@ import org.jetbrains.annotations.Nullable;
  * <p>Physical rounds retain their tier damage and per-round prices. The ordinary/AP cadence is exact in seventeenths
  * of a tick; explosive cadence is five ticks. Acid quotes one prepaid two-tick volume with contact damage equal to one
  * fifth of the old ten-tick budget, plus independent snapshotted corrosion and burn. Shared acid prices use the largest
- * normalized active effect, then divide the old tier price by five and round upward. Laser/radiation quotes are unchanged.
+ * normalized active effect, then divide the old tier price by five and round upward. Radiation beams also receive the
+ * configured laser-amplifier damage and its per-point energy surcharge, while preserving their independent dose/material cost.
  *
  * @param mode          the mode this shot is fired in
- * @param damage        the direct damage of this shot in HP; a radiation beam deals no direct damage at all, so this is
- *                      always {@code 0} for {@link GunMode#RADIATION} and the dose is carried by {@link #materialCost()}
- *                      (one mB of spent nuclear waste per 10 mSv, so {@code dose = materialCost * 10})
+ * @param damage        the direct damage of this shot in HP; radiation beams use the selected laser-amplifier bonus (zero
+ *                      when that unit is absent, disabled or set to zero), while their dose is carried by
+ *                      {@link #materialCost()} (one mB of spent nuclear waste per 10 mSv, so {@code dose = materialCost * 10})
  * @param penetration   the armor penetration fraction in {@code [0, 1]} of this hit; only an {@link GunMode#ARMOR_PIERCING}
  *                      round carries the selected fraction, every other mode (including {@link GunMode#NORMAL} and
  *                      {@link GunMode#EXPLOSIVE}) is exactly {@code 0}
@@ -56,7 +57,9 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
     /**
      * Minimum interval between two laser shots in ticks.
      */
-    public static final int LASER_INTERVAL_TICKS = 5;
+    public static final int LASER_INTERVAL_TICKS = 1;
+    // Spread the previous five-tick output and charge over independent samples.
+    private static final int LASER_BUDGET_TICKS = 5;
 
     /**
      * Reach of the radiation beam in blocks.
@@ -145,7 +148,8 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
         int bonus = Math.max(0, GunModules.laserBonus(stack));
         int damage = LaserAmplificationUnit.BASE_LASER_DAMAGE + bonus;
         long cost = LaserAmplificationUnit.BASE_LASER_ENERGY + LaserAmplificationUnit.ENERGY_PER_BONUS_DAMAGE * bonus;
-        return new GunShotSpec(GunMode.LASER, damage, 0.0D, 0.0F, 0, LASER_RANGE, cost, 0, LASER_INTERVAL_TICKS);
+        return new GunShotSpec(GunMode.LASER, (float) damage / LASER_BUDGET_TICKS, 0.0D, 0.0F, 0, LASER_RANGE,
+              cost / LASER_BUDGET_TICKS, 0, LASER_INTERVAL_TICKS);
     }
 
     /**
@@ -169,8 +173,11 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
             //A positive dose always costs something; a quote that claims otherwise would be a free radiation beam
             return null;
         }
-        //The radiation beam applies no direct damage: the damage field stays 0 and the dose is the materialCost * 10
-        return new GunShotSpec(GunMode.RADIATION, 0.0F, 0.0D, 0.0F, 0, RADIATION_RANGE, energy, waste,
+        //Laser amplification adds the same configured direct damage to radiation beams. Its energy surcharge is independent
+        //of dose, while the dose still exclusively determines spent nuclear waste and the radiation-unit energy price.
+        int bonusDamage = Math.max(0, GunModules.laserBonus(stack));
+        energy += LaserAmplificationUnit.ENERGY_PER_BONUS_DAMAGE * bonusDamage;
+        return new GunShotSpec(GunMode.RADIATION, bonusDamage, 0.0D, 0.0F, 0, RADIATION_RANGE, energy, waste,
               RADIATION_INTERVAL_TICKS);
     }
 

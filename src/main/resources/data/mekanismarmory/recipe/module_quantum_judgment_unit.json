@@ -1,12 +1,33 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "pattern": ["APA", "CBC", "APA"],
+  "pattern": [
+    " T ",
+    "DXD",
+    "ABC"
+  ],
   "key": {
-    "A": {"item": "mekanism:pellet_antimatter"},
-    "P": {"item": "mekanism:alloy_atomic"},
-    "C": {"item": "mekanism:ultimate_control_circuit"},
-    "B": {"item": "mekanism:module_base"}
+    "T": {
+      "item": "mekanism:teleportation_core"
+    },
+    "D": {
+      "item": "mekanism:pellet_antimatter"
+    },
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "B": {
+      "item": "mekanism:module_base"
+    },
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
+    }
   },
-  "result": {"id": "mekanismarmory:module_quantum_judgment_unit", "count": 1}
+  "result": {
+    "id": "mekanismarmory:module_quantum_judgment_unit",
+    "count": 1
+  }
 }

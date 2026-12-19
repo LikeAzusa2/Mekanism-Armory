@@ -1,12 +1,14 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_material": {
+    "has_module_base": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "mekanism:module_base"
+            "items": [
+              "mekanism:module_base"
+            ]
           }
         ]
       }
@@ -20,7 +22,7 @@
   },
   "requirements": [
     [
-      "has_material",
+      "has_module_base",
       "has_the_recipe"
     ]
   ],

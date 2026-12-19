@@ -1,19 +1,23 @@
 package dev.likeazusa2.mekanismarmory.client.jei;
 
 import com.mojang.serialization.Codec;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockData;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
 import java.util.ArrayList;
 import java.util.List;
+import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.bar.GuiDynamicHorizontalRateBar;
-import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiChemicalGauge;
+import mekanism.client.gui.element.gauge.GuiEnergyGauge;
 import mekanism.client.gui.element.gauge.GuiGauge;
-import mekanism.client.recipe_viewer.RecipeViewerUtils;
+import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.recipe_viewer.jei.BaseRecipeCategory;
+import mekanism.common.MekanismLang;
 import mekanism.common.lib.Color;
 import mekanism.common.lib.Color.ColorFunction;
+import mekanism.common.tile.component.config.DataType;
 import mekanism.common.util.text.EnergyDisplay;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -29,71 +33,143 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
-/** Follows the native SPS recipe page: chemical gauges, inset status panel and rate bar. */
+/** Native reactor/SPS status displays and chemical-infuser flow, with real JEI chemical ingredients. */
 final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipeView> {
     private final List<GuiGauge<?>> inputs = new ArrayList<>();
+    @Nullable
     private final GuiGauge<?> output;
-    private final int panelX;
+    @Nullable
+    private final GuiEnergyGauge energy;
+    private final GuiDynamicHorizontalRateBar rateBar;
+    @Nullable
+    private final GuiInnerScreen screen;
+    private final List<GuiElement> arrows = new ArrayList<>();
+    @Nullable
+    private MultiblockRecipeView currentRecipe;
 
     MultiblockRecipeCategory(IGuiHelper helper, RecipeType<MultiblockRecipeView> type, MegastructureKind kind, ItemStack icon) {
-        super(helper, type, Component.translatable("multiblock.mekanismarmory.name." + kind.id),
-              helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, icon), 0, 0, 184, 124);
-        int inputCount = kind == MegastructureKind.FUSION ? 3 : kind == MegastructureKind.CONDENSER ? 2 : 1;
-        for (int i = 0; i < inputCount; i++) {
-            inputs.add(addElement(GuiChemicalGauge.getDummy(GaugeType.STANDARD, this, 6 + 20 * i, 12)));
+        super(helper, type, Component.translatable("jei.mekanismarmory.multiblock.category." + kind.id),
+              helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, icon), 0, 0, 196, 86);
+        switch (kind) {
+            case FUSION -> {
+                // The generator layout keeps fuels at the left and generated energy at the right.
+                inputs.add(chemicalGauge(DataType.INPUT_1, 6, 13));
+                inputs.add(chemicalGauge(DataType.INPUT_2, 26, 13));
+                inputs.add(chemicalGauge(DataType.EXTRA, 46, 13));
+                screen = addElement(new GuiInnerScreen(this, 66, 13, 102, 60, this::statusLines).spacing(1));
+                output = null;
+                energy = addElement(GuiEnergyGauge.getDummy(GaugeType.STANDARD.with(DataType.OUTPUT), this, 172, 13));
+            }
+            case SYNTHESIS -> {
+                inputs.add(chemicalGauge(DataType.INPUT, 6, 13));
+                screen = addElement(new GuiInnerScreen(this, 26, 13, 122, 60, this::statusLines));
+                output = chemicalGauge(DataType.OUTPUT, 150, 13);
+                energy = null;
+            }
+            case CONDENSER -> {
+                // The host's chemical infuser points both input arrows toward the central product tank.
+                inputs.add(chemicalGauge(DataType.INPUT_1, 25, 13));
+                inputs.add(chemicalGauge(DataType.INPUT_2, 133, 13));
+                output = chemicalGauge(DataType.OUTPUT, 79, 4);
+                arrows.add(addSimpleProgress(ProgressType.SMALL_RIGHT, 47, 39));
+                arrows.add(addSimpleProgress(ProgressType.SMALL_LEFT, 101, 39));
+                screen = null;
+                energy = null;
+            }
+            default -> throw new IllegalArgumentException("Unknown multiblock kind: " + kind);
         }
-        panelX = 8 + inputCount * 20;
-        addElement(new GuiInnerScreen(this, panelX, 12, 164 - panelX, 60));
-        if (kind == MegastructureKind.FUSION) {
-            output = null;
-            addElement(new GuiVerticalPowerBar(this, RecipeViewerUtils.FULL_BAR, 170, 12));
-        } else {
-            output = addElement(GuiChemicalGauge.getDummy(GaugeType.STANDARD, this, 166, 12));
-        }
-        addElement(new GuiDynamicHorizontalRateBar(this, getBarProgressTimer(), 6, 77, 176,
+        rateBar = addElement(new GuiDynamicHorizontalRateBar(this, getBarProgressTimer(), 6, 75, 182,
               ColorFunction.scale(Color.rgbi(60, 45, 74), Color.rgbi(kind.color >> 16 & 255, kind.color >> 8 & 255, kind.color & 255))));
+    }
+
+    private GuiGauge<?> chemicalGauge(DataType role, int x, int y) {
+        return addElement(GuiChemicalGauge.getDummy(GaugeType.STANDARD.with(role), this, x, y));
+    }
+
+    private List<Component> statusLines() {
+        if (currentRecipe == null) {
+            return List.of();
+        }
+        MultiblockRecipeView recipe = currentRecipe;
+        if (recipe.kind == MegastructureKind.FUSION) {
+            return List.of(MekanismLang.STATUS.translate(MekanismLang.ACTIVE),
+                  Component.translatable("jei.mekanismarmory.multiblock.label." + recipe.name),
+                  Component.translatable("jei.mekanismarmory.generation", EnergyDisplay.of(recipe.energyPerTick).getTextComponent()),
+                  Component.translatable("jei.mekanismarmory.energy_output", EnergyDisplay.of(recipe.energy()).getTextComponent()),
+                  MekanismLang.TICKS_REQUIRED.translate(recipe.ticks));
+        }
+        return List.of(MekanismLang.STATUS.translate(MekanismLang.ACTIVE),
+              MekanismLang.SPS_ENERGY_INPUT.translate(EnergyDisplay.of(recipe.energyPerTick * 10).getTextComponent()),
+              MekanismLang.PROCESS_RATE_MB.translate(10.0));
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MultiblockRecipeView recipe, IFocusGroup focuses) {
         var chemicals = recipe.inputs();
         for (int i = 0; i < chemicals.size(); i++) {
-            initChemical(builder, RecipeIngredientRole.INPUT, inputs.get(i), List.of(chemicals.get(i)));
+            initChemical(builder, RecipeIngredientRole.INPUT, inputs.get(i), List.of(chemicals.get(i)))
+                  .setSlotName("chemical_input_" + i);
         }
         if (output != null) {
-            initChemical(builder, RecipeIngredientRole.OUTPUT, output, List.of(recipe.output()));
+            initChemical(builder, RecipeIngredientRole.OUTPUT, output, List.of(recipe.output())).setSlotName("chemical_output");
+        }
+    }
+
+    @Override
+    public void draw(MultiblockRecipeView recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+        // A category is shared between JEI pages; scope status and optional gauges to this draw.
+        currentRecipe = recipe;
+        boolean hasOptionalInput = recipe.kind == MegastructureKind.FUSION;
+        if (hasOptionalInput) {
+            inputs.get(2).visible = recipe == MultiblockRecipeView.FUSION_CATALYZED;
+        }
+        try {
+            super.draw(recipe, slots, graphics, mouseX, mouseY);
+        } finally {
+            currentRecipe = null;
+            if (hasOptionalInput) {
+                inputs.get(2).visible = true;
+            }
         }
     }
 
     @Override
     protected void renderElements(MultiblockRecipeView recipe, IRecipeSlotsView slots, GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderElements(recipe, slots, graphics, mouseX, mouseY);
-        boolean generates = recipe.kind == MegastructureKind.FUSION;
-        int width = 156 - panelX;
-        drawLine(graphics, Component.translatable("jei.mekanismarmory." + (generates ? "generation" : "consumption"),
-              EnergyDisplay.of(recipe.energyPerTick).getTextComponent()), panelX + 4, 18, width, 0xD4D4D4);
-        drawLine(graphics, Component.translatable("jei.mekanismarmory." + (generates ? "energy_output" : "energy"),
-              EnergyDisplay.of(recipe.energy()).getTextComponent()), panelX + 4, 32, width, 0xD4D4D4);
-        drawLine(graphics, Component.translatable("jei.mekanismarmory.duration", recipe.ticks), panelX + 4, 46, width, 0xD4D4D4);
-        drawLine(graphics, Component.translatable("jei.mekanismarmory.dimensions", recipe.kind.sizeX, recipe.kind.sizeY, recipe.kind.sizeZ),
-              6, 91, 176, 0x404040);
-        drawLine(graphics, Component.translatable("jei.mekanismarmory.multiblock.label." + recipe.name), 6, 106, 176, 0x404040);
-    }
-
-    private void drawLine(GuiGraphics graphics, Component text, int x, int y, int width, int color) {
-        float scale = Math.min(1, width / (float) Math.max(1, font().width(text)));
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.drawString(font(), text, 0, 0, color, false);
-        graphics.pose().popPose();
+        // Energy uses its native gauge, not a fabricated chemical or item ingredient.
+        if (energy != null) {
+            energy.renderContents(graphics);
+        }
     }
 
     @Override
     public void getTooltip(ITooltipBuilder tooltip, MultiblockRecipeView recipe, IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if ((mouseX >= panelX && mouseX <= 164) || mouseY >= 77) {
-            tooltip.add(Component.translatable("jei.mekanismarmory.multiblock." + recipe.name));
+        boolean generates = recipe.kind == MegastructureKind.FUSION;
+        if (energy != null && energy.isMouseOver(mouseX, mouseY) || screen != null && screen.isMouseOverRecipeViewerArea(mouseX, mouseY)) {
+            tooltip.add(Component.translatable("jei.mekanismarmory." + (generates ? "generation" : "energy"),
+                  EnergyDisplay.of(recipe.energyPerTick).getTextComponent()));
+            tooltip.add(Component.translatable("jei.mekanismarmory." + (generates ? "energy_output" : "energy"),
+                  EnergyDisplay.of(recipe.energy()).getTextComponent()));
+            if (generates) {
+                tooltip.add(Component.translatable("jei.mekanismarmory.ignition_time", 200));
+                tooltip.add(Component.translatable("jei.mekanismarmory.ignition_energy",
+                      EnergyDisplay.of(ArmoryMultiblockData.IGNITION_ENERGY * 200).getTextComponent()));
+            } else if (recipe.kind == MegastructureKind.SYNTHESIS) {
+                tooltip.add(Component.translatable("jei.mekanismarmory.max_rate", 10));
+                tooltip.add(Component.translatable("jei.mekanismarmory.max_consumption",
+                      EnergyDisplay.of(recipe.energyPerTick * 10).getTextComponent()));
+            }
+        }
+        if (rateBar.isMouseOver(mouseX, mouseY) || arrows.stream().anyMatch(arrow -> arrow.isMouseOver(mouseX, mouseY))) {
+            tooltip.add(MekanismLang.TICKS_REQUIRED.translate(recipe.ticks));
+            tooltip.add(Component.translatable("jei.mekanismarmory.dimensions", recipe.kind.sizeX, recipe.kind.sizeY, recipe.kind.sizeZ));
+            if (!generates) {
+                tooltip.add(Component.translatable("jei.mekanismarmory.consumption",
+                      EnergyDisplay.of(recipe.energyPerTick).getTextComponent()));
+                tooltip.add(Component.translatable("jei.mekanismarmory.energy", EnergyDisplay.of(recipe.energy()).getTextComponent()));
+            }
         }
     }
 

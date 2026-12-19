@@ -19,7 +19,8 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Radiation Projection Unit: turns the rifle's radiation mode into a beam that applies Mekanism entity radiation.
+ * Radiation Projection Unit: turns the rifle's radiation mode into a beam that applies Mekanism entity radiation. When a
+ * Laser Amplification Unit is enabled, that separate unit may add direct laser damage to the same first collision.
  *
  * <p>The selected dose is the actual dose of one shot: 0/10/20/40 mSv, bounded by the installed count to 0..10, 0..20 and
  * 0..40 with the cap as default. Every 10 mSv costs 100,000 J and 1 mB of spent nuclear waste, so the shot price is
@@ -27,6 +28,7 @@ import net.minecraft.util.StringRepresentable;
  * selection is inert and free, which also
  * removes the radiation mode from the cycle. The dose itself is handed to Mekanism's native {@code IRadiationManager}, which
  * keeps its own shielding, enable checks, decay and persistence; this unit never creates an environmental radiation source.
+ * Any laser-amplifier damage and its energy surcharge are independent of the dose and do not change the waste cost.
  *
  * <p>A missing config means the native default of the current installed count. Native {@code Module} rebuilds this instance
  * whenever the config list is replaced, so the next shot observes a tweaker change without a cache.

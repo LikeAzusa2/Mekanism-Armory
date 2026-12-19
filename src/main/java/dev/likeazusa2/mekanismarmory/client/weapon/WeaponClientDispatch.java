@@ -3,6 +3,9 @@ package dev.likeazusa2.mekanismarmory.client.weapon;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.likeazusa2.mekanismarmory.client.gun.MekaRifleArmPose;
 import dev.likeazusa2.mekanismarmory.client.gun.MekaRifleFirstPersonArms;
+import dev.likeazusa2.mekanismarmory.client.pistol.PistolClient;
+import dev.likeazusa2.mekanismarmory.client.pistol.PistolHands;
+import dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperControls;
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperFirstPerson;
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperPlayerPose;
@@ -41,6 +44,16 @@ public final class WeaponClientDispatch {
             return SniperPlayerPose.drawHeld(model,player,stack,hand,context,pose,buffers,light);
         }
         @Override public void reload() { SniperControls.reload(); }
+    }, new Client() {
+        @Override public boolean matches(ItemStack stack) { return stack.getItem() instanceof MekaPistolItem; }
+        @Override public void tick() { PistolClient.tick(); }
+        @Override public void renderHand(RenderHandEvent event) { PistolHands.renderHand(event); }
+        @Override public void pose(PlayerModel<?> model, AbstractClientPlayer player) { PistolHands.pose(model, player); }
+        @Override public boolean drawHeld(PlayerModel<?> model, AbstractClientPlayer player, ItemStack stack, HumanoidArm hand,
+                                         ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light) {
+            return PistolHands.drawHeld(model, player, stack, hand, context, pose, buffers, light);
+        }
+        @Override public void reload() { PistolClient.reload(-1); }
     });
 
     private WeaponClientDispatch() { }

@@ -78,6 +78,10 @@ public enum GunMode implements IRadialMode, IHasTextComponent, StringRepresentab
         return LASER;
     }
 
+    public boolean isBeam() {
+        return this == LASER || this == RADIATION;
+    }
+
     /**
      * {@return the translation key of this mode's display name}
      */

@@ -89,6 +89,7 @@ public final class GunClientState {
         private int total;
         private LoadingKind kind = LoadingKind.NONE;
         private int plannedRounds;
+        private int replacementCapacity;
         private GunMode mode = GunMode.LASER;
         private long lastTouch = Long.MIN_VALUE;
     }
@@ -115,7 +116,7 @@ public final class GunClientState {
         if (!RifleShotEffects.onShot(payload)) {
             return;
         }
-        if (!shooterMatches(level, payload.shooterId(), payload.shooterUuid())) {
+        if (payload.mode().isBeam() || !shooterMatches(level, payload.shooterId(), payload.shooterUuid())) {
             return;
         }
         dev.likeazusa2.mekanismarmory.client.weapon.WeaponMuzzleEffects.rifleShot(payload.shooterUuid(), payload.mode());
@@ -176,6 +177,7 @@ public final class GunClientState {
         if (payload.reloading()) {
             state.kind = payload.kind();
             state.plannedRounds = payload.plannedRounds();
+            state.replacementCapacity = payload.replacementCapacity();
             state.mode = payload.mode();
             int remaining = payload.remainingTicks();
             boolean wasReloading = state.reloading;
@@ -200,6 +202,7 @@ public final class GunClientState {
             state.reloading = false;
             state.remainingAtReceipt = 0;
             state.total = 0;
+            state.replacementCapacity = GunReloadPayload.NO_MAGAZINE;
             state.reloadStamp = now;
         }
         prune();
@@ -245,6 +248,11 @@ public final class GunClientState {
         ShooterState state = SHOOTERS.get(shooter);
         return state == null || !state.reloading ? 0 : state.plannedRounds;
     }
+    public static int replacementCapacityFor(UUID shooter) {
+        ShooterState state = SHOOTERS.get(shooter);
+        return state == null || !state.reloading ? GunReloadPayload.NO_MAGAZINE : state.replacementCapacity;
+    }
+
     public static GunMode reloadModeFor(UUID shooter) {
         ShooterState state = SHOOTERS.get(shooter);
         return state == null ? GunMode.LASER : state.mode;

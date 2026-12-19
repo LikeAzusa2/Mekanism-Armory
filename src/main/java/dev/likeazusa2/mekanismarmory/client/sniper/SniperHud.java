@@ -2,8 +2,9 @@ package dev.likeazusa2.mekanismarmory.client.sniper;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.client.gun.FireControlHud;
 import dev.likeazusa2.mekanismarmory.client.gun.RifleAim;
-import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -17,21 +18,26 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 public final class SniperHud {
     private static final ResourceLocation SCOPE = MekanismArmory.id("textures/gui/meka_sniper_scope.png");
     private static final ResourceLocation NATIVE_HUD = ResourceLocation.fromNamespaceAndPath("mekanism", "hud");
+    private static final Set<ResourceLocation> SCOPE_HIDDEN_LAYERS = Set.of(
+          VanillaGuiLayers.CROSSHAIR, VanillaGuiLayers.HOTBAR, VanillaGuiLayers.SELECTED_ITEM_NAME,
+          VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL, VanillaGuiLayers.FOOD_LEVEL,
+          VanillaGuiLayers.AIR_LEVEL, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL,
+          VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.JUMP_METER,
+          ResourceLocation.fromNamespaceAndPath("mekanism", "energy_level"));
+
     private SniperHud() { }
 
     @SubscribeEvent
     public static void aimLayers(RenderGuiLayerEvent.Pre event) {
-        boolean crosshair = event.getName().equals(VanillaGuiLayers.CROSSHAIR);
-        boolean hotbar = event.getName().equals(VanillaGuiLayers.HOTBAR)
-              || event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME);
-        if (!crosshair && !hotbar) return;
+        if (!SCOPE_HIDDEN_LAYERS.contains(event.getName())) return;
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
         if (player == null || mc.level == null || mc.screen != null || mc.options.hideGui
               || !mc.options.getCameraType().isFirstPerson() || !player.isAlive() || player.isSpectator()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         // Layer cancellation is frame-local; retain the helmet HUD and restore native layers after ADS fades out.
-        if (SniperView.adsProgress(partial) > 0 || crosshair && RifleAim.progress(player, partial) > 0) {
+        if (SniperView.adsProgress(partial) > 0
+              || event.getName().equals(VanillaGuiLayers.CROSSHAIR) && RifleAim.progress(player, partial) > 0) {
             event.setCanceled(true);
         }
     }
@@ -43,11 +49,12 @@ public final class SniperHud {
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
         if (player == null || mc.level == null || mc.screen != null || mc.options.hideGui
-              || !(player.getMainHandItem().getItem() instanceof MekaSniperItem)) return;
+              || !mc.options.getCameraType().isFirstPerson()) return;
         GuiGraphics gui = event.getGuiGraphics();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         float ads = SniperView.adsProgress(partial);
-        if (mc.options.getCameraType().isFirstPerson() && ads > 0) drawScope(gui, ads);
+        if (ads > 0) drawScope(gui, ads);
+        FireControlHud.render(gui, partial);
     }
 
     private static void drawScope(GuiGraphics gui, float alpha) {

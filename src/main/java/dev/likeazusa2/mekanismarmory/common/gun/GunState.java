@@ -216,7 +216,7 @@ public final class GunState {
 
     /** Write identity and count together. Nonempty magazines cannot be converted to another ammunition. */
     public static void setAmmunition(ItemStack stack, @org.jetbrains.annotations.Nullable GunAmmoType type, int rounds) {
-        if (!(stack.getItem() instanceof GunMagazineItem)) {
+        if (!(stack.getItem() instanceof GunMagazineItem magazineItem)) {
             ItemStack magazine = getLoaded(stack, MAGAZINE);
             if (magazine.getItem() instanceof GunMagazineItem) {
                 setAmmunition(magazine, type, rounds);
@@ -224,7 +224,7 @@ public final class GunState {
             }
             return;
         }
-        int amount = Math.clamp(rounds, 0, GunMagazineItem.CAPACITY);
+        int amount = Math.clamp(rounds, 0, magazineItem.capacity());
         if (amount > 0) {
             if (type == null) throw new IllegalArgumentException("Loaded rifle magazine requires ammunition identity");
             GunAmmoType current = getAmmoType(stack);

@@ -41,17 +41,15 @@ public final class GunSounds {
 
     /** Exactly one report per accepted shot. Acid pressure is driven exclusively by streamLoop. */
     public static void playFire(ClientLevel level, GunMode mode, double x, double y, double z) {
-        if (!valid(level, x, y, z) || mode == null || mode == GunMode.ACID) {
+        if (!valid(level, x, y, z) || mode == null || mode == GunMode.ACID || mode.isBeam()) {
             return;
         }
         SoundEvent sound = switch (mode) {
-            case LASER -> ArmoryRifleEffects.FIRE_LASER.get();
-            case RADIATION -> ArmoryRifleEffects.FIRE_RADIATION.get();
             case ARMOR_PIERCING -> ArmoryRifleEffects.FIRE_ARMOR_PIERCING.get();
             case EXPLOSIVE -> ArmoryRifleEffects.FIRE_EXPLOSIVE.get();
             default -> ArmoryRifleEffects.FIRE_NORMAL.get();
         };
-        float volume = mode == GunMode.EXPLOSIVE ? 0.75F : mode == GunMode.RADIATION ? 0.42F : 0.62F;
+        float volume = mode == GunMode.EXPLOSIVE ? 0.75F : 0.62F;
         level.playLocalSound(x, y, z, sound, SoundSource.PLAYERS, volume, 0.97F + level.random.nextFloat() * 0.06F, false);
     }
 

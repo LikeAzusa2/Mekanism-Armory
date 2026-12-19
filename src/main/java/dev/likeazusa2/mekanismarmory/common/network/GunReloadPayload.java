@@ -24,12 +24,20 @@ import net.minecraft.resources.ResourceLocation;
  * rejected by the constructor and the decoder.
  */
 public record GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloading, int remainingTicks,
-                               String failureKey, int totalTicks, LoadingKind kind, int plannedRounds, GunMode mode) implements CustomPacketPayload {
+                               String failureKey, int totalTicks, LoadingKind kind, int plannedRounds, GunMode mode,
+                               int replacementCapacity) implements CustomPacketPayload {
 
-    /** Longest reload the protocol accepts; the real reload is 20 ticks, this is a generous safety bound. */
+    /** Includes the 136-tick HC loose load and the 156-tick HC fill-and-swap. */
     public static final int MAX_RELOAD_TICKS = 200;
     /** Explicit sentinel: no authoritative failure is carried by this message. */
     public static final String NO_FAILURE = "";
+    /** No magazine destination (idle, failures and canister reloads). */
+    public static final int NO_MAGAZINE = 0;
+
+    /** Shared exact midpoint rule for the old withdrawn shell and the quoted destination shell. */
+    public static int renderedMagazineCapacity(int loadedCapacity, int replacementCapacity, float trajectoryProgress) {
+        return replacementCapacity != NO_MAGAZINE && trajectoryProgress >= .5F ? replacementCapacity : loadedCapacity;
+    }
 
     public static final CustomPacketPayload.Type<GunReloadPayload> TYPE = new CustomPacketPayload.Type<>(
           ResourceLocation.fromNamespaceAndPath("mekanismarmory", "gun_reload"));
@@ -38,6 +46,11 @@ public record GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloadin
           GunReloadPayload::encode, GunReloadPayload::decode);
 
     public GunReloadPayload {
+        if (replacementCapacity != NO_MAGAZINE
+              && replacementCapacity != dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem.CAPACITY
+              && replacementCapacity != dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem.HIGH_CAPACITY) {
+            throw new IllegalArgumentException("Unknown replacement magazine capacity");
+        }
         if (totalTicks < 0 || totalTicks > MAX_RELOAD_TICKS || remainingTicks > totalTicks || kind == null
               || plannedRounds < 0 || plannedRounds > 64 || mode == null) throw new IllegalArgumentException("Invalid reload quote");
         if (shooterId < 0) {
@@ -52,9 +65,19 @@ public record GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloadin
         if (failureKey == null) {
             throw new IllegalArgumentException("failureKey must not be null (use NO_FAILURE)");
         }
+        if (replacementCapacity != NO_MAGAZINE && (!reloading || !failureKey.isEmpty()
+              || dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType.forMode(mode) == null || kind == LoadingKind.NONE
+              || plannedRounds > replacementCapacity)) {
+            throw new IllegalArgumentException("Magazine destination requires a valid kinetic reload quote");
+        }
         if (!NO_FAILURE.equals(failureKey) && !validTranslationKey(failureKey)) {
             throw new IllegalArgumentException("failureKey is not a valid translation key: " + failureKey);
         }
+    }
+
+    public GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloading, int remainingTicks, String failureKey,
+          int totalTicks, LoadingKind kind, int plannedRounds, GunMode mode) {
+        this(shooterId, shooterUuid, reloading, remainingTicks, failureKey, totalTicks, kind, plannedRounds, mode, NO_MAGAZINE);
     }
 
     public GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloading, int remainingTicks, String failureKey) {
@@ -110,6 +133,7 @@ public record GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloadin
         buffer.writeByte(payload.kind.ordinal());
         buffer.writeVarInt(payload.plannedRounds);
         buffer.writeByte(payload.mode.ordinal());
+        buffer.writeVarInt(payload.replacementCapacity);
     }
 
     private static GunReloadPayload decode(FriendlyByteBuf buffer) {
@@ -120,7 +144,7 @@ public record GunReloadPayload(int shooterId, UUID shooterUuid, boolean reloadin
         String failureKey = buffer.readUtf(256);
         int total = buffer.readVarInt(), kind = buffer.readUnsignedByte(), rounds = buffer.readVarInt(), mode = buffer.readUnsignedByte();
         if (kind >= LoadingKind.values().length || mode >= GunMode.values().length) throw new IllegalArgumentException("Unknown reload kind/mode");
-        return new GunReloadPayload(shooterId, shooterUuid, reloading, remainingTicks, failureKey, total, LoadingKind.values()[kind], rounds, GunMode.values()[mode]);
+        return new GunReloadPayload(shooterId, shooterUuid, reloading, remainingTicks, failureKey, total, LoadingKind.values()[kind], rounds, GunMode.values()[mode], buffer.readVarInt());
     }
 
     /**

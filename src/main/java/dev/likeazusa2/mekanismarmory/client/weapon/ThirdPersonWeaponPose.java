@@ -27,8 +27,8 @@ public final class ThirdPersonWeaponPose {
     }
 
     /** Turn toward the sampled barrel before resolving the stock contact on the rotated shoulder. */
-    public static void turnBody(PlayerModel<?> model, Vector3f forward, HumanoidArm main) {
-        float yaw = stanceYaw(forward, main);
+    public static void turnBody(PlayerModel<?> model, Vector3f forward) {
+        float yaw = stanceYaw(forward);
         Quaternionf turn = new Quaternionf().rotationY(yaw);
         for (ModelPart part : bodyParts(model)) ORIGINAL_POSES.putIfAbsent(part, part.storePose());
         for (ModelPart part : new ModelPart[]{model.body, model.jacket, model.rightLeg, model.leftLeg, model.rightPants, model.leftPants}) {
@@ -43,10 +43,10 @@ public final class ThirdPersonWeaponPose {
         }
     }
 
-    static float stanceYaw(Vector3f forward, HumanoidArm main) {
-        // Advance the support shoulder in a normal two-handed stance. The gun remains
-        // aimed exactly as before; its horizontal chest angle is 60/120 degrees.
-        return headAngles(forward).y + (main == HumanoidArm.RIGHT ? 1 : -1) * (float) Math.toRadians(30);
+    static float stanceYaw(Vector3f forward) {
+        // Keep the rendered torso on the same horizontal aim line as the barrel and the
+        // player's actual view. The stock and arm mount are solved after this turn.
+        return headAngles(forward).y;
     }
 
     public static Vector3f shoulderPivot(PlayerModel<?> model, HumanoidArm side) {

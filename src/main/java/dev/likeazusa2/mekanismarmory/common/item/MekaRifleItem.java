@@ -5,6 +5,7 @@ import dev.likeazusa2.mekanismarmory.common.gun.GunMode;
 import dev.likeazusa2.mekanismarmory.common.gun.GunModules;
 import dev.likeazusa2.mekanismarmory.common.gun.GunState;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunData;
+import dev.likeazusa2.mekanismarmory.common.weapon.WeaponDamageText;
 import java.util.List;
 import mekanism.api.gear.IModuleHelper;
 import mekanism.api.radial.RadialData;
@@ -244,8 +245,7 @@ public class MekaRifleItem extends ItemEnergized implements IModuleContainerItem
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip,
           @NotNull TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("hud.mekanismarmory.gun.mode", getMode(stack).getTextComponent()));
+        tooltip.add(WeaponDamageText.rifle(stack));
     }
 
     @Override

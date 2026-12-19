@@ -10,6 +10,8 @@ import dev.likeazusa2.mekanismarmory.common.machine.ArmoryIndustryMachine;
 import dev.likeazusa2.mekanismarmory.common.machine.ArmoryMagazineOperations;
 import dev.likeazusa2.mekanismarmory.common.recipe.ArmoryIndustryRecipe;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems;
+import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperItems;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType;
 import java.util.ArrayList;
@@ -59,10 +61,16 @@ public record IndustryRecipeView(ResourceLocation id, boolean assembler, List<Li
             addMagazine(recipes, "rifle/" + type.getSerializedName(), ArmoryGunItems.NORMAL_MAGAZINE.asStack(),
                   type.round().copyWithCount(GunMagazineItem.CAPACITY));
         }
+        for (GunAmmoType type : GunAmmoType.values()) {
+            addMagazine(recipes, "rifle_high_capacity/" + type.getSerializedName(), ArmoryGunItems.HIGH_CAPACITY_MAGAZINE.asStack(),
+                  type.round().copyWithCount(GunMagazineItem.HIGH_CAPACITY));
+        }
         for (SniperAmmoType type : SniperAmmoType.values()) {
             addMagazine(recipes, "sniper/" + type.getSerializedName(), ArmorySniperItems.MEKA_SNIPER_MAGAZINE.asStack(),
                   new ItemStack(type.getRoundItem(), SniperMagazineItem.CAPACITY));
         }
+        addMagazine(recipes, "pistol/star_pulse", ArmoryPistolItems.STAR_MAGAZINE.asStack(),
+              ArmoryPistolItems.STAR_PULSE.asStack().copyWithCount(PistolState.CAPACITY));
         return List.copyOf(recipes);
     }
 

@@ -3,6 +3,7 @@ package dev.likeazusa2.mekanismarmory.common.omega.ability;
 import dev.likeazusa2.mekanismarmory.common.combat.QuantumJudgmentCombat;
 import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.AssistCone;
 import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperActions;
@@ -61,7 +62,7 @@ public final class FireControlAbility {
     /** Maximum assist range clamp, in blocks. */
     private static final int MAX_RANGE = 64;
     /** Maximum assist cone clamp, in degrees. */
-    private static final double MAX_CONE = 4.0D;
+    private static final double MAX_CONE = AssistCone.DEGREES_7.number();
     /** Maximum assist speed clamp, in degrees per tick. */
     private static final double MAX_SPEED = 1.0D;
 
@@ -200,6 +201,10 @@ public final class FireControlAbility {
     }
 
     public static void afterSuccessfulShot(ServerPlayer player, ItemStack weapon, @Nullable java.util.UUID shot) {
+        afterSuccessfulShot(player, weapon, shot, true);
+    }
+
+    public static void afterSuccessfulShot(ServerPlayer player, ItemStack weapon, @Nullable java.util.UUID shot, boolean hasRecoil) {
         if (player == null) {
             return;
         }
@@ -213,7 +218,7 @@ public final class FireControlAbility {
         }
         scope.committed = true;
         int percent = scope.recoilPercent;
-        if (percent <= 0) {
+        if (!hasRecoil || percent <= 0) {
             return;
         }
         long cost = ENERGY_PER_RECOIL_PERCENT * percent;

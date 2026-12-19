@@ -1,0 +1,140 @@
+{
+  "loader": "neoforge:obj",
+  "model": "mekanismarmory:models/item/meka_pistol_parts/pulse.obj",
+  "mtl_override": "mekanismarmory:models/item/meka_pistol_parts/sp01.mtl",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "gui_light": "front",
+  "textures": {
+    "particle": "mekanismarmory:item/meka_sp01"
+  },
+  "transform": {
+    "translation": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        68,
+        -44,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2.82,
+        2.82,
+        2.82
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        25,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        1.22,
+        1.22,
+        1.22
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        68,
+        -44,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2.6,
+        2.6,
+        2.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        58,
+        38,
+        0
+      ],
+      "translation": [
+        -1.1,
+        4.5,
+        -0.8
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        58,
+        38,
+        0
+      ],
+      "translation": [
+        -1.1,
+        4.5,
+        -0.8
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        28,
+        -52,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.22,
+        1.22,
+        1.22
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        28,
+        -52,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.22,
+        1.22,
+        1.22
+      ]
+    }
+  }
+}

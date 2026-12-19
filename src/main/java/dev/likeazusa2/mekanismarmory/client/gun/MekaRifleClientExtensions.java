@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
  * would replace the intended rifle aim with the vanilla bow draw. Returning {@code true} skips <em>every</em> vanilla arm
  * transform for this item, so both branches below author the complete pose themselves. The authored item {@code display}
  * transforms are still applied exactly once afterwards by {@link net.minecraft.client.renderer.entity.ItemRenderer} before the
- * BEWLR runs.
+ * BEWLR runs. The rifle and both fitted arms share one selection clock and one view transform.
  *
  * <p>Both the aim pose and the hip-fire pose cancel the real baked first-person display matrix instead of guessing a
  * side-multiplied yaw and offset. While aiming, {@link MekaRifleAdsPose} centres the sight line. While not aiming,
@@ -51,9 +51,13 @@ public final class MekaRifleClientExtensions implements IClientItemExtensions {
     public boolean applyForgeHandTransform(PoseStack poseStack, LocalPlayer player, HumanoidArm arm, ItemStack itemInHand,
                                            float partialTick, float equipProcess, float swingProcess) {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-        //Both native arms are derived from this exact post-transform rifle matrix by MekaRifleFirstPersonArms.
-        MekaRifleHipPose.apply(poseStack, player, itemInHand, side, arm == HumanoidArm.LEFT,
-              RifleAim.progress(player, partialTick));
+        float aim = RifleAim.progress(player, partialTick);
+        // The hand event still reports the previous item's lowering phase when our renderer already owns the new stack.
+        // Only use vanilla lowering while the outgoing rifle is still cached by the native renderer.
+        float draw = player.getMainHandItem().is(itemInHand.getItem())
+              ? RifleAim.drawProgress(player, partialTick) : 1F - equipProcess;
+        RifleDrawPose.apply(poseStack, side, draw, aim);
+        MekaRifleHipPose.apply(poseStack, player, itemInHand, side, arm == HumanoidArm.LEFT, aim);
         //Every vanilla arm transform for this item is implemented above; skip the rest so the bow use animation cannot win.
         return true;
     }

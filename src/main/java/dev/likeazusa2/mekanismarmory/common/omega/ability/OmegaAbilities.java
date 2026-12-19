@@ -13,17 +13,16 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Server-side entry point of every Omega ability: the Vector Fold teleport, the Tactical Analysis scan, the Resonant Feed
- * transfer and the Fire Control aim/recoil assist.
+ * Server-side entry point of every Omega ability: the Vector Fold teleport, the Tactical Analysis scan and the Fire Control aim/recoil assist.
  *
  * <h2>Public testable entry points</h2>
- * {@link #tick(ServerPlayer)}, {@link #fold(ServerPlayer)}, {@link #feed(ServerPlayer)} and {@link #scan(ServerPlayer)} are
+ * {@link #tick(ServerPlayer)}, {@link #fold(ServerPlayer)} and {@link #scan(ServerPlayer)} are
  * stable, side-effect-scoped methods a GameTest can call directly. {@link #beforeShot(ServerPlayer, ItemStack)} and
  * {@link #afterSuccessfulShot(ServerPlayer, ItemStack)} are the exact hooks the parent inserts into the rifle and sniper
  * shot pipelines.
  *
  * <h2>Automatic driving</h2>
- * The class is a game-bus subscriber: it drives the scan and the feed of every server player once per tick and drops the
+ * The class is a game-bus subscriber: it drives the scan of every server player once per tick and drops the
  * per-player state on logout, dimension change, death and server stop. It never forces chunk loading and never touches the
  * client.
  */
@@ -36,7 +35,7 @@ public final class OmegaAbilities {
     // ------------------------------------------------------------------ public testable entry points
 
     /**
-     * Runs one server tick of the passive abilities (scan and feed) for this player.
+     * Runs one server tick of the passive abilities (scan) for this player.
      *
      * @param player ticking player
      */
@@ -45,7 +44,6 @@ public final class OmegaAbilities {
             return;
         }
         TacticalScanAbility.scan(player);
-        ResonantFeedAbility.feed(player);
     }
 
     /**
@@ -57,17 +55,6 @@ public final class OmegaAbilities {
      */
     public static boolean fold(ServerPlayer player) {
         return VectorFoldAbility.fold(player);
-    }
-
-    /**
-     * Runs one tick of the Resonant Feed and returns the total energy really moved into the hands.
-     *
-     * @param player feeding player
-     *
-     * @return the energy transferred this tick, in Joules
-     */
-    public static long feed(ServerPlayer player) {
-        return ResonantFeedAbility.feed(player);
     }
 
     /**
@@ -108,6 +95,10 @@ public final class OmegaAbilities {
 
     public static void afterSuccessfulShot(ServerPlayer player, ItemStack weapon, java.util.UUID shot) {
         FireControlAbility.afterSuccessfulShot(player, weapon, shot);
+    }
+
+    public static void afterSuccessfulShot(ServerPlayer player, ItemStack weapon, java.util.UUID shot, boolean hasRecoil) {
+        FireControlAbility.afterSuccessfulShot(player, weapon, shot, hasRecoil);
     }
 
     /**

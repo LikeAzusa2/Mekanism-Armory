@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.client.weapon.WeaponArmArmor;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.network.QuantumAnimationPayload;
 import dev.likeazusa2.mekanismarmory.common.network.QuantumCutPayload;
@@ -471,12 +472,19 @@ public final class QuantumSlashRenderer {
         float oldX = part.xScale;
         float oldY = part.yScale;
         float oldZ = part.zScale;
+        float sleeveX = sleeve.xScale;
+        float sleeveY = sleeve.yScale;
+        float sleeveZ = sleeve.zScale;
         try {
             alignArm(part, gripVector(player, arm), shoulder, target);
             sleeve.copyFrom(part);
             part.visible = true;
             sleeve.visible = player.isModelPartShown(arm == HumanoidArm.RIGHT
                     ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
+            // Keep the solved hand pose while using the current chest piece on both arms.
+            if (WeaponArmArmor.render(pose, buffers, light, player, model, arm)) {
+                return;
+            }
             ResourceLocation skin = player.getSkin().texture();
             part.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
             sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
@@ -486,6 +494,9 @@ public final class QuantumSlashRenderer {
             part.xScale = oldX;
             part.yScale = oldY;
             part.zScale = oldZ;
+            sleeve.xScale = sleeveX;
+            sleeve.yScale = sleeveY;
+            sleeve.zScale = sleeveZ;
             part.visible = oldVisible;
             sleeve.visible = oldSleeveVisible;
         }
@@ -584,7 +595,7 @@ public final class QuantumSlashRenderer {
         ModelPart offPart = arm(model, offArm);
         Vector3f mainGrip = scaledGripVector(player, mainArm, mainPart);
         Vector3f offGrip = scaledGripVector(player, offArm, offPart);
-        float blend = player.getOffhandItem().isEmpty() ? QuantumSwordPose.supportBlend(motion.slashAge()) : 0F;
+        float blend = player.getOffhandItem().isEmpty() ? QuantumSwordPose.thirdPersonSupport(motion) : 0F;
         QuantumSwordPose.Pose fitted = QuantumSwordPose.fit(solved,
                 origin(mainPart), mainGrip.length(),
                 origin(offPart), offGrip.length(),

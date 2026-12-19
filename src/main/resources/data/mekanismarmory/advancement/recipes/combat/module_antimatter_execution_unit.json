@@ -1,15 +1,34 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_module_base": {
+    "has_seed": {
       "trigger": "minecraft:inventory_changed",
-      "conditions": {"items": [{"items": "mekanism:module_base"}]}
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:dark_matter_seed"
+            ]
+          }
+        ]
+      }
     },
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
-      "conditions": {"recipe": "mekanismarmory:module_antimatter_execution_unit"}
+      "conditions": {
+        "recipe": "mekanismarmory:module_antimatter_execution_unit"
+      }
     }
   },
-  "requirements": [["has_module_base", "has_the_recipe"]],
-  "rewards": {"recipes": ["mekanismarmory:module_antimatter_execution_unit"]}
+  "requirements": [
+    [
+      "has_seed",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:module_antimatter_execution_unit"
+    ]
+  }
 }

@@ -38,7 +38,7 @@ public final class SniperPlayerPose {
         Matrix4f orientation = orientation(model, player, frame);
         Vector3f barrel = frame.partTransform("fixed").transformDirection(new Vector3f(0, 0, -1));
         Vector3f forward = orientation.transformDirection(barrel).normalize();
-        ThirdPersonWeaponPose.turnBody(model, forward, player.getMainArm());
+        ThirdPersonWeaponPose.turnBody(model, forward);
         Pose pose = solve(model,player,frame,orientation);
         GunRenderContext.remember(RenderSample.class, new RenderSample(model, frame, pose));
         poseNativeArms(model, player, pose.primaryTarget, pose.supportTarget);
@@ -52,6 +52,7 @@ public final class SniperPlayerPose {
         Vector3f leftSocket = ThirdPersonWeaponPose.shoulderPivot(model, HumanoidArm.LEFT);
         float bodyYaw = (float) Math.atan2(rightSocket.z - leftSocket.z, leftSocket.x - rightSocket.x);
         for (boolean primary : new boolean[]{true,false}) {
+            if (!primary && supportTarget == null) continue;
             HumanoidArm side = primary ? player.getMainArm() : player.getMainArm().getOpposite();
             ModelPart arm = arm(model,side), sleeve = sleeve(model,side);
             ORIGINAL_SCALES.putIfAbsent(arm,new Vector3f(arm.xScale,arm.yScale,arm.zScale));
@@ -104,10 +105,16 @@ public final class SniperPlayerPose {
     private record RenderSample(PlayerModel<?> model, SniperAnimation.Frame frame, Pose pose) { }
 
     private static Matrix4f orientation(PlayerModel<?> model, AbstractClientPlayer player, SniperAnimation.Frame frame) {
+        // The third-person stock and muzzle use the same head/view input as the player; the
+        // former hip-only yaw offset moved the rendered barrel away from the crosshair.
+        Quaternionf rotation = thirdPersonAimRotation(model.head.yRot, model.head.xRot);
         float side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        Quaternionf rotation = ThirdPersonWeaponPose.rotation(
-              model.head.yRot - side * .35F * (1 - frame.adsProgress()), model.head.xRot);
         return new Matrix4f().rotate(rotation).scale(side*SCALE,SCALE,SCALE);
+    }
+
+    /** View-aligned third-person sniper orientation, shared by the stock and muzzle solve. */
+    static Quaternionf thirdPersonAimRotation(float headYaw, float headPitch) {
+        return ThirdPersonWeaponPose.rotation(headYaw, headPitch);
     }
 
     private static Pose solve(PlayerModel<?> model, AbstractClientPlayer player, SniperAnimation.Frame frame, Matrix4f orientation) {

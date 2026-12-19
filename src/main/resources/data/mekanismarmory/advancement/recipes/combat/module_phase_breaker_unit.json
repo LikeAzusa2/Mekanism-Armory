@@ -3,13 +3,32 @@
   "criteria": {
     "has_module_base": {
       "trigger": "minecraft:inventory_changed",
-      "conditions": {"items": [{"items": "mekanism:module_base"}]}
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanism:module_base"
+            ]
+          }
+        ]
+      }
     },
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
-      "conditions": {"recipe": "mekanismarmory:module_phase_breaker_unit"}
+      "conditions": {
+        "recipe": "mekanismarmory:module_phase_breaker_unit"
+      }
     }
   },
-  "requirements": [["has_module_base", "has_the_recipe"]],
-  "rewards": {"recipes": ["mekanismarmory:module_phase_breaker_unit"]}
+  "requirements": [
+    [
+      "has_module_base",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:module_phase_breaker_unit"
+    ]
+  }
 }

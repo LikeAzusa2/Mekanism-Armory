@@ -110,7 +110,7 @@ public final class WeaponHud {
         add(result, Icon.CORE, Component.translatable(fullSet
               ? "hud.mekanismarmory.omega_core_set"
               : "hud.mekanismarmory.omega_core_unset"), fullSet ? HUDColor.REGULAR : HUDColor.WARNING);
-        scan(result);
+        if (!dev.likeazusa2.mekanismarmory.client.pistol.PistolHud.active()) scan(result);
         return result;
     }
 

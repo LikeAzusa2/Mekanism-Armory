@@ -2,22 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "AXA",
-    "CMC",
-    "AXA"
+    " Yl",
+    "EBY",
+    "RKR"
   ],
   "key": {
-    "A": {
-      "item": "mekanism:alloy_atomic"
-    },
-    "X": {
+    "Y": {
       "item": "mekanism:hdpe_sheet"
     },
-    "C": {
-      "item": "mekanism:ultimate_control_circuit"
+    "l": {
+      "item": "mekanismarmory:acid_liner"
     },
-    "M": {
+    "E": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "B": {
       "item": "mekanism:module_base"
+    },
+    "R": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "K": {
+      "item": "mekanism:basic_chemical_tank"
     }
   },
   "result": {

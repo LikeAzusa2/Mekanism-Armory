@@ -2,20 +2,29 @@ package dev.likeazusa2.mekanismarmory.client;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
+import dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
-import dev.likeazusa2.mekanismarmory.client.gun.GunInputHandler;
+import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
+import dev.likeazusa2.mekanismarmory.common.item.MultiblockBuilderItem;
+import dev.likeazusa2.mekanismarmory.common.omega.OmegaArmorItem;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
+import dev.likeazusa2.mekanismarmory.common.weapon.WeaponDamageText;
 import mekanism.api.text.EnumColor;
 import mekanism.client.key.MekKeyHandler;
 import mekanism.client.key.MekanismKeyHandler;
 import mekanism.common.MekanismLang;
 import mekanism.common.content.gear.IModuleContainerItem;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
+import mekanism.common.util.StorageUtils;
+import net.minecraft.world.item.Item;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.GatherSkippedAttributeTooltipsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT)
@@ -23,29 +32,57 @@ public final class ArmoryClientEvents {
     private ArmoryClientEvents() {
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void appendOmegaTooltip(ItemTooltipEvent event) {
+        if (event.getItemStack().getItem() instanceof OmegaArmorItem) {
+            var tooltip = event.getToolTip();
+            // Native storage, module and attribute lines have already been gathered. Keep them intact and
+            // place the Omega lore in its own final section.
+            tooltip.add(CommonComponents.EMPTY);
+            tooltip.add(Component.translatable("tooltip.mekanismarmory.omega_dark_matter").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    @SubscribeEvent
+    public static void hideEdgeSpeed(GatherSkippedAttributeTooltipsEvent event) {
+        if (event.getStack().getItem() instanceof AtomicEdgeItem) event.skipId(Item.BASE_ATTACK_SPEED_ID);
+    }
+
     @SubscribeEvent
     public static void addModuleTooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();
         var item = stack.getItem();
-        if (item instanceof MekaRifleItem || item instanceof MekaSniperItem) {
-            var options = Minecraft.getInstance().options;
-            event.getToolTip().add(Component.translatable(item instanceof MekaSniperItem
-                        ? "tooltip.mekanismarmory.sniper_controls" : "tooltip.mekanismarmory.rifle_controls",
-                  options.keyAttack.getTranslatedKeyMessage(), options.keyUse.getTranslatedKeyMessage(),
-                  GunInputHandler.RELOAD_KEY.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
-            if (item instanceof MekaSniperItem) {
-                event.getToolTip().add(Component.translatable("tooltip.mekanismarmory.sniper_loading",
-                      GunInputHandler.RELOAD_KEY.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
-            }
-        }
-        if ((item instanceof AtomicEdgeItem || item instanceof MekaRifleItem || item instanceof MekaSniperItem)
-              && item instanceof IModuleContainerItem container) {
+        if (item instanceof AtomicEdgeItem || item instanceof MekaPistolItem || item instanceof MekaRifleItem || item instanceof MekaSniperItem) {
             if (MekKeyHandler.isKeyPressed(MekanismKeyHandler.detailsKey)) {
-                container.addModuleDetails(stack, event.getToolTip());
-            } else {
-                event.getToolTip().add(MekanismLang.HOLD_FOR_MODULES.translateColored(EnumColor.GRAY, EnumColor.INDIGO,
-                      MekanismKeyHandler.detailsKey.getTranslatedKeyMessage()));
+                StorageUtils.addStoredEnergy(stack, event.getToolTip(), true);
+                ((IModuleContainerItem) item).addModuleDetails(stack, event.getToolTip());
             }
+        } else if (stack.is(ArmoryPistolItems.STAR_PULSE)) {
+            event.getToolTip().add(WeaponDamageText.pistol(0));
+        } else if (item instanceof MultiblockBuilderItem) {
+            addDetails(event, "multiblock_builder.anchor", "multiblock_builder.empty");
+        } else {
+            GunAmmoType ammo = GunAmmoType.forRound(stack);
+            if (ammo != null) event.getToolTip().add(WeaponDamageText.rifleRound(ammo.mode()));
+        }
+    }
+
+    private static void addDetails(ItemTooltipEvent event, String... keys) {
+        if (MekKeyHandler.isKeyPressed(MekanismKeyHandler.detailsKey)) {
+            addLines(event, keys);
+        } else {
+            addDetailsHint(event);
+        }
+    }
+
+    private static void addDetailsHint(ItemTooltipEvent event) {
+        event.getToolTip().add(MekanismLang.HOLD_FOR_DETAILS.translateColored(EnumColor.GRAY, EnumColor.INDIGO,
+              MekanismKeyHandler.detailsKey.getTranslatedKeyMessage()));
+    }
+
+    private static void addLines(ItemTooltipEvent event, String... keys) {
+        for (String key : keys) {
+            event.getToolTip().add(Component.translatable("tooltip.mekanismarmory." + key).withStyle(ChatFormatting.GRAY));
         }
     }
 }

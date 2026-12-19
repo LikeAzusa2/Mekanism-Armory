@@ -2,25 +2,31 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "ASA",
-    "CBC",
-    "ADA"
+    "ZBZ",
+    "RXA",
+    "SCS"
   ],
   "key": {
-    "A": {
-      "item": "mekanism:alloy_atomic"
-    },
-    "S": {
-      "item": "mekanismarmory:dark_matter_seed"
-    },
-    "C": {
-      "item": "mekanism:ultimate_control_circuit"
+    "Z": {
+      "item": "mekanism:hdpe_rod"
     },
     "B": {
       "item": "mekanism:module_base"
     },
-    "D": {
-      "item": "mekanism:hdpe_rod"
+    "R": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "C": {
+      "item": "mekanism:ultimate_control_circuit"
     }
   },
   "result": {

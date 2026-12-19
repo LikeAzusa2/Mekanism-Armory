@@ -5,6 +5,8 @@ import dev.likeazusa2.mekanismarmory.common.gun.GunState;
 import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
 import dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem;
 import dev.likeazusa2.mekanismarmory.common.item.SniperMagazineItem;
+import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
 import java.util.ArrayList;
@@ -22,6 +24,11 @@ public final class ArmoryMagazineOperations {
     private ArmoryMagazineOperations() {
     }
 
+    public static boolean isMagazine(ItemStack stack) {
+        return stack.getItem() instanceof GunMagazineItem || stack.getItem() instanceof SniperMagazineItem
+              || stack.is(ArmoryPistolItems.STAR_MAGAZINE);
+    }
+
     public static ArmoryIndustryJob plan(ResourceLocation program, List<? extends IInventorySlot> inputs) {
         if (!program.equals(FILL) && !program.equals(UNLOAD)) {
             return null;
@@ -29,7 +36,7 @@ public final class ArmoryMagazineOperations {
         int magazineIndex = -1;
         for (int i = 0; i < inputs.size(); i++) {
             ItemStack stack = inputs.get(i).getStack();
-            if (stack.getItem() instanceof GunMagazineItem || stack.getItem() instanceof SniperMagazineItem) {
+            if (isMagazine(stack)) {
                 if (magazineIndex != -1 || stack.getCount() != 1) {
                     return null;
                 }
@@ -41,16 +48,20 @@ public final class ArmoryMagazineOperations {
         }
         ItemStack magazine = inputs.get(magazineIndex).getStack();
         boolean sniper = magazine.getItem() instanceof SniperMagazineItem;
-        int rounds = sniper ? SniperState.getRounds(magazine) : GunState.getRounds(magazine);
-        int capacity = sniper ? SniperMagazineItem.CAPACITY : ((GunMagazineItem) magazine.getItem()).capacity();
+        boolean pistol = magazine.is(ArmoryPistolItems.STAR_MAGAZINE);
+        if (pistol && !PistolState.isMagazine(magazine)) {
+            return null;
+        }
+        int rounds = pistol ? PistolState.rounds(magazine) : sniper ? SniperState.getRounds(magazine) : GunState.getRounds(magazine);
+        int capacity = pistol ? PistolState.CAPACITY : sniper ? SniperMagazineItem.CAPACITY : ((GunMagazineItem) magazine.getItem()).capacity();
         if (rounds < 0 || rounds > capacity) {
             return null;
         }
         List<ItemStack> consumed = new ArrayList<>(Collections.nCopies(inputs.size(), ItemStack.EMPTY));
         consumed.set(magazineIndex, magazine.copyWithCount(1));
         ItemStack result = magazine.copyWithCount(1);
-        GunAmmoType rifleType = sniper ? null : GunState.getAmmoType(magazine);
-        ItemStack roundItem = sniper ? new ItemStack(SniperState.getAmmoType(magazine).getRoundItem())
+        GunAmmoType rifleType = sniper || pistol ? null : GunState.getAmmoType(magazine);
+        ItemStack roundItem = pistol ? ArmoryPistolItems.STAR_PULSE.asStack() : sniper ? new ItemStack(SniperState.getAmmoType(magazine).getRoundItem())
               : rifleType == null ? ItemStack.EMPTY : rifleType.round();
         if (program.equals(UNLOAD)) {
             if (rounds == 0) {
@@ -80,7 +91,7 @@ public final class ArmoryMagazineOperations {
                 }
             }
         }
-        if (!sniper && rounds == 0) {
+        if (!sniper && !pistol && rounds == 0) {
             for (var input : inputs) {
                 GunAmmoType candidate = GunAmmoType.forRound(input.getStack());
                 if (candidate != null) {
@@ -102,13 +113,18 @@ public final class ArmoryMagazineOperations {
         if (loaded == 0) {
             return null;
         }
-        if (sniper) SniperState.setRounds(result, rounds + loaded);
-        else GunState.setAmmunition(result, rifleType, rounds + loaded);
+        if (pistol || sniper) {
+            setRounds(result, sniper, rounds + loaded);
+        } else {
+            GunState.setAmmunition(result, rifleType, rounds + loaded);
+        }
         return new ArmoryIndustryJob(program, 20 + 2 * loaded, consumed, List.of(result, ItemStack.EMPTY));
     }
 
     private static void setRounds(ItemStack stack, boolean sniper, int rounds) {
-        if (sniper) {
+        if (stack.is(ArmoryPistolItems.STAR_MAGAZINE)) {
+            PistolState.setRounds(stack, rounds);
+        } else if (sniper) {
             SniperState.setRounds(stack, rounds);
         } else {
             GunState.setRounds(stack, rounds);

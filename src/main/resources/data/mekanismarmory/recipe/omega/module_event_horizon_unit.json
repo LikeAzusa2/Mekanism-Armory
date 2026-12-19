@@ -2,25 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "ASA",
-    "CBC",
-    "ADA"
+    "ADA",
+    "CXC",
+    "DBO"
   ],
   "key": {
     "A": {
       "item": "mekanism:alloy_atomic"
     },
-    "S": {
-      "item": "mekanismarmory:dark_matter_seed"
+    "D": {
+      "item": "mekanism:pellet_antimatter"
     },
     "C": {
       "item": "mekanism:ultimate_control_circuit"
     },
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
     "B": {
       "item": "mekanism:module_base"
     },
-    "D": {
-      "item": "mekanism:pellet_antimatter"
+    "O": {
+      "item": "mekanism:ingot_refined_obsidian"
     }
   },
   "result": {

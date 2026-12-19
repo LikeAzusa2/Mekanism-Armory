@@ -2,25 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "ASA",
-    "CBC",
-    "ADA"
+    "AXA",
+    "DnD",
+    "CBC"
   ],
   "key": {
     "A": {
       "item": "mekanism:alloy_atomic"
     },
-    "S": {
+    "X": {
       "item": "mekanismarmory:dark_matter_seed"
+    },
+    "D": {
+      "item": "mekanism:pellet_antimatter"
+    },
+    "n": {
+      "item": "minecraft:nether_star"
     },
     "C": {
       "item": "mekanism:ultimate_control_circuit"
     },
     "B": {
       "item": "mekanism:module_base"
-    },
-    "D": {
-      "item": "minecraft:nether_star"
     }
   },
   "result": {

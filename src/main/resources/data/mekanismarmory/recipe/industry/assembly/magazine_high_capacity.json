@@ -1,0 +1,12 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    { "item": "mekanismarmory:heavy_magazine_body", "count": 1 },
+    { "item": "mekanismarmory:magazine_spring", "count": 2 },
+    { "item": "mekanismarmory:magazine_follower", "count": 1 },
+    { "item": "mekanism:ingot_osmium", "count": 2 }
+  ],
+  "output": { "id": "mekanismarmory:magazine_high_capacity", "count": 1 },
+  "ticks": 240
+}

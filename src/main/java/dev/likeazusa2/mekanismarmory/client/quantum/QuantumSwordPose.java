@@ -568,18 +568,24 @@ public final class QuantumSwordPose {
     public static Pose solveThirdPerson(Rest rest, Motion motion, int side) {
         Pose idle = Pose.idle(rest);
         Pose hold = thirdPersonHold(rest, motion.aim(), side);
-        float ready = motion.ready();
+        float weight = thirdPersonSupport(motion);
         if (motion.stillHolding()) {
-            return idle.blend(hold, ready);
+            return idle.blend(hold, weight);
         }
-        float sweep = thirdPersonSweep(motion.slashAge());
-        Pose swung = thirdPersonSwing(hold, side, sweep);
-        if (motion.slashAge() <= SLASH_TICKS) {
-            // At slash progress 0 this is exactly the held pose: the committed slash is continuous.
-            float both = Mth.lerp(sweep, ready, 1F);
-            return idle.blend(swung, both);
+        Pose swung = thirdPersonSwing(hold, side, thirdPersonSweep(motion.slashAge()));
+        return idle.blend(swung, weight);
+    }
+
+    /** The support hand closes during the raise and only lets go during recovery. */
+    public static float thirdPersonSupport(Motion motion) {
+        if (motion.stillHolding()) {
+            return motion.ready();
         }
-        return swung.blend(idle, ease((motion.slashAge() - SLASH_TICKS) / RECOVER_TICKS));
+        float age = motion.slashAge();
+        if (age <= SLASH_TICKS) {
+            return Mth.lerp(thirdPersonSweep(age), motion.ready(), 1F);
+        }
+        return 1F - ease((age - SLASH_TICKS) / RECOVER_TICKS);
     }
 
     private static Pose thirdPersonHold(Rest rest, Aim aim, int side) {
@@ -600,12 +606,14 @@ public final class QuantumSwordPose {
         Vec3 up = new Vec3(0, -1, 0);
         Vec3 forward = new Vec3(0, 0, -1);
         Vec3 sideAxis = new Vec3(-side, 0, 0);
-        Vec3 blade = rotate(hold.tip().subtract(hold.grip()), up, Math.toRadians(-side * 80D * sweep));
-        blade = rotate(blade, forward, Math.toRadians(18D * sweep)).normalize();
+        // Lay the blade across the body, then sweep out toward the main hand.
+        double angle = Math.toRadians(-55 + 110 * sweep);
+        Vec3 cut = forward.scale(Math.cos(angle)).add(sideAxis.scale(Math.sin(angle))).add(up.scale(.16));
+        Vec3 blade = hold.blade().lerp(cut, ease(sweep * 2.5F)).normalize();
         Vec3 grip = hold.grip()
-                .add(sideAxis.scale(-.22 * sweep))
-                .add(forward.scale(.10 * sweep))
-                .add(up.scale(-.05 * sweep));
+                .add(sideAxis.scale(.12 * sweep))
+                .add(forward.scale(.16 * sweep))
+                .add(up.scale(-.06 * sweep));
         Vec3 face = up.cross(blade);
         return Pose.oriented(hold.rest(), grip, blade, face);
     }

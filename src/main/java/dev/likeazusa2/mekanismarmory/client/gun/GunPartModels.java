@@ -54,6 +54,10 @@ public final class GunPartModels {
     }
 
     private static final Map<Part, BakedModel> MODELS = new EnumMap<>(Part.class);
+    private static final ModelResourceLocation HIGH_CAPACITY_MAGAZINE = ModelResourceLocation.standalone(
+          ResourceLocation.fromNamespaceAndPath(MekanismArmory.MOD_ID, "item/meka_rifle_parts/magazine_high_capacity"));
+    @Nullable
+    private static BakedModel highCapacityMagazine;
 
     private GunPartModels() {
     }
@@ -62,6 +66,23 @@ public final class GunPartModels {
     static void rebuild(Map<Part, BakedModel> baked) {
         MODELS.clear();
         MODELS.putAll(baked);
+    }
+
+    static void setHighCapacityMagazine(@Nullable BakedModel baked) {
+        highCapacityMagazine = baked;
+    }
+
+    @Nullable
+    public static BakedModel getHighCapacityMagazine() {
+        if (highCapacityMagazine != null) return highCapacityMagazine;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.getModelManager() == null) return null;
+        BakedModel fresh = minecraft.getModelManager().getModel(HIGH_CAPACITY_MAGAZINE);
+        return fresh == minecraft.getModelManager().getMissingModel() ? null : fresh;
+    }
+
+    static ModelResourceLocation highCapacityMagazineLocation() {
+        return HIGH_CAPACITY_MAGAZINE;
     }
 
     /**

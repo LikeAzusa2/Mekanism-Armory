@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.registry;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.item.SniperMagazineItem;
+import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType;
 import java.util.function.Supplier;
@@ -69,6 +70,17 @@ public final class ArmoryCreativeTabs {
                   output.accept(StorageUtils.getFilledEnergyVariant(armor));
               }
               ArmoryOmegaItems.UNITS.forEach(unit -> output.accept(unit.asStack()));
+              output.accept(ArmoryGunItems.HIGH_CAPACITY_MAGAZINE.asStack());
+              output.accept(ArmoryPistolItems.MEKA_PISTOL.asStack());
+              output.accept(StorageUtils.getFilledEnergyVariant(ArmoryPistolItems.MEKA_PISTOL));
+              output.accept(ArmoryPistolItems.RAPID_ACQUISITION.asStack());
+              output.accept(ArmoryPistolItems.WIDE_SCAN.asStack());
+              output.accept(ArmoryPistolItems.PULSE_AMPLIFICATION.asStack());
+              output.accept(ArmoryPistolItems.STAR_MAGAZINE.asStack());
+              var fullStarMagazine = ArmoryPistolItems.STAR_MAGAZINE.asStack();
+              PistolState.setRounds(fullStarMagazine, PistolState.CAPACITY);
+              output.accept(fullStarMagazine);
+              output.accept(ArmoryPistolItems.STAR_PULSE.asStack());
           })
           .build());
 

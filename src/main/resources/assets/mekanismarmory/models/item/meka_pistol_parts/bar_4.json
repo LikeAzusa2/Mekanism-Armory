@@ -1,0 +1,19 @@
+{
+  "loader": "neoforge:obj",
+  "model": "mekanismarmory:models/item/meka_pistol_parts/bar_4.obj",
+  "mtl_override": "mekanismarmory:models/item/meka_pistol_parts/sp01.mtl",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "gui_light": "front",
+  "textures": {
+    "particle": "mekanismarmory:item/meka_sp01"
+  },
+  "transform": {
+    "translation": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  }
+}

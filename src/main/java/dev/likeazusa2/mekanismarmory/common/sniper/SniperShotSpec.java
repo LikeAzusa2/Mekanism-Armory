@@ -16,6 +16,7 @@ public record SniperShotSpec(float damage, double penetration, long energyCost, 
     public static double speed(SniperAmmoType ammo) {
         return ammo == SniperAmmoType.NULLPOINT ? NULLPOINT_SPEED : SPEED;
     }
+    public static final int BASE_DAMAGE = 80;
     public static final long BASE_ENERGY = 2_000_000L;
     public static final int BASE_RECOVERY_TICKS = 30;
     public static final long NULLPOINT_ENERGY = 8_000_000L;
@@ -43,18 +44,18 @@ public record SniperShotSpec(float damage, double penetration, long energyCost, 
         IModule<ElectromagneticAccelerationUnit> module = IModuleHelper.INSTANCE.getIfEnabled(stack,
               ArmorySniperModules.ELECTROMAGNETIC_ACCELERATION_UNIT);
         if (module == null) {
-            return new SniperShotSpec(80, 0.75D, BASE_ENERGY, BASE_RECOVERY_TICKS);
+            return new SniperShotSpec(BASE_DAMAGE, 0.75D, BASE_ENERGY, BASE_RECOVERY_TICKS);
         }
         int count = module.getInstalledCount();
         int maxDamage = ElectromagneticAccelerationUnit.maximumDamage(count);
         int maxPenetration = ElectromagneticAccelerationUnit.maximumPenetration(count);
         int damage = ElectromagneticAccelerationUnit.clampDamage(count, module.getCustomInstance().getDamage()).getDamage();
         int penetration = ElectromagneticAccelerationUnit.clampPenetration(count, module.getCustomInstance().getPenetration()).getPercent();
-        if (count < 1 || count > ElectromagneticAccelerationUnit.MAX_STACK_SIZE || damage == 80 && penetration == 75) {
-            return new SniperShotSpec(80, 0.75D, BASE_ENERGY, BASE_RECOVERY_TICKS);
+        if (count < 1 || count > ElectromagneticAccelerationUnit.MAX_STACK_SIZE || damage == BASE_DAMAGE && penetration == 75) {
+            return new SniperShotSpec(BASE_DAMAGE, 0.75D, BASE_ENERGY, BASE_RECOVERY_TICKS);
         }
-        long numerator = damage - 80;
-        long denominator = maxDamage - 80;
+        long numerator = damage - BASE_DAMAGE;
+        long denominator = maxDamage - BASE_DAMAGE;
         if ((long) (penetration - 75) * denominator > numerator * (maxPenetration - 75)) {
             numerator = penetration - 75;
             denominator = maxPenetration - 75;

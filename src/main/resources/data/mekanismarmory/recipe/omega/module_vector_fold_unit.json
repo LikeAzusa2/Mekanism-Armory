@@ -2,25 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "ASA",
-    "CBC",
-    "ADA"
+    "T A",
+    "CXD",
+    " BT"
   ],
   "key": {
+    "T": {
+      "item": "mekanism:teleportation_core"
+    },
     "A": {
       "item": "mekanism:alloy_atomic"
-    },
-    "S": {
-      "item": "mekanismarmory:dark_matter_seed"
     },
     "C": {
       "item": "mekanism:ultimate_control_circuit"
     },
-    "B": {
-      "item": "mekanism:module_base"
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
     },
     "D": {
-      "item": "mekanism:teleportation_core"
+      "item": "mekanism:pellet_antimatter"
+    },
+    "B": {
+      "item": "mekanism:module_base"
     }
   },
   "result": {

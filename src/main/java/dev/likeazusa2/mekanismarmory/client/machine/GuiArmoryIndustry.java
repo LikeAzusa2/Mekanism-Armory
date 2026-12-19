@@ -153,8 +153,7 @@ public final class GuiArmoryIndustry extends GuiConfigurableTile<ArmoryIndustryT
                 graphics.pose().popPose();
             } else {
                 int rounds = tile.program().equals(ArmoryMagazineOperations.UNLOAD) ? planned.outputs().get(1).getCount()
-                      : planned.ingredients().stream().filter(stack -> !(stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem)
-                            && !(stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.item.SniperMagazineItem)).mapToInt(ItemStack::getCount).sum();
+                      : planned.ingredients().stream().filter(stack -> !ArmoryMagazineOperations.isMagazine(stack)).mapToInt(ItemStack::getCount).sum();
                 graphics.drawString(font, Component.translatable("gui.mekanismarmory.industry.round_count", rounds), 10, 136, titleTextColor(), false);
                 drawPreview(graphics, planned.outputs().get(0), 118, 132);
                 if (!planned.outputs().get(1).isEmpty()) {

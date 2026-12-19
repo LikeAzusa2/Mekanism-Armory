@@ -157,14 +157,14 @@ public final class GunInputHandler {
             trackedPlayerObject = player;
         }
 
-        boolean valid = isValidContext(minecraft, player);
-
         //The reload key is drained every tick; a click outside the valid context is discarded, never replayed.
         WeaponReloadInput.tick();
         // Reload cancellation must reach the sniper latch before a physical release in the same tick can fire it.
         WeaponClientDispatch.tick();
 
-        boolean attackHeld = minecraft.options.keyAttack.isDown();
+        boolean valid = isValidContext(minecraft, player) && !WeaponReloadInput.blocksAttack();
+        boolean attackHeld = minecraft.options.keyAttack.isDown()
+              || releaseRequired && WeaponReloadInput.physicalDown(minecraft.options.keyAttack);
         if (!attackHeld) {
             //Physical release: the button is no longer held, so a later press may arm the latch again.
             releaseRequired = false;
@@ -201,6 +201,7 @@ public final class GunInputHandler {
             }
         } else if (!releaseRequired) {
             firing = true;
+            GunBeamRenderer.beginLocal(player.getUUID());
             latchedSlot = slot;
             latchedMode = mode;
             lastBeat = now;
@@ -253,6 +254,11 @@ public final class GunInputHandler {
      */
     private static void release(boolean notify) {
         boolean wasFiring = firing;
+        GunBeamRenderer.stopLocal(trackedPlayer);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            GunBeamRenderer.stopLocal(player.getUUID());
+        }
         firing = false;
         latchedSlot = -1;
         latchedMode = null;
@@ -295,5 +301,15 @@ public final class GunInputHandler {
     /** {@return whether the firing latch is currently held} */
     public static boolean isFiring() {
         return firing;
+    }
+
+    /** Re-checked in the render pass as well as the tick, so physical release never leaves one more visible frame. */
+    static boolean isBeamContextActive(GunMode mode) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        return firing && !releaseRequired && player != null && trackedPlayerObject == player && trackedWorld == minecraft.level
+              && minecraft.options.keyAttack.isDown() && isValidContext(minecraft, player)
+              && player.getInventory().selected == latchedSlot && latchedMode == mode
+              && GunState.getMode(player.getMainHandItem()) == mode;
     }
 }

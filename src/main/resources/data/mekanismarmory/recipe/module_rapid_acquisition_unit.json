@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " R ",
+    "ABA",
+    " C "
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "A": {
+      "item": "mekanism:alloy_infused"
+    },
+    "C": {
+      "item": "mekanism:advanced_control_circuit"
+    },
+    "B": {
+      "item": "mekanism:module_base"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:module_rapid_acquisition_unit",
+    "count": 1
+  }
+}

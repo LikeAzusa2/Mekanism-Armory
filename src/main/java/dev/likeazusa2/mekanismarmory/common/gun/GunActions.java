@@ -156,12 +156,14 @@ public final class GunActions {
             return;
         }
         if (!firing) {
+            GunNetwork.stopBeam(player);
             //A real release ends the armed latch and a stopped hold, so the next press is a new, fully valid action
             LATCHES.remove(player);
             STOPPED_HOLDS.remove(player);
             return;
         }
         if (!(player.level() instanceof ServerLevel serverLevel)) {
+            GunNetwork.stopBeam(player);
             LATCHES.remove(player);
             STOPPED_HOLDS.remove(player);
             return;
@@ -173,6 +175,7 @@ public final class GunActions {
                 //The trigger was never released: this heartbeat only continues the stopped hold. No latch is opened, so the
                 //tick driver cannot fire either, and a fallback mode can never be armed behind the player's back
                 stopped.beat(now);
+                GunNetwork.stopBeam(player);
                 LATCHES.remove(player);
                 return;
             }
@@ -180,6 +183,7 @@ public final class GunActions {
             STOPPED_HOLDS.remove(player);
         }
         if (!isPlayable(player) || hasMenuOpen(player)) {
+            GunNetwork.stopBeam(player);
             LATCHES.remove(player);
             return;
         }
@@ -189,6 +193,7 @@ public final class GunActions {
         FiringLatch existing = LATCHES.get(player);
         ItemStack stack = mainHandRifle(player);
         if (stack == null) {
+            GunNetwork.stopBeam(player);
             if (existing != null && now - existing.lastContact <= HEARTBEAT_TIMEOUT_TICKS) {
                 //The trigger is still down but the main hand no longer holds a rifle: this is the same press, not a new one.
                 //Stop the hold so a later rifle heartbeat cannot become a fresh press before a real release.
@@ -207,6 +212,7 @@ public final class GunActions {
             return;
         }
         if (existing != null && now - existing.lastContact <= HEARTBEAT_TIMEOUT_TICKS) {
+            GunNetwork.stopBeam(player);
             //The same press is still down but its latch no longer belongs to the live stack, slot, level or effective mode
             //(for example the unit of a RADIATION selection was disabled, removed or tuned to zero, so the effective mode
             //became LASER). The hold is stopped here; only a real release can start a new firing action.
@@ -322,6 +328,7 @@ public final class GunActions {
         if (player == null) {
             return;
         }
+        GunNetwork.stopBeam(player);
         LATCHES.remove(player);
         STOPPED_HOLDS.remove(player);
         if (RELOADS.remove(player) != null) {
@@ -376,6 +383,11 @@ public final class GunActions {
      * @param player reloading player
      */
     public static void reload(ServerPlayer player) {
+        reload(player, null);
+    }
+
+    /** Starts an automatic reload, or constrains the plan to a user-selected magazine capacity. */
+    public static void reload(ServerPlayer player, @org.jetbrains.annotations.Nullable GunMagazineVariant selectedMagazine) {
         if (player == null || !(player.level() instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -387,6 +399,9 @@ public final class GunActions {
             return;
         }
         GunMode mode = GunState.getMode(stack);
+        if (selectedMagazine != null && GunAmmoType.forMode(mode) == null) {
+            return;
+        }
         if (mode == GunMode.LASER) {
             //The built-in laser consumes nothing, so there is nothing to reload and nothing to say
             return;
@@ -400,26 +415,37 @@ public final class GunActions {
             return;
         }
         //Reloading always stops firing, before the candidate is even looked up
+        GunNetwork.stopBeam(player);
         LATCHES.remove(player);
         STOPPED_HOLDS.put(player, new HoldGate(serverLevel, serverLevel.getGameTime()));
         if (GunResources.usesMagazine(mode)) {
             ItemStack loaded = GunState.getLoaded(stack, GunState.MAGAZINE);
+            int[] filledCapacity = {0};
             MagazineReloadPlan plan = MagazineReloadPlan.quote(player.getInventory(), stack, loaded,
                   new MagazineReloadPlan.Magazine() {
                       public boolean accepts(ItemStack value) { return value.getCount() == 1 && value.getItem() instanceof GunMagazineItem; }
                       public boolean typeMatches(ItemStack value) { return GunMagazineItem.isMagazineFor(value, mode); }
                       public int rounds(ItemStack value) { return GunState.getRounds(value); }
                       public int capacity(ItemStack value) { return ((GunMagazineItem) value.getItem()).capacity(); }
-                      public void fill(ItemStack value, int rounds) { GunState.setAmmunition(value, GunAmmoType.forMode(mode), rounds); }
+                      public void fill(ItemStack value, int rounds) {
+                          GunState.setAmmunition(value, GunAmmoType.forMode(mode), rounds);
+                          filledCapacity[0] = GunState.maxRounds(value);
+                      }
                   }, value -> switch (mode) {
                       case NORMAL -> value.is(ArmoryGunItems.NORMAL_ROUND);
                       case ARMOR_PIERCING -> value.is(ArmoryGunItems.ARMOR_PIERCING_ROUND);
                       case EXPLOSIVE -> value.is(ArmoryGunItems.EXPLOSIVE_ROUND);
                       default -> false;
-                  }, 16, 2, RELOAD_TICKS);
+                  }, 16, 2, RELOAD_TICKS, selectedMagazine == null ? 0 : selectedMagazine.capacity());
             if (plan == null) { sendFailure(player, GunResources.FAILURE_NO_REPLACEMENT); return; }
             ReloadSession session = new ReloadSession(serverLevel, stack, player.getInventory().selected, mode, slot, plan,
                   serverLevel.getGameTime() + plan.duration());
+            // Filled shells are captured by the quote callback. A pure swap uses the same fullest/lowest-slot candidate
+            // resolver as the frozen plan, before any inventory mutation can occur on the server thread.
+            session.replacementCapacity = selectedMagazine != null ? selectedMagazine.capacity()
+                  : plan.kind() == LoadingKind.SWAP
+                        ? GunState.maxRounds(java.util.Objects.requireNonNull(findCandidate(player.getInventory(), mode)).content)
+                        : filledCapacity[0];
             RELOADS.put(player, session);
             announceReload(player, true, plan.duration());
             return;
@@ -493,6 +519,7 @@ public final class GunActions {
             //The armed latch fires whatever became due; the shot interval itself is enforced inside tryFire
             tryFire(player);
         }
+        GunNetwork.tickBeam(player);
     }
 
     /**
@@ -621,13 +648,13 @@ public final class GunActions {
             //A beam that was entered or a projectile that joined the level may already have reached its target: the shot stays paid
             LOGGER.warn("Meka-Rifle shot failed after its effects began for {}", player.getName().getString(), throwable);
             dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, stack,
-                  dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId));
+                  dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId), !mode.isBeam());
             setCooldown(player, stack, GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits()));
             return true;
         }
         setCooldown(player, stack, GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits()));
         dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, stack,
-              dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId));
+              dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId), !mode.isBeam());
         announceShot(player, mode, endpoints, state.shotId, spec.range());
         if (state.beamImpact != null) {
             try {
@@ -673,9 +700,10 @@ public final class GunActions {
             case RADIATION -> {
                 WeaponMuzzle.Launch launch = WeaponMuzzle.resolve(player, WeaponMuzzle.Kind.RIFLE, spec.range());
                 Vec3 from = launch.origin();
-                //The dose is carried by the quote itself, so the beam never re-reads the module after the payment
+                //Dose and optional laser-amplifier damage are carried by the quote itself, so the beam never re-reads modules after payment
                 state.started = true;
-                Vec3 to = GunDamage.fireRadiation(player, from, launch.direction(), radiationDose(spec), spec.range(), impact -> state.beamImpact = impact);
+                Vec3 to = GunDamage.fireRadiation(player, from, launch.direction(), radiationDose(spec), spec.damage(), spec.range(),
+                      impact -> state.beamImpact = impact);
                 yield new ShotEndpoints(from, to == null ? from : to);
             }
             case ACID -> {
@@ -768,8 +796,8 @@ public final class GunActions {
     /**
      * {@return the dose in mSv of a radiation quote}.
      *
-     * <p>A radiation beam deals no direct damage, so the dose is not read from the damage field. It is derived from the
-     * snapshotted material cost of the quote: one mB of spent nuclear waste pays for exactly 10 mSv, so
+     * <p>The radiation dose is not read from the damage field because laser-amplifier damage occupies that field. It is derived
+     * from the snapshotted material cost of the quote: one mB of spent nuclear waste pays for exactly 10 mSv, so
      * {@code dose = materialCost * 10}. The module is never re-read after the payment, so a dose change mid-flight cannot
      * change an already paid shot.
      */
@@ -967,6 +995,7 @@ public final class GunActions {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
+        GunNetwork.clearBeams(level);
         LATCHES.entrySet().removeIf(entry -> entry.getValue().level == level);
         STOPPED_HOLDS.entrySet().removeIf(entry -> entry.getValue().level == level);
         List<ServerPlayer> reloading = new ArrayList<>();
@@ -992,6 +1021,7 @@ public final class GunActions {
      */
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        GunNetwork.clearBeams();
         LATCHES.clear();
         STOPPED_HOLDS.clear();
         RELOADS.clear();
@@ -1024,6 +1054,7 @@ public final class GunActions {
      * Forgets every state of one player instance, without sending anything: the player is gone.
      */
     private static void forget(ServerPlayer player) {
+        GunNetwork.stopBeam(player);
         LATCHES.remove(player);
         STOPPED_HOLDS.remove(player);
         RELOADS.remove(player);
@@ -1179,6 +1210,13 @@ public final class GunActions {
     private static void announceReload(ServerPlayer player, boolean reloading, int remainingTicks) {
         try {
             ReloadSession session = RELOADS.get(player);
+            if (session != null && session.plan != null) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                      new dev.likeazusa2.mekanismarmory.common.network.GunReloadPayload(player.getId(), player.getUUID(),
+                            reloading, remainingTicks, dev.likeazusa2.mekanismarmory.common.network.GunReloadPayload.NO_FAILURE,
+                            session.plan.duration(), session.plan.kind(), session.plan.plannedRounds(), session.mode, session.replacementCapacity));
+                return;
+            }
             GunNetwork.sendReload(player, reloading, remainingTicks, session == null ? 0
                   : session.plan == null ? RELOAD_TICKS : session.plan.duration(), session == null ? LoadingKind.NONE
                   : session.plan == null ? LoadingKind.SWAP : session.plan.kind(),
@@ -1284,6 +1322,7 @@ public final class GunActions {
      */
     private static final class ReloadSession {
         private MagazineReloadPlan plan;
+        private int replacementCapacity;
 
         private final ServerLevel level;
         private final ItemStack stack;

@@ -123,7 +123,7 @@ public final class RifleShotEffects {
             STREAMS.put(shot.shooterUuid(), new Heartbeat(now, origin));
             GunSounds.streamLoop(level, shot.shooterUuid(), origin, true);
         }
-        if (shot.mode() == GunMode.LASER || shot.mode() == GunMode.RADIATION) return true;
+        if (shot.mode().isBeam()) return true;
         Vec3 velocity = new Vec3(shot.velocityX(), shot.velocityY(), shot.velocityZ());
         if (velocity.lengthSqr() < 1E-6) {
             double speed = switch (shot.mode()) { case NORMAL -> 40; case ARMOR_PIERCING -> 48; case EXPLOSIVE -> 24; default -> 4; };
@@ -147,6 +147,10 @@ public final class RifleShotEffects {
         double now = now();
         if (SEEN_HITS.putIfAbsent(ImpactKey.of(hit), now) != null) return;
         trim(SEEN_HITS, MAX_HISTORY);
+        if (hit.mode().isBeam()) {
+            GunBeamRenderer.onImpact(hit);
+            return;
+        }
         Flight closing = null;
         for (var iterator = FLIGHTS.iterator(); iterator.hasNext();) {
             Flight flight = iterator.next();
@@ -158,7 +162,6 @@ public final class RifleShotEffects {
         normal = normal.normalize();
         if (CONTACTS.size() >= MAX_CONTACTS) CONTACTS.removeFirst();
         CONTACTS.add(new Contact(hit, point, normal, now, closing));
-        GunBeamRenderer.onImpact(hit);
         GunSounds.playImpact(level, hit.mode(), hit.x(), hit.y(), hit.z(), hit.material());
         emitImpact(level, hit, point, normal);
     }

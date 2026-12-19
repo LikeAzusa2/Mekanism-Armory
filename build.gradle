@@ -179,6 +179,16 @@ def gunCadenceTest = tasks.register('gunCadenceTest', JavaExec) {
 }
 tasks.named('check').configure { dependsOn gunCadenceTest }
 
+def gunBeamTest = tasks.register('gunBeamTest', JavaExec) {
+    group = 'verification'
+    description = 'Verify continuous beam stop ordering and local trigger lifecycle.'
+    dependsOn tasks.named('deterministicTestClasses')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.likeazusa2.mekanismarmory.client.gun.GunBeamLifecycleDeterministicTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check').configure { dependsOn gunBeamTest }
+
 tasks.named('jar', Jar).configure {
     from 'LICENSE'
 }

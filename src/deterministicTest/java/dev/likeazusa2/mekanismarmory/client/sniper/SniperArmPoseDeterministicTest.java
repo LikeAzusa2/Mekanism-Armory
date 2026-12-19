@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.client.sniper;
 
+import dev.likeazusa2.mekanismarmory.client.weapon.ThirdPersonWeaponPose;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,6 +15,7 @@ public final class SniperArmPoseDeterministicTest {
     private SniperArmPoseDeterministicTest() { }
 
     public static void run() {
+        thirdPersonAimFollowsView();
         thirdPersonTriggerFit();
         attachedShoulderFit();
         firstPersonFit();
@@ -68,6 +70,18 @@ public final class SniperArmPoseDeterministicTest {
         }
         System.out.println("PASS native arm rotation: " + assertions + " assertions; maximum basis error="
               + maximumBasisError + "; maximum palm error=" + maximumPalmError);
+    }
+
+    private static void thirdPersonAimFollowsView() {
+        for (float yaw : new float[]{-3.14F, -1.57F, 0, 1.57F, 3.14F})
+            for (float pitch : new float[]{-1.57F, 0, 1.57F}) {
+                Vector3f expected = ThirdPersonWeaponPose.rotation(yaw, pitch)
+                      .transform(new Vector3f(0, 0, -1));
+                Vector3f actual = SniperPlayerPose.thirdPersonAimRotation(yaw, pitch)
+                      .transform(new Vector3f(0, 0, -1));
+                check(actual.distance(expected) < 1E-6F,
+                      "Third-person sniper orientation follows the native head/view input without a neutral offset");
+            }
     }
 
     private static void thirdPersonTriggerFit() {

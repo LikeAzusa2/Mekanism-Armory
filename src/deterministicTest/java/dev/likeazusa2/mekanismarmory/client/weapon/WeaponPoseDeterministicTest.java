@@ -3,27 +3,27 @@ package dev.likeazusa2.mekanismarmory.client.weapon;
 import org.joml.Quaternionf;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import net.minecraft.world.entity.HumanoidArm;
 
 /** Shoulder contact, unrestricted pitch, and independent reconstruction of the rendered head axis. */
 public final class WeaponPoseDeterministicTest {
     private static int assertions;
     public static void main(String[] args) {
         WeaponMuzzleDeterministicTest.run();
+        dev.likeazusa2.mekanismarmory.client.pistol.PulseTrailDeterministicTest.run();
+        dev.likeazusa2.mekanismarmory.client.pistol.PistolReloadAnimationTest.run();
         dev.likeazusa2.mekanismarmory.client.gun.RifleAimTransitionTest.run();
         dev.likeazusa2.mekanismarmory.client.sniper.SniperArmPoseDeterministicTest.run();
         dev.likeazusa2.mekanismarmory.client.sniper.SniperModelContractTest.run();
-        for (HumanoidArm hand : HumanoidArm.values())
-            for (float yaw : new float[]{-3.14F,-1.57F,0,1.57F,3.14F})
-                for (float pitch : new float[]{-1.57F,0,1.57F}) {
-                    Vector3f forward = ThirdPersonWeaponPose.rotation(yaw,pitch).transform(new Vector3f(0,0,-1));
-                    float stance = ThirdPersonWeaponPose.stanceYaw(forward,hand);
-                    float delta = stance - ThirdPersonWeaponPose.headAngles(forward).y;
-                    float chestAngle = 90 - (float)Math.toDegrees(delta);
-                    check(chestAngle > 50 && chestAngle < 130, "Support shoulder stance respects the strict horizontal chest angle");
-                    check(Math.abs(Math.abs(delta) - (float)Math.toRadians(30)) < 1E-6F,
-                          "Support shoulder advances consistently without restricting pitch");
-                }
+        for (float yaw : new float[]{-3.14F,-1.57F,0,1.57F,3.14F})
+            for (float pitch : new float[]{-1.57F,0,1.57F}) {
+                Vector3f forward = ThirdPersonWeaponPose.rotation(yaw,pitch).transform(new Vector3f(0,0,-1));
+                float aimYaw = ThirdPersonWeaponPose.headAngles(forward).y;
+                float stance = ThirdPersonWeaponPose.stanceYaw(forward);
+                float delta = stance - aimYaw;
+                float chestAngle = 90 - (float)Math.toDegrees(delta);
+                check(Math.abs(delta) < 1E-6F, "Rendered torso shares the actual barrel/view horizontal aim");
+                check(Math.abs(chestAngle - 90) < 1E-6F, "Body and barrel remain view-aligned without a side-stance offset");
+            }
         for (float side : new float[]{-1, 1}) for (float yaw : new float[]{-2, -.65F, 0, .65F, 2})
             for (float pitch : new float[]{-(float)Math.PI / 2, -1.5F, -.5F, 0, .5F, 1.5F, (float)Math.PI / 2}) {
                 Quaternionf rotation = ThirdPersonWeaponPose.rotation(yaw, pitch);
@@ -56,12 +56,6 @@ public final class WeaponPoseDeterministicTest {
                     }
                 }
             }
-        for (float side : new float[]{-1, 1}) {
-            Vector3f angles = ThirdPersonWeaponPose.headAngles(ThirdPersonWeaponPose.rotation(-side * .65F, .12F)
-                  .transform(new Vector3f(0, 0, -1)));
-            check(Math.abs(angles.y + side * .65F) < 1E-5F && Math.abs(angles.x - .12F) < 1E-5F,
-                  "Original hip-hold offset is also the head direction, rather than a second added offset");
-        }
         for (float yaw : new float[]{-(float)Math.PI, -(float)Math.PI / 2, -(float)Math.PI / 2 + 1E-6F, 0,
               (float)Math.PI / 2 - 1E-6F, (float)Math.PI / 2, (float)Math.PI})
             for (float crouch : new float[]{0, .5F}) for (float nativeYaw : new float[]{0, .2F})

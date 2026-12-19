@@ -64,8 +64,8 @@ import org.slf4j.LoggerFactory;
  * blast uses {@code mekanismarmory:gun_explosive} and the acid corrosion hit uses {@code mekanismarmory:gun_acid}. All three
  * are custom, non-melee damage types of this mod, so no vanilla player-attack handling, no sword combat unit of this mod, no
  * weapon enchantment scaling and no attack cooldown interaction can ever trigger from a shot. The laser reuses the native
- * Mekanism laser type exactly like a native laser block, and the radiation beam deals no direct damage at all - it only feeds
- * the native radiation manager.
+ * Mekanism laser type exactly like a native laser block. The radiation beam always feeds the native radiation manager; when a
+ * laser-amplifier bonus is present, it also applies that bonus as one native laser damage hit on the same first collision.
  *
  * <h2>Armor penetration</h2>
  * <p>{@link #hurt(Entity, DamageSource, float, double)} registers one {@link DamageContainer.Reduction#ARMOR} modifier on the
@@ -1167,11 +1167,12 @@ public final class GunDamage {
     // ---------------------------------------------------------------------------------------------------------------
 
     /**
-     * Fires the radiation beam: the first collision of the beam is radiated once by the native radiation manager.
+     * Fires the radiation beam: the first collision of the beam is radiated once by the native radiation manager, then receives
+     * the optional laser-amplifier direct damage on the same collision.
      *
-     * <p>Nothing else happens. No direct or environmental damage is dealt and no radiation source is created, so the native
-     * radiation switch, the native player mode gate, the native per-entity radiation resistance and the radiation shielding
-     * of the armor are the only things that decide whether and how much dose is really accumulated. A target that fully
+     * <p>No environmental radiation source is created, so the native radiation switch, the native player mode gate, the native
+     * per-entity radiation resistance and the radiation shielding of the armor decide whether and how much dose is really
+     * accumulated. A positive laser-amplifier bonus uses the native laser damage path in addition to the dose. A target that fully
      * rejects the dose still is the impact of the shot, which is why the impact point is returned for every collision - a
      * paid shot is never reported as a miss because radiation was disabled or fully shielded.
      *
@@ -1203,6 +1204,12 @@ public final class GunDamage {
 
     public static Vec3 fireRadiation(ServerPlayer shooter, Vec3 origin, Vec3 direction, int doseMillisieverts, double range,
           @Nullable Consumer<BeamImpact> listener) {
+        return fireRadiation(shooter, origin, direction, doseMillisieverts, 0.0F, range, listener);
+    }
+
+    /** Fires one radiation ray with optional laser-amplifier damage on that same first collision. */
+    public static Vec3 fireRadiation(ServerPlayer shooter, Vec3 origin, Vec3 direction, int doseMillisieverts,
+          float amplifiedDamage, double range, @Nullable Consumer<BeamImpact> listener) {
         double maxDistance = Math.max(0.0D, range);
         Vec3 dir = direction.lengthSqr() < 1.0E-9D ? shooter.getViewVector(1.0F) : direction.normalize();
         Vec3 end = origin.add(dir.scale(maxDistance));
@@ -1214,7 +1221,7 @@ public final class GunDamage {
         //Both a block hit and a miss carry the authoritative end of the loaded sweep: a miss at the first unloaded chunk
         //boundary must be respected and never replaced by the original full-range end.
         Vec3 impact = hit.getLocation();
-        if (doseMillisieverts <= 0 || !(hit instanceof EntityHitResult entityHit)) {
+        if ((doseMillisieverts <= 0 && !(amplifiedDamage > 0.0F)) || !(hit instanceof EntityHitResult entityHit)) {
             if (listener != null && hit.getType() != HitResult.Type.MISS) listener.accept(new BeamImpact(hit, doseMillisieverts > 0));
             return impact;
         }
@@ -1225,9 +1232,15 @@ public final class GunDamage {
             if (listener != null) listener.accept(new BeamImpact(hit, false));
             return impact;
         }
-        //Exactly one native dose per shot. The manager applies the radiation switch, the player mode gate and the radiation
-        //resistance of the target itself.
-        IRadiationManager.INSTANCE.radiate(living, doseMillisieverts / 1000.0D);
+        if (doseMillisieverts > 0) {
+            //Exactly one native dose per shot. The manager applies the radiation switch, the player mode gate and the radiation
+            //resistance of the target itself.
+            IRadiationManager.INSTANCE.radiate(living, doseMillisieverts / 1000.0D);
+        }
+        if (amplifiedDamage > 0.0F && Float.isFinite(amplifiedDamage)) {
+            //Keep amplified damage on the same first collision as its dose, using the native laser armor/shield/death path.
+            processLaserEntity(serverLevel, shooter, origin, target, amplifiedDamage);
+        }
         if (listener != null) listener.accept(new BeamImpact(hit, true));
         return impact;
     }

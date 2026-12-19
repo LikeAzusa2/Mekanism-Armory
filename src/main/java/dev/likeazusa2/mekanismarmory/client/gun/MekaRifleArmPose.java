@@ -38,7 +38,7 @@ public final class MekaRifleArmPose {
         Vector3f gripOffset = rotation.transform(supportGrip(reload).mul(RIFLE_SCALE));
         float kick = (float) Math.toRadians(MekaRifleBewlr.RECOIL_PITCH_DEGREES * recoil);
         Vector3f forward = new Quaternionf(rotation).transform(new Vector3f(0, (float) Math.sin(kick), -(float) Math.cos(kick)));
-        ThirdPersonWeaponPose.turnBody(model, forward, main);
+        ThirdPersonWeaponPose.turnBody(model, forward);
         Vector3f mount = shoulderMount(model, main, rotation);
         Vector3f supportTarget = new Vector3f(mount).add(gripOffset);
         SniperPlayerPose.poseNativeArms(model, player, mount, supportTarget);
@@ -88,11 +88,10 @@ public final class MekaRifleArmPose {
 
     private static Quaternionf rifleRotation(PlayerModel<?> model, AbstractClientPlayer player,
                                             MekaRifleReloadTrajectory.Sample reload, float recoil) {
-        float ads = RifleAim.progress(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
-        int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        // Read vanilla head input once, before followBarrel writes the final rendered head pose.
-        Quaternionf rotation = ThirdPersonWeaponPose.rotation(model.head.yRot - side * .65F * (1 - ads),
-              model.head.xRot + .12F * (1 - ads) - Math.min(recoil, 1F) * .14F);
+        // Read vanilla head input once, before followBarrel writes the final rendered head pose. The
+        // rifle must use that view-aligned input directly; the old neutral hold offsets are only a
+        // first-person display choice and would point the third-person body away from the crosshair.
+        Quaternionf rotation = thirdPersonAimRotation(model.head.yRot, model.head.xRot, recoil);
         if (reload != null) {
             Vector3f offset = rotation.transform(supportGrip(reload).mul(RIFLE_SCALE));
             Vector3f shoulders = shoulder(arm(model, player.getMainArm().getOpposite()))
@@ -107,6 +106,11 @@ public final class MekaRifleArmPose {
             }
         }
         return rotation;
+    }
+
+    /** Return the view-aligned third-person rifle rotation; recoil is the only remaining pitch offset. */
+    static Quaternionf thirdPersonAimRotation(float headYaw, float headPitch, float recoil) {
+        return ThirdPersonWeaponPose.rotation(headYaw, headPitch - Math.min(recoil, 1F) * .14F);
     }
 
     record Frame(PlayerModel<?> model, Vector3f mount, Quaternionf rotation, float recoil, MekaRifleReloadTrajectory.Sample reload) { }

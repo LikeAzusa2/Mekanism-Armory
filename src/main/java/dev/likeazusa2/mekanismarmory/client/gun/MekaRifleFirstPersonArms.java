@@ -280,7 +280,7 @@ public final class MekaRifleFirstPersonArms {
      * @param arm      the arm to draw
      * @param handView view-space point the fist should reach
      */
-    private static void renderNativeArm(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player,
+    public static void renderNativeArm(PoseStack pose, MultiBufferSource buffers, int light, LocalPlayer player,
                                         PlayerModel<AbstractClientPlayer> model, HumanoidArm arm, Vector3f handView) {
         boolean right = arm == HumanoidArm.RIGHT;
         ModelPart armPart = right ? model.rightArm : model.leftArm;

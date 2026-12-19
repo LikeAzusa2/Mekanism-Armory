@@ -2,25 +2,31 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "ASA",
-    "CBC",
-    "ADA"
+    "JgJ",
+    "CEA",
+    "AXB"
   ],
   "key": {
-    "A": {
-      "item": "mekanism:alloy_atomic"
+    "J": {
+      "item": "mekanism:laser"
     },
-    "S": {
-      "item": "mekanismarmory:dark_matter_seed"
+    "g": {
+      "item": "minecraft:glass"
     },
     "C": {
       "item": "mekanism:ultimate_control_circuit"
     },
+    "E": {
+      "item": "mekanism:elite_control_circuit"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
     "B": {
       "item": "mekanism:module_base"
-    },
-    "D": {
-      "item": "mekanismarmory:precision_processor"
     }
   },
   "result": {

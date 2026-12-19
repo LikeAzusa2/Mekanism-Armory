@@ -1,0 +1,23 @@
+{
+  "type": "mekanismarmory:industry",
+  "machine": "assembler",
+  "inputs": [
+    {
+      "item": "mekanismarmory:light_magazine_body",
+      "count": 1
+    },
+    {
+      "item": "mekanism:basic_control_circuit",
+      "count": 1
+    },
+    {
+      "item": "mekanism:hdpe_sheet",
+      "count": 1
+    }
+  ],
+  "output": {
+    "id": "mekanismarmory:magazine_star",
+    "count": 1
+  },
+  "ticks": 100
+}

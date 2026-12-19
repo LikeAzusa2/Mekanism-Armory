@@ -11,6 +11,8 @@ import dev.likeazusa2.mekanismarmory.common.registry.ArmoryItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryRegistration;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryModules;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolModules;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperEntities;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperModules;
@@ -27,6 +29,7 @@ import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 public final class MekanismArmory {
     public static final String MOD_ID = "mekanismarmory";
     private static final String ATOMIC_EDGE_MODULES = MOD_ID + ":atomic_edge_modules";
+    private static final String MEKA_PISTOL_MODULES = MOD_ID + ":meka_pistol_modules";
     private static final String MEKA_RIFLE_MODULES = MOD_ID + ":meka_rifle_modules";
     private static final String MEKA_SNIPER_MODULES = MOD_ID + ":meka_sniper_modules";
 
@@ -39,6 +42,7 @@ public final class MekanismArmory {
         ArmoryGunItems.register();
         ArmorySniperModules.register();
         ArmorySniperItems.register();
+        ArmoryPistolItems.register();
         ArmorySniperEntities.register();
         ArmoryIndustryItems.register();
         dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.register();
@@ -73,6 +77,9 @@ public final class MekanismArmory {
         MekanismIMC.addModuleContainer((Holder<Item>) ArmorySniperItems.MEKA_SNIPER, MEKA_SNIPER_MODULES);
         MekanismIMC.sendModuleIMC(MEKA_SNIPER_MODULES, MekanismModules.ENERGY_UNIT,
               ArmorySniperModules.ELECTROMAGNETIC_ACCELERATION_UNIT);
+        MekanismIMC.addModuleContainer((Holder<Item>) ArmoryPistolItems.MEKA_PISTOL, MEKA_PISTOL_MODULES);
+        MekanismIMC.sendModuleIMC(MEKA_PISTOL_MODULES, MekanismModules.ENERGY_UNIT,
+              ArmoryPistolModules.RAPID_ACQUISITION, ArmoryPistolModules.WIDE_SCAN, ArmoryPistolModules.PULSE_AMPLIFICATION);
     }
 
     public static ResourceLocation id(String path) {

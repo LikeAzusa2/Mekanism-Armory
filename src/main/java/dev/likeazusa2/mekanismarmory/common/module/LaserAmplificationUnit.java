@@ -19,12 +19,14 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Laser Amplification Unit: raises the damage of the rifle's built-in laser while the stacked unit count allows it.
+ * Laser Amplification Unit: raises the direct damage of the rifle's built-in laser and radiation laser while the stacked
+ * unit count allows it.
  *
  * <p>The selected bonus is the actual damage added to the base 12 damage laser: 0/4/8/12/16/24 by the options above, and
  * the installed count (1/2/3) bounds the selectable values to 0..4, 0..12 and 0..24 with the cap as default. The combat
- * pipeline prices a shot as {@code 50,000 J + 12,500 J * bonus}. A zero bonus, a disabled unit or an absent unit leaves
- * the base laser exactly as it is.
+ * pipeline prices a shot as {@code 50,000 J + 12,500 J * bonus} for the ordinary laser, and adds the same bonus damage and
+ * surcharge to an otherwise independent radiation-beam quote. A zero bonus, a disabled unit or an absent unit leaves the
+ * ordinary laser unchanged and leaves the radiation beam as radiation-only.
  *
  * <p>A missing config (an old save, or a unit registered before the tuning config existed) means the native default of the
  * current installed count. Native {@code Module} rebuilds this instance whenever the config list is replaced, so the next

@@ -3,16 +3,22 @@ package dev.likeazusa2.mekanismarmory.client.jei;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.client.machine.GuiArmoryIndustry;
 import dev.likeazusa2.mekanismarmory.client.multiblock.GuiArmoryMultiblock;
+import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
 import dev.likeazusa2.mekanismarmory.common.gun.GunState;
+import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
+import dev.likeazusa2.mekanismarmory.common.sniper.SniperShotSpec;
+import dev.likeazusa2.mekanismarmory.common.weapon.WeaponDamageText;
 import dev.likeazusa2.mekanismarmory.common.machine.ArmoryIndustryMachine;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
-import dev.likeazusa2.mekanismarmory.common.registry.ArmoryChemicals;
+import dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryRecipes;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryRegistration;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaItems;
+import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperItems;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
 import java.util.ArrayList;
@@ -48,6 +54,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
           MekanismArmory.id("precision_processor"), IndustryRecipeView.class);
     public static final RecipeType<IndustryRecipeView> ASSEMBLY = new RecipeType<>(
           MekanismArmory.id("ammunition_assembler"), IndustryRecipeView.class);
+    public static final RecipeType<CanisterRecipeView> CANISTER_FILLING = new RecipeType<>(
+          MekanismArmory.id("canister_filling"), CanisterRecipeView.class);
     private static final EnumMap<MegastructureKind, RecipeType<MultiblockRecipeView>> MULTIBLOCKS = new EnumMap<>(MegastructureKind.class);
 
     static {
@@ -69,6 +77,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         MekanismJEI.registerItemSubtypes(registration, ArmoryItems.ITEMS.getEntries());
         MekanismJEI.registerItemSubtypes(registration, ArmoryIndustryRegistration.BLOCKS.getSecondaryEntries());
         registration.registerSubtypeInterpreter(ArmoryGunItems.NORMAL_MAGAZINE.get(), new MagazineSubtype(false));
+        registration.registerSubtypeInterpreter(ArmoryGunItems.HIGH_CAPACITY_MAGAZINE.get(), new MagazineSubtype(false));
+        registration.registerSubtypeInterpreter(ArmoryPistolItems.STAR_MAGAZINE.get(), new MagazineSubtype(false));
         registration.registerSubtypeInterpreter(ArmorySniperItems.MEKA_SNIPER_MAGAZINE.get(), new MagazineSubtype(true));
     }
 
@@ -79,6 +89,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         }
         registration.addExtraItemStacks(IndustryRecipeView.magazineRecipes().stream()
               .filter(recipe -> recipe.operation().equals("fill")).map(recipe -> recipe.outputs().getFirst().copy()).toList());
+        registration.addExtraItemStacks(Arrays.stream(CanisterRecipeView.values()).map(CanisterRecipeView::output).toList());
     }
 
     @Override
@@ -89,7 +100,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         var helper = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
               new IndustryRecipeCategory(helper, PRECISION, ArmoryIndustryMachine.PRECISION, new ItemStack(ArmoryIndustryRegistration.PRECISION_PROCESSOR)),
-              new IndustryRecipeCategory(helper, ASSEMBLY, ArmoryIndustryMachine.ASSEMBLER, new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER)));
+              new IndustryRecipeCategory(helper, ASSEMBLY, ArmoryIndustryMachine.ASSEMBLER, new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER)),
+              new CanisterRecipeCategory(helper));
         for (MegastructureKind kind : MegastructureKind.values()) {
             registration.addRecipeCategories(new MultiblockRecipeCategory(helper, MULTIBLOCKS.get(kind), kind,
                   new ItemStack(ArmoryMegastructures.family(kind).get(dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CONTROLLER).block)));
@@ -114,6 +126,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
             registration.addRecipes(MULTIBLOCKS.get(kind), Arrays.stream(MultiblockRecipeView.values())
                   .filter(recipe -> recipe.kind == kind).toList());
         }
+        registration.addRecipes(CANISTER_FILLING, List.of(CanisterRecipeView.values()));
         registerDescriptions(registration);
     }
 
@@ -130,32 +143,33 @@ public final class ArmoryJeiPlugin implements IModPlugin {
             registration.addItemStackInfo(new ItemStack(block), Component.translatable("description.mekanismarmory." + path));
         }
         for (var part : ArmoryMegastructures.PARTS) {
-            registration.addItemStackInfo(new ItemStack(part.block), Component.translatable("multiblock.mekanismarmory.description." + part.id),
-                  Component.translatable("jei.mekanismarmory.structure." + part.family.kind.id));
+            Component partDescription = Component.translatable("multiblock.mekanismarmory.description." + part.id);
+            if (part.role == StructurePart.CONTROLLER) {
+                registration.addItemStackInfo(new ItemStack(part.block), partDescription,
+                      Component.translatable("jei.mekanismarmory.structure." + part.family.kind.id));
+            } else {
+                registration.addItemStackInfo(new ItemStack(part.block), partDescription);
+            }
         }
-        registration.addItemStackInfo(ArmoryItems.ATOMIC_EDGE.asStack(), Component.translatable("jei.mekanismarmory.info.atomic_edge"));
-        registration.addItemStackInfo(ArmoryGunItems.MEKA_RIFLE.asStack(), Component.translatable("jei.mekanismarmory.info.rifle"));
-        registration.addItemStackInfo(ArmorySniperItems.MEKA_SNIPER.asStack(), Component.translatable("jei.mekanismarmory.info.sniper"));
-        registration.addItemStackInfo(List.of(ArmoryGunItems.NORMAL_MAGAZINE.asStack(), ArmorySniperItems.MEKA_SNIPER_MAGAZINE.asStack()),
+        registration.addItemStackInfo(ArmoryItems.ATOMIC_EDGE.asStack(), WeaponDamageText.direct((float) AtomicEdgeItem.BASE_TOTAL_DAMAGE));
+        ItemStack rifle = ArmoryGunItems.MEKA_RIFLE.asStack();
+        registration.addItemStackInfo(rifle, WeaponDamageText.rifle(rifle));
+        registration.addItemStackInfo(List.of(ArmoryPistolItems.MEKA_PISTOL.asStack(), ArmoryPistolItems.STAR_PULSE.asStack()),
+              WeaponDamageText.pistol(0));
+        registration.addItemStackInfo(List.of(ArmorySniperItems.MEKA_SNIPER.asStack(), ArmorySniperItems.STARPIERCER_ROUND.asStack()),
+              WeaponDamageText.direct(SniperShotSpec.BASE_DAMAGE));
+        registration.addItemStackInfo(ArmorySniperItems.NULLPOINT_ROUND.asStack(),
+              WeaponDamageText.nullpoint());
+        for (GunAmmoType ammo : GunAmmoType.values()) {
+            registration.addItemStackInfo(ammo.round(), WeaponDamageText.rifleRound(ammo.mode()));
+        }
+        registration.addItemStackInfo(List.of(ArmoryGunItems.NORMAL_MAGAZINE.asStack(), ArmoryGunItems.HIGH_CAPACITY_MAGAZINE.asStack(),
+                    ArmorySniperItems.MEKA_SNIPER_MAGAZINE.asStack(), ArmoryPistolItems.STAR_MAGAZINE.asStack()),
               Component.translatable("jei.mekanismarmory.info.magazines"));
         registration.addItemStackInfo(IndustryRecipeView.magazineRecipes().stream().filter(recipe -> recipe.operation().equals("fill"))
               .map(recipe -> recipe.outputs().getFirst().copy()).toList(), Component.translatable("jei.mekanismarmory.info.magazines"));
-        registration.addItemStackInfo(List.of(ArmoryGunItems.ACID_CANISTER.asStack(), ArmoryGunItems.RADIATION_CANISTER.asStack()),
-              Component.translatable("jei.mekanismarmory.info.canisters"));
-        registration.addItemStackInfo(List.of(ArmoryGunItems.NORMAL_ROUND.asStack(), ArmoryGunItems.ARMOR_PIERCING_ROUND.asStack(),
-                    ArmoryGunItems.EXPLOSIVE_ROUND.asStack()), Component.translatable("jei.mekanismarmory.info.rifle_ammunition"));
-        registration.addItemStackInfo(ArmorySniperItems.STARPIERCER_ROUND.asStack(),
-              Component.translatable("tooltip.mekanismarmory.ammo_starpiercer.effect"),
-              Component.translatable("tooltip.mekanismarmory.ammo_starpiercer.cost"));
-        registration.addItemStackInfo(ArmorySniperItems.NULLPOINT_ROUND.asStack(),
-              Component.translatable("tooltip.mekanismarmory.ammo_nullpoint.effect"),
-              Component.translatable("tooltip.mekanismarmory.ammo_nullpoint.cost"),
-              Component.translatable("tooltip.mekanismarmory.ammo_nullpoint.protection"));
         registration.addItemStackInfo(ArmoryOmegaItems.ARMOR.stream().map(holder -> holder.asStack()).toList(),
               Component.translatable("jei.mekanismarmory.info.omega_upgrade"));
-        registration.addIngredientInfo(ArmoryChemicals.DARK_MATTER.asStack(1), MekanismJEI.TYPE_CHEMICAL,
-              Component.translatable("jei.mekanismarmory.info.dark_matter"));
-        registration.addItemStackInfo(ArmoryChemicals.DARK_MATTER_SEED.asStack(), Component.translatable("jei.mekanismarmory.info.dark_matter_seed"));
     }
 
     @Override
@@ -165,6 +179,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         }
         registration.addRecipeCatalyst(new ItemStack(ArmoryIndustryRegistration.PRECISION_PROCESSOR), PRECISION);
         registration.addRecipeCatalyst(new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER), ASSEMBLY);
+        registration.addRecipeCatalyst(ArmoryGunItems.ACID_CANISTER.asStack(), CANISTER_FILLING);
+        registration.addRecipeCatalyst(ArmoryGunItems.RADIATION_CANISTER.asStack(), CANISTER_FILLING);
         for (var part : ArmoryMegastructures.PARTS) {
             registration.addRecipeCatalyst(new ItemStack(part.block), MULTIBLOCKS.get(part.family.kind));
         }
@@ -200,6 +216,9 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         @Override
         public Object getSubtypeData(ItemStack stack, UidContext context) {
             // Round counts do not create separate ingredients; ammunition identity must remain distinct in recipes too.
+            if (stack.is(ArmoryPistolItems.STAR_MAGAZINE)) {
+                return PistolState.rounds(stack) == 0 ? "empty" : "star_pulse";
+            }
             if (sniper) {
                 return SniperState.getRounds(stack) == 0 ? "empty" : SniperState.getAmmoType(stack).getSerializedName();
             }

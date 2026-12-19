@@ -97,10 +97,17 @@ public final class MekaRifleBewlr extends BlockEntityWithoutLevelRenderer {
         //The attachment motion is the shared reload trajectory, sampled once for this render: the very same sample is what the
         //support arm reaches for, so a part and a hand can never animate along different paths.
         MekaRifleReloadTrajectory.Sample reload = frame != null ? frame.reload() : MekaRifleReloadTrajectory.sample(shooter, stack);
+        int magazineCapacity = dev.likeazusa2.mekanismarmory.common.network.GunReloadPayload.renderedMagazineCapacity(GunState.maxRounds(stack),
+              shooter == null ? 0 : GunClientState.replacementCapacityFor(shooter),
+              reload != null && reload.slot() == GunState.MAGAZINE ? reload.progress()
+                    : shooter != null && GunClientState.isReloadingFor(shooter) && GunClientState.reloadProgressFor(shooter) >= 1 ? 1 : 0);
 
         ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
         for (Part part : Part.values()) {
-            BakedModel model = GunPartModels.get(part);
+            if (part == Part.MAGAZINE && magazineCapacity == 0) continue;
+            BakedModel model = part == Part.MAGAZINE
+                  && magazineCapacity == dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem.HIGH_CAPACITY
+                  ? GunPartModels.getHighCapacityMagazine() : GunPartModels.get(part);
             if (model == null) {
                 reportMissing(part);
                 model = Minecraft.getInstance().getModelManager().getMissingModel();
@@ -139,6 +146,8 @@ public final class MekaRifleBewlr extends BlockEntityWithoutLevelRenderer {
             }
         }
     }
+
+    /** The shared trajectory reaches its detached midpoint at exactly 0.5, including the loose-loading hold. */
 
     /**
      * {@return the shooter whose animation state this render must use}.

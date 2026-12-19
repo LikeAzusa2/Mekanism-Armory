@@ -10,6 +10,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /** Native Meka armor container with the approved Omega shell and a separate defense budget. */
 public class OmegaArmorItem extends ItemMekaSuitArmor {
@@ -47,8 +48,10 @@ public class OmegaArmorItem extends ItemMekaSuitArmor {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.omega_independent_modules").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.omega_singularity_core").withStyle(ChatFormatting.DARK_AQUA));
+        // The native implementation reads the client-only details key. Tooltips are a client feature;
+        // keeping the call off the dedicated-server path also preserves server-side item inspection.
+        if (FMLEnvironment.dist.isClient()) {
+            super.appendHoverText(stack, context, tooltip, flag);
+        }
     }
 }

@@ -14,7 +14,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.network.chat.Component;
-import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
+import dev.likeazusa2.mekanismarmory.common.weapon.WeaponDamageText;
 import java.util.List;
 import net.minecraft.world.level.Level;
 
@@ -58,8 +58,6 @@ public class MekaSniperItem extends ItemEnergized implements IModuleContainerIte
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.sniper_ammo_type", SniperState.getAmmoType(stack).getTextComponent()));
-        tooltip.add(Component.translatable("tooltip.mekanismarmory.magazine_rounds", SniperState.getRounds(stack), SniperMagazineItem.CAPACITY));
+        tooltip.add(WeaponDamageText.sniper(stack));
     }
 }

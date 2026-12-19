@@ -28,11 +28,10 @@ public final class ArmoryOmegaItems {
     public static final ItemRegistryObject<ItemModule> VECTOR_FOLD_UNIT = ArmoryItems.ITEMS.registerModule(ArmoryOmegaModules.VECTOR_FOLD_UNIT, Rarity.EPIC);
     public static final ItemRegistryObject<ItemModule> TACTICAL_ANALYSIS_UNIT = ArmoryItems.ITEMS.registerModule(ArmoryOmegaModules.TACTICAL_ANALYSIS_UNIT, Rarity.EPIC);
     public static final ItemRegistryObject<ItemModule> FIRE_CONTROL_SERVO_UNIT = ArmoryItems.ITEMS.registerModule(ArmoryOmegaModules.FIRE_CONTROL_SERVO_UNIT, Rarity.EPIC);
-    public static final ItemRegistryObject<ItemModule> RESONANT_FEED_UNIT = ArmoryItems.ITEMS.registerModule(ArmoryOmegaModules.RESONANT_FEED_UNIT, Rarity.EPIC);
 
     public static final List<ItemRegistryObject<OmegaArmorItem>> ARMOR = List.of(OMEGA_HELMET, OMEGA_BODYARMOR, OMEGA_LEGGINGS, OMEGA_BOOTS);
     public static final List<ItemRegistryObject<ItemModule>> UNITS = List.of(EVENT_HORIZON_UNIT, PHASE_ISOLATION_UNIT,
-          CONTINUITY_ANCHOR_UNIT, INERTIAL_LOCK_UNIT, VECTOR_FOLD_UNIT, TACTICAL_ANALYSIS_UNIT, FIRE_CONTROL_SERVO_UNIT, RESONANT_FEED_UNIT);
+          CONTINUITY_ANCHOR_UNIT, INERTIAL_LOCK_UNIT, VECTOR_FOLD_UNIT, TACTICAL_ANALYSIS_UNIT, FIRE_CONTROL_SERVO_UNIT);
 
     private ArmoryOmegaItems() {
     }

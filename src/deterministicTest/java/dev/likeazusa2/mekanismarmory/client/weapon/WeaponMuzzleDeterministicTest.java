@@ -15,6 +15,7 @@ public final class WeaponMuzzleDeterministicTest {
     private static int assertions;
     public static void run() {
         anchor("art/models/meka_rifle/render_contract.json", "anchors_authoring_units", WeaponMuzzle.RIFLE_ANCHOR);
+        anchor("art/models/meka_smart_pistol/model_contract.json", "anchors", WeaponMuzzle.PISTOL_ANCHOR);
         anchor("art/models/meka_sniper/model_contract.json", "anchors", WeaponMuzzle.SNIPER_ANCHOR);
         for (WeaponMuzzle.Kind kind : WeaponMuzzle.Kind.values()) for (boolean aiming : new boolean[]{false, true}) {
             Vec3 right = WeaponMuzzle.viewOffset(kind, HumanoidArm.RIGHT, aiming);

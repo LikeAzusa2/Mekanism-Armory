@@ -105,6 +105,10 @@ public final class WeaponMuzzleEffects {
         }
     }
 
+    public static void pistolShot(UUID shooter) {
+        FLASHES.put(shooter, new Flash(WeaponMuzzle.Kind.PISTOL, 0x71FFEB, ticks(), null));
+    }
+
     /** The pose already contains the current display, stock mount, recoil and animated barrel/fixed-part transform. */
     public static void render(UUID shooter, WeaponMuzzle.Kind kind, ItemDisplayContext context,
                               PoseStack pose, MultiBufferSource buffers) {
@@ -270,7 +274,11 @@ public final class WeaponMuzzleEffects {
     }
 
     private static boolean holds(net.minecraft.world.item.Item item, WeaponMuzzle.Kind kind) {
-        return kind == WeaponMuzzle.Kind.RIFLE ? item instanceof MekaRifleItem : item instanceof MekaSniperItem;
+        return switch (kind) {
+            case RIFLE -> item instanceof MekaRifleItem;
+            case SNIPER -> item instanceof MekaSniperItem;
+            case PISTOL -> item instanceof dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
+        };
     }
     private static double ticks() {
         Minecraft mc = Minecraft.getInstance();

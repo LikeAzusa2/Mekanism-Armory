@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Native registration and worn-armor accessors of the eight Omega suit units.
+ * Native registration and worn-armor accessors of the seven Omega suit units.
  *
  * <p>Every registration uses the shared {@link ArmoryModules#MODULES} deferred register and the corresponding item holder in
  * {@link ArmoryOmegaItems}. The enabled switch remains native and default-enabled; all unit-specific configs are appended by
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The canonical kind type is {@link OmegaModule.Kind}. The nested {@link Kind} at the bottom of this class is a thin
  * compatibility alias for concurrently written defense/ability callers that import the kind from the registry; both kinds
- * describe the same eight values and all accessors accept either.
+ * describe the same seven values and all accessors accept either.
  */
 public final class ArmoryOmegaModules {
 
@@ -60,11 +60,6 @@ public final class ArmoryOmegaModules {
           () -> ArmoryOmegaItems.FIRE_CONTROL_SERVO_UNIT,
           builder -> OmegaModule.addTuningConfigs(builder, OmegaModule.Kind.FIRE_CONTROL_SERVO));
 
-    public static final ModuleRegistryObject<OmegaModule> RESONANT_FEED_UNIT = ArmoryModules.MODULES.register(
-          OmegaModule.Kind.RESONANT_FEED.moduleId(), module -> new OmegaModule(module, OmegaModule.Kind.RESONANT_FEED),
-          () -> ArmoryOmegaItems.RESONANT_FEED_UNIT,
-          builder -> OmegaModule.addTuningConfigs(builder, OmegaModule.Kind.RESONANT_FEED));
-
     private static final List<ModuleRegistryObject<OmegaModule>> ALL = List.of(
           EVENT_HORIZON_UNIT,
           PHASE_ISOLATION_UNIT,
@@ -72,8 +67,7 @@ public final class ArmoryOmegaModules {
           INERTIAL_LOCK_UNIT,
           VECTOR_FOLD_UNIT,
           TACTICAL_ANALYSIS_UNIT,
-          FIRE_CONTROL_SERVO_UNIT,
-          RESONANT_FEED_UNIT);
+          FIRE_CONTROL_SERVO_UNIT);
 
     private ArmoryOmegaModules() {
     }
@@ -83,12 +77,12 @@ public final class ArmoryOmegaModules {
      * module deferred register is attached, exactly like the existing module registries.
      */
     public static void register() {
-        //Reading the list forces this class and all eight holder initializers.
+        //Reading the list forces this class and all seven holder initializers.
         ALL.size();
     }
 
     /**
-     * {@return all eight Omega module holders in registration order}.
+     * {@return all seven Omega module holders in registration order}.
      */
     public static List<ModuleRegistryObject<OmegaModule>> all() {
         return ALL;
@@ -113,7 +107,6 @@ public final class ArmoryOmegaModules {
             case VECTOR_FOLD -> VECTOR_FOLD_UNIT;
             case TACTICAL_ANALYSIS -> TACTICAL_ANALYSIS_UNIT;
             case FIRE_CONTROL_SERVO -> FIRE_CONTROL_SERVO_UNIT;
-            case RESONANT_FEED -> RESONANT_FEED_UNIT;
         };
     }
 
@@ -230,8 +223,6 @@ public final class ArmoryOmegaModules {
             return OmegaModule.Kind.TACTICAL_ANALYSIS;
         } else if (holder == FIRE_CONTROL_SERVO_UNIT) {
             return OmegaModule.Kind.FIRE_CONTROL_SERVO;
-        } else if (holder == RESONANT_FEED_UNIT) {
-            return OmegaModule.Kind.RESONANT_FEED;
         }
         throw new IllegalStateException("Unknown Omega module " + holder);
     }
@@ -247,8 +238,7 @@ public final class ArmoryOmegaModules {
         INERTIAL_LOCK(OmegaModule.Kind.INERTIAL_LOCK),
         VECTOR_FOLD(OmegaModule.Kind.VECTOR_FOLD),
         TACTICAL_ANALYSIS(OmegaModule.Kind.TACTICAL_ANALYSIS),
-        FIRE_CONTROL_SERVO(OmegaModule.Kind.FIRE_CONTROL_SERVO),
-        RESONANT_FEED(OmegaModule.Kind.RESONANT_FEED);
+        FIRE_CONTROL_SERVO(OmegaModule.Kind.FIRE_CONTROL_SERVO);
 
         private final OmegaModule.Kind canonical;
 

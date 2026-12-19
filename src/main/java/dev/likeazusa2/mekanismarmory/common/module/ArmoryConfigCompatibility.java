@@ -43,7 +43,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>The four Meka-Rifle units never declared the removed multiplier: they are registered after all sword units and only ever
  * carried the native enabled switch plus their own appended installed-count configs. They are nevertheless routed through the
- * same projection with an <em>empty</em> obsolete set, as are the sniper unit and eight Omega units, so a saved list that predates a later appended config is completed with
+ * same projection with an <em>empty</em> obsolete set, as are the sniper unit and seven Omega units, so a saved list that predates a later appended config is completed with
  * the native default of the current installed count instead of failing positionally, while every retained value, duplicate
  * name, unknown name and malformed value keeps the same strict behaviour as for the sword units.
  *
@@ -84,11 +84,15 @@ public final class ArmoryConfigCompatibility {
     private static final ResourceLocation QUANTUM_JUDGMENT_UNIT = ResourceLocation.fromNamespaceAndPath("mekanismarmory",
           "quantum_judgment_unit");
 
+    private static final Set<ResourceLocation> PISTOL_UNITS = Set.of(
+          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "rapid_acquisition_unit"),
+          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "wide_scan_unit"),
+          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "pulse_amplification_unit"));
     private static final ResourceLocation ELECTROMAGNETIC_ACCELERATION_UNIT = ResourceLocation.fromNamespaceAndPath("mekanismarmory",
           "electromagnetic_acceleration_unit");
 
     /**
-     * The eight Omega suit units. They were introduced with their current native layout, so no obsolete config is ever removed
+     * The seven Omega suit units. They were introduced with their current native layout, so no obsolete config is ever removed
      * from them; routing their saved lists through the projection gives them the same strict duplicate/unknown-name rejection
      * and appended-default completion as the rifle and sniper units while their native network codec stays untouched.
      */
@@ -99,8 +103,7 @@ public final class ArmoryConfigCompatibility {
           ResourceLocation.fromNamespaceAndPath("mekanismarmory", "inertial_lock_unit"),
           ResourceLocation.fromNamespaceAndPath("mekanismarmory", "vector_fold_unit"),
           ResourceLocation.fromNamespaceAndPath("mekanismarmory", "tactical_analysis_unit"),
-          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "fire_control_servo_unit"),
-          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "resonant_feed_unit"));
+          ResourceLocation.fromNamespaceAndPath("mekanismarmory", "fire_control_servo_unit"));
 
     /**
      * The four Meka-Rifle units. None of them ever declared an obsolete config, so their saved list is only completed with the
@@ -163,7 +166,7 @@ public final class ArmoryConfigCompatibility {
      * @param moduleId registry id of the module whose saved data is being decoded, or {@code null} for an unregistered module
      *
      * @return the obsolete names of an exact Armory unit, or {@code null} when the module is not one of the Armory units; the
-     * four Meka-Rifle, sniper and eight Omega units return an empty set because nothing was ever removed from them
+     * four Meka-Rifle, sniper and seven Omega units return an empty set because nothing was ever removed from them
      */
     public static Set<ResourceLocation> obsoleteNames(ResourceLocation moduleId) {
         if (moduleId == null) {
@@ -176,8 +179,8 @@ public final class ArmoryConfigCompatibility {
         } else if (RIFLE_UNITS.contains(moduleId)) {
             //Nothing was ever removed from the rifle units; only missing appended configs are filled with native defaults.
             return Set.of();
-        } else if (ELECTROMAGNETIC_ACCELERATION_UNIT.equals(moduleId)) {
-            //Complete appended sniper settings by name, retaining strict native enum validation and duplicate rejection.
+        } else if (ELECTROMAGNETIC_ACCELERATION_UNIT.equals(moduleId) || PISTOL_UNITS.contains(moduleId)) {
+            //Complete appended sniper and pistol settings by name, retaining strict native enum validation and duplicate rejection.
             return Set.of();
         } else if (OMEGA_UNITS.contains(moduleId)) {
             //Omega units never had an obsolete config. The empty projection set still enforces unique and known names and

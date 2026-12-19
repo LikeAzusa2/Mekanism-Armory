@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
  * never move a hit, change a damage value or spend resources the server did not itself validate.
  *
  * <p>The wire form is the declaration ordinal of {@link Action}; the decoder rejects any ordinal outside the enum, so an
- * unknown intent can never be silently mapped onto a real one. The four allowed intents are exactly
- * {@code FIRE_DOWN}, {@code FIRE_UP}, {@code RELOAD} and {@code CANCEL_RELOAD}.
+ * unknown intent can never be silently mapped onto a real one. The allowed intents include
+ * {@code FIRE_DOWN}, {@code FIRE_UP}, {@code RELOAD}, {@code CANCEL_RELOAD}, and the two selected-magazine intents.
  */
 public record GunControlPayload(Action action) implements CustomPacketPayload {
 
@@ -58,13 +58,17 @@ public record GunControlPayload(Action action) implements CustomPacketPayload {
         FIRE_DOWN,
         /** The trigger was released: stop the latched firing once. */
         FIRE_UP,
-        /** The reload key was pressed: begin a reload of the current ammo slot. */
+        /** A short reload-key press was released: let the server choose the automatic reload for the current ammo slot. */
         RELOAD,
         /**
          * A local client screen was opened: cancel the pending reload of the exact rifle the server still validates in the
          * main hand. This is deliberately not mapped onto {@code FIRE_UP}, because the same release is also sent for an
          * ordinary trigger release and must never cancel a reload by itself.
          */
-        CANCEL_RELOAD
+        CANCEL_RELOAD,
+        /** Reload the current kinetic ammunition into a standard 30-round shell. */
+        RELOAD_NORMAL_MAGAZINE,
+        /** Reload the current kinetic ammunition into a high-capacity 60-round shell. */
+        RELOAD_HIGH_CAPACITY_MAGAZINE
     }
 }

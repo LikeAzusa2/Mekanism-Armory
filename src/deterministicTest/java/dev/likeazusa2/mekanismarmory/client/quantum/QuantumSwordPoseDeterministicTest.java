@@ -31,6 +31,16 @@ public final class QuantumSwordPoseDeterministicTest {
         for (boolean slim : new boolean[]{false, true}) {
             for (HumanoidArm main : HumanoidArm.values()) {
                 int side = main == HumanoidArm.RIGHT ? 1 : -1;
+                var level = QuantumSwordPose.aim(0, 0, 0, 0, main);
+                float raised = QuantumSwordPose.RAISE_TICKS;
+                check(QuantumSwordPose.thirdPersonSupport(new QuantumSwordPose.Motion(level, 0, -1, false)) == 0F,
+                      "The support arm starts at rest");
+                var halfway = new QuantumSwordPose.Motion(level, raised / 2, -1, false);
+                var earlyRelease = new QuantumSwordPose.Motion(level, raised / 2, 0, true);
+                check(QuantumSwordPose.thirdPersonSupport(halfway) == .5F
+                      && QuantumSwordPose.thirdPersonSupport(earlyRelease) == .5F, "Early release preserves support");
+                check(QuantumSwordPose.thirdPersonSupport(new QuantumSwordPose.Motion(level, raised,
+                      QuantumSwordPose.releaseDuration(), true)) == 0F, "Recovery releases the support hand");
                 ItemTransform displayTransform = gson.fromJson(display.get(side > 0
                       ? "thirdperson_righthand" : "thirdperson_lefthand"), ItemTransform.class);
                 for (boolean crouching : new boolean[]{false, true}) {
@@ -77,7 +87,11 @@ public final class QuantumSwordPoseDeterministicTest {
                                         for (boolean freeOffhand : new boolean[]{false, true}) {
                                             double reach = Math.hypot((slim ? .5 : 1) / 16D, 8.25 / 16D);
                                             var fitted = QuantumSwordPose.fit(pose, shoulder(mainPart), reach,
-                                                  shoulder(offPart), reach, freeOffhand, QuantumSwordPose.supportBlend(age));
+                                                  shoulder(offPart), reach, freeOffhand, QuantumSwordPose.thirdPersonSupport(motion));
+                                            if (freeOffhand) {
+                                                check(Math.abs(fitted.offGrip().distanceTo(shoulder(offPart)) - reach) < 1E-6,
+                                                      "The support hand stays on the pommel throughout the slash");
+                                            }
                                             near(fitted.blade(), pose.blade(), 1E-6, "Fitting to the arms preserves the blade direction");
                                             check(Math.abs(fitted.grip().distanceTo(shoulder(mainPart)) - reach) < 1E-6,
                                                   "The main grip remains on the unchanged arm's reach");

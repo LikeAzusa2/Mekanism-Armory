@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoSaveMigration;
 import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
+import dev.likeazusa2.mekanismarmory.common.module.RetiredModuleSaveMigration;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 
@@ -20,10 +21,26 @@ public final class SniperAmmoSaveCodec {
             public <T> DataResult<Pair<ItemStack, T>> decode(DynamicOps<T> ops, T input) {
                 var migrated = GunAmmoSaveMigration.migrate(ops, input);
                 if (migrated.error().isPresent()) return DataResult.error(() -> migrated.error().orElseThrow().message());
-                input = migrated.result().orElseThrow();
+                input = RetiredModuleSaveMigration.migrate(ops, migrated.result().orElseThrow());
                 var map = ops.getMap(input).result().map(stack -> stack.get("components"))
                       .flatMap(components -> ops.getMap(components).result());
                 if (map.isPresent()) {
+                    String itemId = ops.getMap(input).result().map(stack -> stack.get("id"))
+                          .flatMap(id -> ops.getStringValue(id).result()).orElse("");
+                    if (itemId.equals("mekanismarmory:magazine_high_capacity")) {
+                        T count = map.get().get("mekanismarmory:gun_rounds");
+                        var rounds = count == null ? DataResult.success(0)
+                              : Codec.intRange(0, dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem.HIGH_CAPACITY).parse(ops, count);
+                        if (rounds.error().isPresent()) return DataResult.error(() -> "Invalid HC rifle magazine rounds");
+                        T ammo = map.get().get("mekanismarmory:gun_ammo_type");
+                        if (rounds.result().orElseThrow() > 0 && ammo == null) {
+                            return DataResult.error(() -> "Loaded HC rifle magazine requires ammunition identity");
+                        }
+                        if (map.get().get("!mekanismarmory:gun_ammo_type") != null
+                              && (ammo != null || rounds.result().orElseThrow() > 0)) {
+                            return DataResult.error(() -> "Conflicting removed HC rifle ammunition component");
+                        }
+                    }
                     for (String key : new String[]{"mekanismarmory:sniper_ammo_type", "mekanismarmory:sniper_ammo_preference"}) {
                         T value = map.get().get(key);
                         if (value != null) {

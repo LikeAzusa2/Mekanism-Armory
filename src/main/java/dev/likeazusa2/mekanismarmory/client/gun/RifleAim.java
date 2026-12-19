@@ -31,7 +31,7 @@ public final class RifleAim {
         View view = VIEWS.get(player.getUUID());
         double now = player.tickCount + Mth.clamp(partialTick, 0, 1);
         if (view == null || view.player != player || view.slot != slot) {
-            view = new View(player, slot, new Transition(now));
+            view = new View(player, slot, now, new Transition(now));
             VIEWS.put(player.getUUID(), view);
         }
         boolean aiming = player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND
@@ -41,6 +41,14 @@ public final class RifleAim {
         if (player == mc.player) aiming &= mc.screen == null && mc.isWindowActive();
         // Do not use ItemStack identity: authoritative energy/component sync replaces an otherwise unchanged held stack.
         return view.transition.sample(now, aiming);
+    }
+
+    // Called after progress() has resolved the current player and hotbar slot for this frame.
+    static float drawProgress(AbstractClientPlayer player, float partialTick) {
+        View view = VIEWS.get(player.getUUID());
+        if (view == null) return 1F;
+        double elapsed = player.tickCount + Mth.clamp(partialTick, 0, 1) - view.selectedAt;
+        return Mth.clamp((float) (elapsed / 8.0), 0F, 1F);
     }
 
     static void tick(ClientLevel level) {
@@ -57,7 +65,7 @@ public final class RifleAim {
         return player.isAlive() && !player.isSpectator() && player.getMainHandItem().getItem() instanceof MekaRifleItem;
     }
 
-    private record View(AbstractClientPlayer player, int slot, Transition transition) { }
+    private record View(AbstractClientPlayer player, int slot, double selectedAt, Transition transition) { }
 
     /** Advance the underlying blend linearly; ease only its output so reversing never restarts from an endpoint. */
     static final class Transition {

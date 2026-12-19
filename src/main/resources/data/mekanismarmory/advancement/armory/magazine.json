@@ -19,7 +19,8 @@
         "items": [
           {
             "items": [
-              "mekanismarmory:magazine_normal"
+              "mekanismarmory:magazine_normal",
+              "mekanismarmory:magazine_high_capacity"
             ]
           }
         ]

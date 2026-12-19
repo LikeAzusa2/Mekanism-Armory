@@ -8,9 +8,15 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.gun.GunBeamAim;
+import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
 import dev.likeazusa2.mekanismarmory.common.gun.GunMode;
-import dev.likeazusa2.mekanismarmory.common.network.GunShotPayload;
+import dev.likeazusa2.mekanismarmory.common.gun.GunShotSpec;
+import dev.likeazusa2.mekanismarmory.common.gun.GunState;
+import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
+import dev.likeazusa2.mekanismarmory.common.network.GunBeamStopPayload;
 import dev.likeazusa2.mekanismarmory.common.network.GunImpactPayload;
+import dev.likeazusa2.mekanismarmory.common.network.GunShotPayload;
 import dev.likeazusa2.mekanismarmory.client.weapon.WeaponMuzzleEffects;
 import dev.likeazusa2.mekanismarmory.common.weapon.WeaponMuzzle;
 import java.util.ArrayList;
@@ -22,24 +28,23 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * World visual of accepted LASER and RADIATION shots: a short, bright, depth-tested translucent additive beam drawn as
- * camera-relative crossed ribbons between the real server endpoints.
+ * World visual of accepted LASER and RADIATION shots: a sustained, bright, depth-tested translucent additive beam drawn as
+ * camera-relative crossed ribbons from the real animated muzzle along the current shooter aim.
  *
  * <p>Only {@link GunMode#LASER} and {@link GunMode#RADIATION} produce a beam; every other mode (kinetic rounds, acid) is
- * drawn by the projectile entity renderer instead. The end endpoint is re-clipped against the world on receipt with
- * {@link net.minecraft.world.level.Level#clip}, so the visual can never extend past a wall even if a payload were forged.
+ * drawn by the projectile entity renderer instead. Each visual sample uses {@link GunCollision} to stop at current entity
+ * surfaces, walls and unloaded boundaries. Accepted server shots only grant the short visual lease; gameplay is unchanged.
  *
  * <p>Beams have a short lifetime and a bounded collection; the whole collection is dropped on world change and
  * disconnect. Nothing here changes gameplay.
@@ -47,8 +52,8 @@ import org.joml.Matrix4f;
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
 public final class GunBeamRenderer {
 
-    /** Lifetime of a beam, in ticks. */
-    private static final float LIFETIME = 3.5F;
+    /** Allow two ticks for receipt and client dispatch of the next pulse, then one tick to fade if it never arrives. */
+    private static final float BEAM_LEASE_MARGIN = 3.0F;
     /** Safety bound on the live beam list. */
     private static final int MAX_BEAMS = 64;
     /** Half-width of the thin bright core, in blocks. */
@@ -74,11 +79,14 @@ public final class GunBeamRenderer {
                 .createCompositeState(false));
 
     private static final List<Beam> BEAMS = new ArrayList<>();
+    @Nullable
+    private static ClientLevel world;
 
     private GunBeamRenderer() {
     }
 
-    private record Beam(Vec3 from, Vec3 to, GunMode mode, long startTick, UUID shooter, long shotId) {
+    private record Beam(Vec3 from, Vec3 to, GunMode mode, long startTick, UUID shooter, long shotId,
+                        int shooterId, double range, @Nullable GunImpactPayload impact) {
     }
 
     /**
@@ -93,16 +101,63 @@ public final class GunBeamRenderer {
         if (mode != GunMode.LASER && mode != GunMode.RADIATION) {
             return;
         }
+        syncWorld(level);
+        Entity shooter = level.getEntity(payload.shooterId());
+        if (!(shooter instanceof Player) || !payload.shooterUuid().equals(shooter.getUUID())) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean local = minecraft.player == shooter;
+        if (local && !GunInputHandler.isBeamContextActive(mode)) {
+            stopLocal(payload.shooterUuid());
+            return;
+        }
+        if (!GunBeamLifecycle.accept(payload.shooterUuid(), payload.shotId(), local)) {
+            return;
+        }
         Vec3 from = new Vec3(payload.fromX(), payload.fromY(), payload.fromZ());
         Vec3 to = new Vec3(payload.toX(), payload.toY(), payload.toZ());
         Vec3 clipped = clipToWorld(level, from, to);
         if (clipped == null) {
             return;
         }
+        //A held beam updates its endpoint at each authoritative pulse instead of stacking single-shot ribbons.
+        BEAMS.removeIf(beam -> beam.shooter().equals(payload.shooterUuid()));
         if (BEAMS.size() >= MAX_BEAMS) {
             BEAMS.remove(0);
         }
-        BEAMS.add(new Beam(from, clipped, mode, level.getGameTime(), payload.shooterUuid(), payload.shotId()));
+        BEAMS.add(new Beam(from, clipped, mode, level.getGameTime(), payload.shooterUuid(), payload.shotId(),
+              payload.shooterId(), payload.range(), null));
+    }
+
+    /** Opens the local visual gate only for a newly armed trigger. */
+    static void beginLocal(UUID shooter) {
+        GunBeamLifecycle.beginLocal(shooter);
+    }
+
+    /** Ends the local light before the server round trip, and rejects late receipts while the trigger is released. */
+    static void stopLocal(@Nullable UUID shooter) {
+        if (shooter == null) {
+            return;
+        }
+        GunBeamLifecycle.stopLocal(shooter);
+        BEAMS.removeIf(beam -> beam.shooter().equals(shooter));
+    }
+
+    /** Called only by the client-bound visual stop handler. A delayed stop never removes a newer accepted stream. */
+    public static void onAuthoritativeStop(GunBeamStopPayload payload) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        syncWorld(level);
+        Entity shooter = level.getEntity(payload.shooterId());
+        if (shooter != null && !payload.shooterUuid().equals(shooter.getUUID())) {
+            return;
+        }
+        GunBeamLifecycle.stopAuthoritative(payload.shooterUuid(), payload.lastAcceptedShot());
+        BEAMS.removeIf(beam -> beam.shooter().equals(payload.shooterUuid()) && beam.shooterId() == payload.shooterId()
+              && beam.shotId() <= payload.lastAcceptedShot());
     }
 
     static void onImpact(GunImpactPayload hit) {
@@ -110,7 +165,7 @@ public final class GunBeamRenderer {
             Beam beam = BEAMS.get(i);
             if (beam.shotId() == hit.shotId() && beam.shooter().equals(hit.shooterUuid())) {
                 BEAMS.set(i, new Beam(beam.from(), new Vec3(hit.x(), hit.y(), hit.z()), beam.mode(),
-                      beam.startTick(), beam.shooter(), beam.shotId()));
+                      beam.startTick(), beam.shooter(), beam.shotId(), beam.shooterId(), beam.range(), hit));
             }
         }
     }
@@ -123,16 +178,7 @@ public final class GunBeamRenderer {
         if (!finite(from) || !finite(to) || from.distanceToSqr(to) < 1.0E-6) {
             return null;
         }
-        //A bare null is ambiguous between ClipContext's Entity and CollisionContext overloads; this is a pure visual clip with
-        //no entity shape, so the empty collision context is the exact native meaning it needs.
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-              ClipContext.Fluid.NONE, CollisionContext.empty()));
-        if (hit.getType() == HitResult.Type.BLOCK) {
-            //Nudge the visual slightly off the hit face along its outward normal so it neither z-fights nor sinks into the
-            //wall. The face direction points away from the block, so the offset must be positive.
-            return hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(.02));
-        }
-        return to;
+        return GunCollision.traceBlocks(level, from, to).getLocation();
     }
 
     // ------------------------------------------------------------------ render
@@ -148,6 +194,7 @@ public final class GunBeamRenderer {
             clearWorld();
             return;
         }
+        syncWorld(level);
         if (BEAMS.isEmpty()) {
             return;
         }
@@ -165,20 +212,28 @@ public final class GunBeamRenderer {
         while (iterator.hasNext()) {
             Beam beam = iterator.next();
             float age = (float) (now - beam.startTick());
+            float lifetime = lifetime(beam.mode());
             if (!Float.isFinite(age) || age < 0F) {
                 continue;
             }
-            if (age >= LIFETIME) {
+            if (age >= lifetime) {
                 iterator.remove();
                 continue;
             }
-            float fade = 1F - age / LIFETIME;
+            Player shooter = liveShooter(level, beam);
+            if (shooter == null) {
+                iterator.remove();
+                continue;
+            }
+            //The lease is only a fallback; release and server stops remove the beam immediately.
+            float fade = Mth.clamp(lifetime - age, 0F, 1F);
             // The local view-model is drawn later with its own FOV. Its beam is emitted in that exact hand pass.
             if (WeaponMuzzleEffects.rifleHandPass(beam.shooter())) continue;
-            Vec3 from = WeaponMuzzleEffects.currentRifleOrigin(beam.shooter(), beam.from());
-            Vec3 to = clipToWorld(level, from, beam.to());
-            if (to == null) continue;
-            drawBeam(buffer, matrix, camera, new Beam(from, to, beam.mode(), beam.startTick(), beam.shooter(), beam.shotId()), age, fade);
+            Vec3 muzzle = WeaponMuzzleEffects.currentRifleOrigin(beam.shooter(),
+                  WeaponMuzzle.nominal(shooter, WeaponMuzzle.Kind.RIFLE, partial));
+            GunBeamAim.Segment segment = GunBeamAim.sample(shooter, muzzle, beam.mode(), beam.range(), partial, beam.impact());
+            drawBeam(buffer, matrix, camera, new Beam(segment.from(), segment.to(), beam.mode(), beam.startTick(),
+                  beam.shooter(), beam.shotId(), beam.shooterId(), beam.range(), beam.impact()), age, fade);
             any = true;
         }
         if (!any) {
@@ -202,13 +257,17 @@ public final class GunBeamRenderer {
         boolean any = false;
         for (Beam beam : BEAMS) {
             float age = (float) (now - beam.startTick());
-            if (!beam.shooter().equals(shooter) || age < 0 || age >= LIFETIME) continue;
-            Vec3 endpoint = clipToWorld(mc.level, muzzleWorld, beam.to());
-            if (endpoint == null) continue;
-            Vec3 from = WeaponMuzzleEffects.worldToModel(muzzleWorld, pose);
-            Vec3 to = WeaponMuzzleEffects.worldToModel(endpoint, pose);
+            float lifetime = lifetime(beam.mode());
+            if (!beam.shooter().equals(shooter) || age < 0 || age >= lifetime) continue;
+            Player shooterPlayer = liveShooter(mc.level, beam);
+            if (shooterPlayer == null) continue;
+            GunBeamAim.Segment segment = GunBeamAim.sample(shooterPlayer, muzzleWorld, beam.mode(), beam.range(),
+                  mc.getTimer().getGameTimeDeltaPartialTick(false), beam.impact());
+            Vec3 from = WeaponMuzzleEffects.worldToModel(segment.from(), pose);
+            Vec3 to = WeaponMuzzleEffects.worldToModel(segment.to(), pose);
             drawBeam(buffer, pose.last().pose(), Vec3.ZERO,
-                  new Beam(from, to, beam.mode(), beam.startTick(), shooter, beam.shotId()), age, 1 - age / LIFETIME);
+                  new Beam(from, to, beam.mode(), beam.startTick(), shooter, beam.shotId(), beam.shooterId(), beam.range(), beam.impact()), age,
+                  Mth.clamp(lifetime - age, 0F, 1F));
             any = true;
         }
         if (!any) { BUFFER.clear(); return; }
@@ -250,6 +309,33 @@ public final class GunBeamRenderer {
         if (radiation) {
             // A few short pulsating rings along the beam for the radiation family.
             drawRings(buffer, matrix, camera, from, to, side, up, age, fade);
+        }
+    }
+
+    private static float lifetime(GunMode mode) {
+        int interval = mode == GunMode.RADIATION ? GunShotSpec.RADIATION_INTERVAL_TICKS : GunShotSpec.LASER_INTERVAL_TICKS;
+        return Math.max(8.0F, interval + BEAM_LEASE_MARGIN);
+    }
+
+    @Nullable
+    private static Player liveShooter(ClientLevel level, Beam beam) {
+        Entity entity = level.getEntity(beam.shooterId());
+        if (!(entity instanceof Player player) || !beam.shooter().equals(player.getUUID()) || !player.isAlive()
+              || player.isRemoved() || player.isSpectator() || !(player.getMainHandItem().getItem() instanceof MekaRifleItem)
+              || GunState.getMode(player.getMainHandItem()) != beam.mode()) {
+            return null;
+        }
+        if (Minecraft.getInstance().player == player && !GunInputHandler.isBeamContextActive(beam.mode())) {
+            GunBeamLifecycle.stopLocal(beam.shooter());
+            return null;
+        }
+        return player;
+    }
+
+    private static void syncWorld(ClientLevel level) {
+        if (world != level) {
+            clearWorld();
+            world = level;
         }
     }
 
@@ -311,6 +397,8 @@ public final class GunBeamRenderer {
     public static void clearWorld() {
         BEAMS.clear();
         BUFFER.clear();
+        GunBeamLifecycle.clear();
+        world = null;
         WeaponMuzzleEffects.clear();
     }
 

@@ -25,6 +25,7 @@
 !/tools/
 /tools/*
 !/tools/convert_meka_sniper.groovy
+!/tools/convert_meka_pistol.py
 
 !/art/
 /art/*
@@ -33,6 +34,11 @@
 !/art/models/meka_rifle/
 /art/models/meka_rifle/*
 !/art/models/meka_rifle/render_contract.json
+!/art/models/meka_smart_pistol/
+/art/models/meka_smart_pistol/*
+!/art/models/meka_smart_pistol/model_contract.json
+!/art/models/meka_smart_pistol/*.bbmodel
+!/art/models/meka_smart_pistol/meka_sp01.png
 !/art/models/meka_sniper/
 /art/models/meka_sniper/*
 !/art/models/meka_sniper/meka_sniper.gltf

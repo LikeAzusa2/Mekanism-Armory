@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.mixin.client;
 
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperAmmoRadial;
+import dev.likeazusa2.mekanismarmory.client.gun.GunMagazineRadial;
 import mekanism.client.gui.GuiRadialSelector;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,9 @@ public abstract class ArmoryAmmoRadialIconMixin {
     private void armory$renderAmmoModel(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height,
           float u, float v, int uWidth, int vHeight, int textureWidth, int textureHeight) {
         if ((Object) this instanceof SniperAmmoRadial radial && radial.renderAmmoIcon(graphics, texture, x, y, width, height)) {
+            return;
+        }
+        if ((Object) this instanceof GunMagazineRadial radial && radial.renderMagazineIcon(graphics, texture, x, y, width, height)) {
             return;
         }
         graphics.blit(texture, x, y, width, height, u, v, uWidth, vHeight, textureWidth, textureHeight);

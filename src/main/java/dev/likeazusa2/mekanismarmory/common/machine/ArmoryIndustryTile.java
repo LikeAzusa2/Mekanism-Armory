@@ -113,8 +113,7 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         if (level == null) {
             return false;
         }
-        if (machine() == ArmoryIndustryMachine.ASSEMBLER && (stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.item.GunMagazineItem
-              || stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.item.SniperMagazineItem)) {
+        if (machine() == ArmoryIndustryMachine.ASSEMBLER && ArmoryMagazineOperations.isMagazine(stack)) {
             return true;
         }
         return recipes().stream().anyMatch(holder -> holder.value().inputs().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)))
@@ -122,7 +121,8 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     }
 
     private static boolean isRound(ItemStack stack) {
-        return stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.NORMAL_ROUND)
+        return stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems.STAR_PULSE)
+              || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.NORMAL_ROUND)
               || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.ARMOR_PIERCING_ROUND)
               || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.EXPLOSIVE_ROUND)
               || java.util.Arrays.stream(dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType.values()).anyMatch(type -> type.matchesRound(stack));

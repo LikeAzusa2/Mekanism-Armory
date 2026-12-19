@@ -275,7 +275,8 @@ public final class QuantumRiftRenderer {
             return;
         }
         Vec3 centre = eye.add(look.scale(PLANE_DEPTH));
-        Slit base = basis(centre, aim, look);
+        // Keep the projected first-person plane intact. In third person the hands sweep below eye level.
+        Slit base = basis(firstPerson ? centre : centre.subtract(aim.up().scale(.35)), aim, look);
         Rift rift = new Rift(player, sequence, releaseTick, firstPerson, centre, look, base);
         if (!firstPerson) {
             settle(rift, base);

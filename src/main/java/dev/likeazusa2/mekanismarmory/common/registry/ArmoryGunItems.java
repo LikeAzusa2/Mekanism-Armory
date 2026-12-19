@@ -97,6 +97,10 @@ public final class ArmoryGunItems {
     public static final ItemRegistryObject<GunMagazineItem> NORMAL_MAGAZINE = ITEMS.registerUnburnable("magazine_normal",
           GunMagazineItem::new);
 
+    /** Meka-AR01-HC 60-round double-stack universal magazine. */
+    public static final ItemRegistryObject<GunMagazineItem> HIGH_CAPACITY_MAGAZINE = ITEMS.registerUnburnable(
+          "magazine_high_capacity", properties -> new GunMagazineItem(properties, GunMagazineItem.HIGH_CAPACITY));
+
     /**
      * Radiation canister, {@code mekanismarmory:radiation_canister}, accepts only {@code mekanism:spent_nuclear_waste}.
      */
