@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:corona_controller",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.corona.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.corona.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:corona_controller"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/condenser"
+}

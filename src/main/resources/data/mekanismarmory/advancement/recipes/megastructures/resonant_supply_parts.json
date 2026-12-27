@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_resonant",
+              "mekanismarmory:resonant_control_circuit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:megastructures/resonant_distillation_tray",
+      "mekanismarmory:megastructures/resonant_electrode",
+      "mekanismarmory:megastructures/resonant_rotary_coil"
+    ]
+  }
+}

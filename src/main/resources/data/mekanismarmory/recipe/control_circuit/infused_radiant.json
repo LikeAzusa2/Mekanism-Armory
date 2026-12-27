@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "c:circuits/ultimate",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanismarmory:radiance",
+    "amount": 20
+  },
+  "output": {
+    "id": "mekanismarmory:radiant_control_circuit",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

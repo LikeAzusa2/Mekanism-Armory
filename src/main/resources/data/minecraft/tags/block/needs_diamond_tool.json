@@ -14,11 +14,22 @@
     "mekanismarmory:antimatter_synthesis_array_controller",
     "mekanismarmory:antimatter_synthesis_array_core",
     "mekanismarmory:antimatter_synthesis_array_coil",
+    "mekanismarmory:antimatter_synthesis_array_focus_coil",
+    "mekanismarmory:dark_matter_condenser_support",
+    "mekanismarmory:dark_matter_condenser_collection",
+    "mekanismarmory:dark_matter_condenser_constraint",
+    "mekanismarmory:dark_matter_condenser_array_emitter",
     "mekanismarmory:dark_matter_condenser_casing",
     "mekanismarmory:dark_matter_condenser_glass",
     "mekanismarmory:dark_matter_condenser_port",
     "mekanismarmory:dark_matter_condenser_controller",
     "mekanismarmory:dark_matter_condenser_core",
-    "mekanismarmory:dark_matter_condenser_coil"
+    "mekanismarmory:dark_matter_condenser_coil",
+    "mekanismarmory:corona_casing",
+    "mekanismarmory:corona_induction_ring",
+    "mekanismarmory:corona_energy_bridge",
+    "mekanismarmory:corona_focusing_pole",
+    "mekanismarmory:corona_controller",
+    "mekanismarmory:corona_port"
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_radiant",
+              "mekanismarmory:radiant_control_circuit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:megastructures/distillation_casing",
+      "mekanismarmory:megastructures/electrolytic_casing",
+      "mekanismarmory:megastructures/phase_rotary_casing",
+      "mekanismarmory:megastructures/radiant_distillation_tray",
+      "mekanismarmory:megastructures/radiant_electrode",
+      "mekanismarmory:megastructures/radiant_rotary_coil"
+    ]
+  }
+}

@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "WPW",
+    "W W",
     "iBi",
     "ACA"
   ],
   "key": {
     "W": {
       "item": "mekanism:energy_tablet"
-    },
-    "P": {
-      "item": "mekanism:pellet_polonium"
     },
     "i": {
       "item": "minecraft:copper_ingot"
@@ -20,10 +17,10 @@
       "item": "mekanism:module_base"
     },
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_resonant"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/resonant"
     }
   },
   "result": {

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OAO",
+    "CXC"
+  ],
+  "key": {
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "X": {
+      "item": "mekanism:electrolytic_core"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:radiant_electrode",
+    "count": 6
+  }
+}

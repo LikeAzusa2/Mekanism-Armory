@@ -11,13 +11,13 @@ import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.Key;
 import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.Mark;
 import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.State;
 import dev.likeazusa2.mekanismarmory.common.pistol.PistolScan;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -152,8 +152,9 @@ public final class PistolClient {
                 if ((added & 1 << i) == 0) continue;
                 v.locked[i] = clock;
                 v.feedbackUntil[i] = 0;
-                mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, .38F, 1.1F + i * .26F);
             }
+            // A scan can acquire multiple marks at once. Keep all reticles, but give the player one cue.
+            mc.player.playSound(ArmorySounds.PISTOL_LOCK.get(), .32F, .94F + .055F * Integer.bitCount(state.lights()));
         }
         if (state.shot() != 0) {
             v.fired = clock;
@@ -243,6 +244,13 @@ public final class PistolClient {
         if (valid && player != null && mc.player == player && mc.level == world && selected == player.getInventory().selected
               && player.getMainHandItem().getItem() instanceof MekaPistolItem && SniperControls.validContext(mc, player)
               && !WeaponReloadInput.blocksAttack()) fire();
+    }
+
+    public static int seatedRounds(Player owner) {
+        View v = view(owner);
+        if (v == null || v.state().duration() == 0) return -1;
+        var pose = PistolAnimation.sample(owner, 0);
+        return pose.count() == 0 ? -1 : PistolAnimation.seated(pose.feed());
     }
 
     public static boolean reloading(Player owner) {

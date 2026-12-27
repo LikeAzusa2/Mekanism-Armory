@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "AMB",
+    " K "
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:phase_rotary_casing"
+    },
+    "M": {
+      "item": "mekanism:rotary_condensentrator"
+    },
+    "C": {
+      "tag": "c:circuits/radiant"
+    },
+    "B": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_rotary_controller",
+    "count": 1
+  }
+}

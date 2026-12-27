@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "mekanismarmory:radiant_universal_cable",
+    "mekanismarmory:radiant_mechanical_pipe",
+    "mekanismarmory:radiant_pressurized_tube",
+    "mekanismarmory:radiant_logistical_transporter",
+    "mekanismarmory:radiant_thermodynamic_conductor",
+    "mekanismarmory:resonant_universal_cable",
+    "mekanismarmory:resonant_mechanical_pipe",
+    "mekanismarmory:resonant_pressurized_tube",
+    "mekanismarmory:resonant_logistical_transporter",
+    "mekanismarmory:resonant_thermodynamic_conductor",
+    "mekanismarmory:phase_universal_cable",
+    "mekanismarmory:phase_mechanical_pipe",
+    "mekanismarmory:phase_pressurized_tube",
+    "mekanismarmory:phase_logistical_transporter",
+    "mekanismarmory:phase_thermodynamic_conductor",
+    "mekanismarmory:singularity_universal_cable",
+    "mekanismarmory:singularity_mechanical_pipe",
+    "mekanismarmory:singularity_pressurized_tube",
+    "mekanismarmory:singularity_logistical_transporter",
+    "mekanismarmory:singularity_thermodynamic_conductor"
+  ]
+}

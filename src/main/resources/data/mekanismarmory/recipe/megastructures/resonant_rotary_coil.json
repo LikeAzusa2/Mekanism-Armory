@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    " A ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:radiant_rotary_coil"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:resonant_rotary_coil",
+    "count": 6
+  }
+}

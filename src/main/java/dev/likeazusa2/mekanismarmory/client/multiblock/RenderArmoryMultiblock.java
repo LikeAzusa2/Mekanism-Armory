@@ -19,13 +19,22 @@ public final class RenderArmoryMultiblock extends MultiblockTileEntityRenderer<A
           MultiBufferSource buffers, int light, int overlay, ProfilerFiller profiler) {
         float intensity = Mth.lerp(partial, tile.previousEffect, tile.effect);
         if (intensity <= 0.001F || data.getBounds() == null) return;
+        if (data.kind == MegastructureKind.CORONA) {
+            CoronaField.submit(data, intensity);
+            return;
+        }
         Vec3 center = Vec3.atCenterOf(data.getMinPos()).add(Vec3.atLowerCornerOf(data.getMaxPos().subtract(data.getMinPos())).scale(0.5));
         Vec3 local = center.subtract(Vec3.atLowerCornerOf(tile.getBlockPos()));
         double time = tile.getLevel().getGameTime() + partial;
         int color = data.kind.color;
+        boolean lunar = tile.isLunarArray();
         poses.pushPose();
         poses.translate(local.x, local.y, local.z);
         try {
+            if (lunar) {
+                LunarGravity.submit(center, local, time, intensity);
+                return;
+            }
             if (data.kind == MegastructureKind.FUSION) {
                 float ignition = data.status == ArmoryMultiblockData.Status.IGNITING.ordinal()
                       ? 0.35F + 0.65F * data.ignitionTicks / 200F : 1F;
@@ -37,8 +46,12 @@ public final class RenderArmoryMultiblock extends MultiblockTileEntityRenderer<A
                 poses.popPose();
             } else if (data.kind == MegastructureKind.SYNTHESIS) {
                 poses.pushPose();
-                if (data.rotated) poses.mulPose(Axis.YP.rotationDegrees(90));
+                // Positive local X follows the slot order (world +Z in a rotated array).
+                if (data.rotated) poses.mulPose(Axis.YP.rotationDegrees(-90));
                 IndustrialFieldMesh.TUBE.draw(buffers.getBuffer(IndustrialFieldMaterial.field(data.kind)), poses.last(), intensity, false);
+                if (data.focusCoilMask() != 0) {
+                    focusingArcs(buffers.getBuffer(IndustrialFieldMaterial.packets()), poses.last(), data.focusCoilMask(), data.rotated, time, intensity);
+                }
                 poses.popPose();
             } else {
                 poses.pushPose();
@@ -65,6 +78,61 @@ public final class RenderArmoryMultiblock extends MultiblockTileEntityRenderer<A
             }
         } finally { poses.popPose(); }
     }
+    // Pulse across the floor towards the beam. At most one pair of arcs per longitudinal
+    // position, even with all 45 poles active. Reuse the existing depth-tested packet pass.
+    private static void focusingArcs(VertexConsumer out, PoseStack.Pose pose, long mask, boolean rotated, double time, float intensity) {
+        float yaw = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() * Mth.DEG_TO_RAD;
+        float dx = rotated ? Mth.sin(yaw) : Mth.cos(yaw);
+        float dz = rotated ? -Mth.cos(yaw) : Mth.sin(yaw);
+        for (int column = 0; column < SynthesisCoils.ROW; column++) {
+            int x = column - SynthesisCoils.ROW / 2;
+            long cells = mask & (COLUMN_MASK << column);
+            if (cells == 0) continue;
+            double cycle = time * 0.033 + Math.abs(x) * 0.13;
+            int selected = (int) (cycle % Long.bitCount(cells));
+            float phase = (float) (cycle % 1);
+            int activeZ = 0;
+            while (cells != 0) {
+                int bit = Long.numberOfTrailingZeros(cells);
+                cells &= cells - 1;
+                int z = bit / SynthesisCoils.ROW - SynthesisCoils.ROWS / 2;
+                if (selected-- == 0) activeZ = z;
+                float pulse = 0.5F + 0.5F * Mth.cos((phase + 0.18F * Math.abs(z)) * Mth.TWO_PI);
+                pole(out, pose, x, z, 0.19F, (int) ((20 + 42 * pulse) * intensity));
+                pole(out, pose, x, z, 0.065F, (int) ((102 + 135 * pulse) * intensity));
+            }
+            float fade = intensity * Math.min(1, Math.min(phase, 1 - phase) * 8);
+            for (int arm = -1; arm <= 1; arm += 2) {
+                float prevX = x + arm * 0.055F, prevY = -1.49F, prevZ = activeZ, prevW = 0.014F;
+                for (int i = 1; i <= 8; i++) {
+                    float t = i * 0.125F;
+                    float bend = 4 * t * (1 - t);
+                    float px = x * (1 - 0.19F * t * t) + arm * (0.055F + 0.18F * bend);
+                    float py = -1.49F + t * 1.2F;
+                    float pz = activeZ * (1 - t * t) + arm * 0.12F * bend;
+                    float crest = Math.max(0, 1 - Math.abs(phase - 0.8F * t - 0.1F) * 5);
+                    float w = 0.017F + 0.024F * crest;
+                    int alpha = (int) ((86 + 153 * crest) * fade);
+                    int red = 48 + (int) (135 * crest);
+                    out.addVertex(pose, prevX - prevW * dx, prevY, prevZ - prevW * dz).setColor(red, 245, 211, alpha);
+                    out.addVertex(pose, prevX + prevW * dx, prevY, prevZ + prevW * dz).setColor(red, 245, 211, alpha);
+                    out.addVertex(pose, px + w * dx, py, pz + w * dz).setColor(red, 245, 211, alpha);
+                    out.addVertex(pose, px - w * dx, py, pz - w * dz).setColor(red, 245, 211, alpha);
+                    prevX = px; prevY = py; prevZ = pz; prevW = w;
+                }
+            }
+        }
+    }
+
+    private static final long COLUMN_MASK = SynthesisCoils.FULL / ((1L << SynthesisCoils.ROW) - 1);
+
+    private static void pole(VertexConsumer out, PoseStack.Pose pose, int x, int z, float w, int alpha) {
+        out.addVertex(pose, x - w, -1.488F, z - w).setColor(68, 240, 201, alpha);
+        out.addVertex(pose, x - w, -1.488F, z + w).setColor(68, 240, 201, alpha);
+        out.addVertex(pose, x + w, -1.488F, z + w).setColor(68, 240, 201, alpha);
+        out.addVertex(pose, x + w, -1.488F, z - w).setColor(68, 240, 201, alpha);
+    }
+
     private static void beam(VertexConsumer out, PoseStack.Pose pose, Vec3 start, Vec3 end, double width, int color, float alpha) {
         Vec3 direction = end.subtract(start).normalize();
         Vec3 across = direction.cross(Math.abs(direction.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(width);

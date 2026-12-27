@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    },
+    "C": {
+      "tag": "c:circuits/ultimate"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:radiant_control_circuit",
+    "count": 1
+  }
+}

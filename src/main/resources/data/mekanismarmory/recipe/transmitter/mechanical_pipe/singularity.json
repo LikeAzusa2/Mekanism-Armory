@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:phase_mechanical_pipe"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_mechanical_pipe",
+    "count": 8
+  }
+}

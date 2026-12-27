@@ -44,7 +44,8 @@ public record ArmoryIndustryRecipe(ArmoryIndustryMachine machine, List<SizedIngr
     /** Allocate each ingredient once across input slots; surplus remains in place. */
     public int[] consumption(RecipeInput input) {
         int[] consumed = new int[input.size()];
-        for (SizedIngredient ingredient : inputs) {
+        for (int i = 0; i < inputs.size(); i++) {
+            SizedIngredient ingredient = inputs.get(i);
             int needed = ingredient.count();
             for (int slot = 0; slot < input.size() && needed > 0; slot++) {
                 ItemStack stack = input.getItem(slot);
@@ -55,6 +56,13 @@ public record ArmoryIndustryRecipe(ArmoryIndustryMachine machine, List<SizedIngr
                 }
             }
             if (needed != 0) {
+                if (i == 0) return null;
+                // Most recipes have disjoint inputs. Only retry if a previous ingredient took a matching stack.
+                for (int slot = 0; slot < input.size(); slot++) {
+                    if (consumed[slot] > 0 && ingredient.ingredient().test(input.getItem(slot))) {
+                        return new IndustryMaterials(inputs, input, 1).match(input.size()).consumption();
+                    }
+                }
                 return null;
             }
         }

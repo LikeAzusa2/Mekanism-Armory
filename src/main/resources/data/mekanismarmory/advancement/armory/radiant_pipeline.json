@@ -1,0 +1,39 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:radiant_universal_cable",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.radiant_pipeline.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.radiant_pipeline.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:radiant_logistical_transporter",
+              "mekanismarmory:radiant_mechanical_pipe",
+              "mekanismarmory:radiant_pressurized_tube",
+              "mekanismarmory:radiant_thermodynamic_conductor",
+              "mekanismarmory:radiant_universal_cable"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/radiant_alloy"
+}

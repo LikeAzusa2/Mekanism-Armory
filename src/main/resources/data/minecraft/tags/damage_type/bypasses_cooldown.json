@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "mekanismarmory:antimatter_execution",
-    "mekanismarmory:chain_fission"
+    "mekanismarmory:chain_fission",
+    "mekanismarmory:industrial_field"
   ]
 }

@@ -17,6 +17,10 @@ java {
 
 repositories {
     maven {
+        url = uri('https://www.cursemaven.com')
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
         name = 'BlameJared'
         url = uri('https://maven.blamejared.com/')
         content { includeGroup 'mezz.jei' }
@@ -101,6 +105,10 @@ neoForge {
 }
 
 dependencies {
+    // Optional API. Keep mod classes off the runtime classpath unless the mod is installed.
+    def moreMachine = file('libs/mekmm-1.21.1-1.4.2.jar')
+    if (moreMachine.exists()) compileOnly files(moreMachine)
+    else compileOnly 'curse.maven:mekanism-more-machine-1275257:9393169'
     implementation "mekanism:Mekanism:${minecraft_version}-${mekanism_version}"
     implementation "mekanism:Mekanism:${minecraft_version}-${mekanism_version}:generators"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
@@ -188,6 +196,17 @@ def gunBeamTest = tasks.register('gunBeamTest', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 tasks.named('check').configure { dependsOn gunBeamTest }
+
+def armorySoundTest = tasks.register('armorySoundTest', JavaExec) {
+    group = 'verification'
+    description = 'Decode the packaged sound bank and check spatial audio, subtitles and machine loop IDs.'
+    dependsOn tasks.named('deterministicTestClasses'), tasks.named('jar')
+    classpath = sourceSets.deterministicTest.runtimeClasspath
+    mainClass = 'dev.likeazusa2.mekanismarmory.client.ArmorySoundTest'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    args tasks.named('jar', Jar).get().archiveFile.get().asFile.absolutePath
+}
+tasks.named('check').configure { dependsOn armorySoundTest }
 
 tasks.named('jar', Jar).configure {
     from 'LICENSE'

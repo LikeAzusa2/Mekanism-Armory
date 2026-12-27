@@ -8,10 +8,10 @@
   ],
   "key": {
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_radiant"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/radiant"
     },
     "W": {
       "item": "mekanism:energy_tablet"

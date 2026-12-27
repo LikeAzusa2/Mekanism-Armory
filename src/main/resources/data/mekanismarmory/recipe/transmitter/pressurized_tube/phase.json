@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:resonant_pressurized_tube"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_pressurized_tube",
+    "count": 8
+  }
+}

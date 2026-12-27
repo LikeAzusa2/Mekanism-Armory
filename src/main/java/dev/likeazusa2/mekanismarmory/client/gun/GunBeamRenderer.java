@@ -141,6 +141,7 @@ public final class GunBeamRenderer {
             return;
         }
         GunBeamLifecycle.stopLocal(shooter);
+        GunSounds.stopBeam(shooter);
         BEAMS.removeIf(beam -> beam.shooter().equals(shooter));
     }
 
@@ -156,8 +157,10 @@ public final class GunBeamRenderer {
             return;
         }
         GunBeamLifecycle.stopAuthoritative(payload.shooterUuid(), payload.lastAcceptedShot());
-        BEAMS.removeIf(beam -> beam.shooter().equals(payload.shooterUuid()) && beam.shooterId() == payload.shooterId()
-              && beam.shotId() <= payload.lastAcceptedShot());
+        if (BEAMS.removeIf(beam -> beam.shooter().equals(payload.shooterUuid()) && beam.shooterId() == payload.shooterId()
+              && beam.shotId() <= payload.lastAcceptedShot())) {
+            GunSounds.stopBeam(payload.shooterUuid());
+        }
     }
 
     static void onImpact(GunImpactPayload hit) {
@@ -312,6 +315,17 @@ public final class GunBeamRenderer {
         }
     }
 
+    /** Sound shares the accepted beam's lease and identity, independent of frames and camera passes. */
+    static void refreshSounds(ClientLevel level) {
+        if (level != world) return;
+        for (Beam beam : BEAMS) {
+            long age = level.getGameTime() - beam.startTick();
+            if (age < 0 || age >= lifetime(beam.mode())) continue;
+            Player owner = liveShooter(level, beam);
+            if (owner != null) GunSounds.beam(level, beam.shooter(), owner.getEyePosition(), beam.mode());
+        }
+    }
+
     private static float lifetime(GunMode mode) {
         int interval = mode == GunMode.RADIATION ? GunShotSpec.RADIATION_INTERVAL_TICKS : GunShotSpec.LASER_INTERVAL_TICKS;
         return Math.max(8.0F, interval + BEAM_LEASE_MARGIN);
@@ -395,6 +409,7 @@ public final class GunBeamRenderer {
 
     /** Drops every live beam; used for world change, disconnect and resource reload. */
     public static void clearWorld() {
+        for (Beam beam : BEAMS) GunSounds.stopBeam(beam.shooter());
         BEAMS.clear();
         BUFFER.clear();
         GunBeamLifecycle.clear();

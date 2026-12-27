@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "mode=0": {
+      "model": "mekanismarmory:block/electrolytic_port"
+    },
+    "mode=1": {
+      "model": "mekanismarmory:block/electrolytic_port_fluid"
+    },
+    "mode=2": {
+      "model": "mekanismarmory:block/electrolytic_port_left"
+    },
+    "mode=3": {
+      "model": "mekanismarmory:block/electrolytic_port_right"
+    }
+  }
+}

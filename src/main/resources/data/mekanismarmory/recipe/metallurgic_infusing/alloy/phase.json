@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "item": "mekanismarmory:alloy_resonant",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanismarmory:phase",
+    "amount": 20
+  },
+  "output": {
+    "id": "mekanismarmory:alloy_phase",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

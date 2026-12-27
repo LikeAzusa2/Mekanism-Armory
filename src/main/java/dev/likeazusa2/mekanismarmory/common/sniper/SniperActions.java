@@ -7,6 +7,7 @@ import dev.likeazusa2.mekanismarmory.common.item.SniperMagazineItem;
 import dev.likeazusa2.mekanismarmory.common.network.SniperNetwork;
 import dev.likeazusa2.mekanismarmory.common.network.SniperStatePayload;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperItems;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.weapon.MagazineReloadPlan;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -147,10 +148,14 @@ public final class SniperActions {
     /** Reload cancels a charge first. Required inputs are frozen and revalidated each tick and at completion. */
     public static void reload(ServerPlayer player) {
         if (player == null) return;
-        reload(player, SniperState.getAmmoType(player.getMainHandItem()));
+        reload(player, SniperState.getAmmoType(player.getMainHandItem()), true);
     }
 
     public static void reload(ServerPlayer player, SniperAmmoType targetType) {
+        reload(player, targetType, false);
+    }
+
+    private static void reload(ServerPlayer player, SniperAmmoType targetType, boolean automatic) {
         if (player == null) return;
         long now = now(player);
         STOPPED_HOLDS.put(player, now);
@@ -161,12 +166,13 @@ public final class SniperActions {
         if (session.committing) { failure(player, session, now, "busy"); return; }
         if (session.reloading()) { failure(player, session, now, "reloading"); return; }
         if (SniperState.getReadyUntil(session.stack) > now) { failure(player, session, now, "recovering"); return; }
-        if (SniperState.getRounds(session.stack) == SniperMagazineItem.CAPACITY && SniperState.getAmmoType(session.stack) == targetType) {
-            failure(player, session, now, "busy");
+        int loadedRounds = SniperState.getRounds(session.stack);
+        boolean sameAmmo = SniperState.getAmmoType(session.stack) == targetType;
+        if (sameAmmo && loadedRounds == SniperMagazineItem.CAPACITY) {
             announce(player, session, now);
             return;
         }
-        boolean empty = SniperState.getRounds(session.stack) == 0;
+        boolean empty = loadedRounds == 0;
         MagazineReloadPlan plan = MagazineReloadPlan.quote(player.getInventory(), session.stack, SniperState.getMagazine(session.stack),
               new MagazineReloadPlan.Magazine() {
                   public boolean accepts(ItemStack stack) { return stack.getItem() instanceof SniperMagazineItem && stack.getCount() == 1; }
@@ -181,6 +187,10 @@ public final class SniperActions {
             announce(player, session, now);
             return;
         }
+        if (automatic && sameAmmo && plan.isRedundantSwap(loadedRounds)) {
+            announce(player, session, now);
+            return;
+        }
         session.reload = new Reload(plan, targetType, SniperState.getAmmoPreference(session.stack));
         SniperPhase phase = switch (plan.kind()) {
             case LOOSE -> SniperPhase.RELOAD_LOOSE;
@@ -188,6 +198,7 @@ public final class SniperActions {
             default -> empty ? SniperPhase.RELOAD_EMPTY : SniperPhase.RELOAD_TACTICAL;
         };
         transition(session, phase, now, plan.duration());
+        ArmorySounds.play(player, ArmorySounds.SNIPER_MAG_OUT, .57F);
         announce(player, session, now);
     }
 
@@ -217,7 +228,8 @@ public final class SniperActions {
             boolean complete = completeReload(player, session);
             session.reload = null;
             transition(session, SniperPhase.IDLE, now, 0);
-            if (!complete) failure(player, session, now, "no_replacement");
+            if (complete) ArmorySounds.play(player, ArmorySounds.SNIPER_MAG_IN, .66F);
+            else failure(player, session, now, "no_replacement");
             changed = true;
         }
         if (session != previous || changed || session.phase != SniperPhase.IDLE && now - session.lastSync >= 5) {
@@ -322,6 +334,7 @@ public final class SniperActions {
         SniperPhase oldPhase = session.phase;
         if (session.phase == SniperPhase.FIRE && now >= session.shotStart + FIRE_TICKS) {
             transition(session, SniperPhase.BOLT, session.shotStart + FIRE_TICKS, BOLT_TICKS);
+            if (now < session.phaseStart + BOLT_TICKS) ArmorySounds.play(player, ArmorySounds.SNIPER_BOLT, .62F);
         }
         if (session.phase == SniperPhase.BOLT && now >= session.shotStart + FIRE_TICKS + BOLT_TICKS) {
             long start = session.shotStart + FIRE_TICKS + BOLT_TICKS;
@@ -391,6 +404,8 @@ public final class SniperActions {
         session.lastFailure = now;
         try {
             SniperNetwork.send(player, snapshot(player, session, now, FAILURE_PREFIX + failure));
+            if (failure.equals("no_ammo")) ArmorySounds.warning(player, ArmorySounds.WEAPON_EMPTY);
+            else if (failure.equals("no_energy")) ArmorySounds.warning(player, ArmorySounds.WEAPON_POWER_LOW);
         } catch (RuntimeException exception) {
             LOGGER.warn("Sniper failure announcement failed", exception);
         }

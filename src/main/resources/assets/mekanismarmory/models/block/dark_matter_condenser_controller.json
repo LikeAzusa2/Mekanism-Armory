@@ -2,14 +2,11 @@
   "format_version": "26.3",
   "credit": "Made with Blockbench",
   "parent": "minecraft:block/block",
-  "texture_size": [
-    64,
-    64
-  ],
   "textures": {
+    "particle": "mekanismarmory:block/megastructures/dark_matter_condenser_controller",
     "rim": "mekanismarmory:block/megastructures/dark_matter_condenser_controller",
     "housing": "mekanismarmory:block/megastructures/dark_matter_condenser_casing",
-    "particle": "mekanismarmory:block/megastructures/dark_matter_condenser_controller"
+    "led": "mekanismarmory:block/megastructures/dark_matter_condenser_controller_led"
   },
   "elements": [
     {
@@ -102,6 +99,45 @@
           "tintindex": 1901
         }
       }
+    },
+    {
+      "name": "controller_led",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "rotation": 180,
+          "texture": "#led",
+          "cullface": "up"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
     }
   ],
   "groups": [
@@ -115,7 +151,8 @@
       "scope": 0,
       "color": 0,
       "children": [
-        0
+        0,
+        1
       ]
     }
   ],

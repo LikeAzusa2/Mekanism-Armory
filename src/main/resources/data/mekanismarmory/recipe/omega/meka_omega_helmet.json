@@ -8,13 +8,13 @@
   ],
   "key": {
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_radiant"
     },
     "S": {
       "item": "mekanismarmory:dark_matter_seed"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/radiant"
     },
     "O": {
       "item": "mekanism:mekasuit_helmet"

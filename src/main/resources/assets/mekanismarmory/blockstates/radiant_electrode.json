@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "mekanismarmory:block/radiant_electrode"
+    },
+    "axis=x": {
+      "model": "mekanismarmory:block/radiant_electrode",
+      "y": 90
+    }
+  }
+}

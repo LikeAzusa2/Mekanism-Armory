@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:module_wide_scan_unit",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.wide_scan.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.wide_scan.description"
+    },
+    "announce_to_chat": false,
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:module_wide_scan_unit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/meka_pistol"
+}

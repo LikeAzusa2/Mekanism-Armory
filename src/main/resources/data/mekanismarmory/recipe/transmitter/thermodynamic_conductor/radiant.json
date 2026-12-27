@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanism:ultimate_thermodynamic_conductor"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:radiant_thermodynamic_conductor",
+    "count": 8
+  }
+}

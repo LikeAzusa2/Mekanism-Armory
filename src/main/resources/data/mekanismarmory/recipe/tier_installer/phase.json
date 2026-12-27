@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPD",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    },
+    "C": {
+      "tag": "c:circuits/phase"
+    },
+    "B": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_tier_installer",
+    "count": 1
+  }
+}

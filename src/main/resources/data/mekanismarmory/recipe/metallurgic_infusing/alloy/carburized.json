@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "mekanism:alloys/infused",
+    "count": 1
+  },
+  "chemical_input": {
+    "tag": "mekanism:carbon",
+    "amount": 10
+  },
+  "output": {
+    "id": "mekanismarmory:alloy_carburized",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

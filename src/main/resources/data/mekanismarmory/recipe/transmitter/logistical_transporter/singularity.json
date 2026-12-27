@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:phase_logistical_transporter"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_logistical_transporter",
+    "count": 8
+  }
+}

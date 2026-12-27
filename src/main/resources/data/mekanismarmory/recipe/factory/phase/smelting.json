@@ -1,0 +1,30 @@
+{
+  "type": "mekanismarmory:factory_upgrade",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPD",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    },
+    "C": {
+      "tag": "c:circuits/phase"
+    },
+    "B": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "P": {
+      "item": "mekanismarmory:resonant_smelting_factory"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_smelting_factory",
+    "count": 1
+  }
+}

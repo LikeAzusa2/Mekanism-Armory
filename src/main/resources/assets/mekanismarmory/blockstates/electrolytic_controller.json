@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/electrolytic_controller",
+      "x": 90,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/electrolytic_controller",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/electrolytic_controller",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/electrolytic_controller",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

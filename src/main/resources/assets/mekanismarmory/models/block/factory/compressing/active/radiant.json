@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mekanism:block/factory/compressing/compressing_factory_front"
+  },
+  "children": {
+    "base": {
+      "parent": "mekanism:block/factory/compressing/base",
+      "textures": {
+        "front": "mekanism:block/factory/compressing/compressing_factory_front_active"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/active/basic",
+      "textures": {
+        "led": "mekanismarmory:block/factory/led"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:round_star_pulse",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.star_pulse.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.star_pulse.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:round_star_pulse"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/star_magazine"
+}

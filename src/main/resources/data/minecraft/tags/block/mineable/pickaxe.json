@@ -1,6 +1,25 @@
 {
   "replace": false,
   "values": [
+    "mekanismarmory:industrial_electric_pump",
+    "mekanismarmory:phase_rotary_casing",
+    "mekanismarmory:phase_rotary_controller",
+    "mekanismarmory:phase_rotary_port",
+    "mekanismarmory:phase_rotary_glass",
+    "mekanismarmory:radiant_rotary_coil",
+    "mekanismarmory:resonant_rotary_coil",
+    "mekanismarmory:electrolytic_casing",
+    "mekanismarmory:electrolytic_controller",
+    "mekanismarmory:electrolytic_port",
+    "mekanismarmory:electrolytic_glass",
+    "mekanismarmory:radiant_electrode",
+    "mekanismarmory:resonant_electrode",
+    "mekanismarmory:distillation_casing",
+    "mekanismarmory:distillation_condenser",
+    "mekanismarmory:distillation_controller",
+    "mekanismarmory:distillation_port",
+    "mekanismarmory:radiant_distillation_tray",
+    "mekanismarmory:resonant_distillation_tray",
     "mekanismarmory:precision_processor",
     "mekanismarmory:ammunition_assembler",
     "mekanismarmory:antimatter_fusion_reactor_casing",
@@ -16,11 +35,334 @@
     "mekanismarmory:antimatter_synthesis_array_controller",
     "mekanismarmory:antimatter_synthesis_array_core",
     "mekanismarmory:antimatter_synthesis_array_coil",
+    "mekanismarmory:antimatter_synthesis_array_focus_coil",
+    "mekanismarmory:dark_matter_condenser_support",
+    "mekanismarmory:dark_matter_condenser_collection",
+    "mekanismarmory:dark_matter_condenser_constraint",
+    "mekanismarmory:dark_matter_condenser_array_emitter",
     "mekanismarmory:dark_matter_condenser_casing",
     "mekanismarmory:dark_matter_condenser_glass",
     "mekanismarmory:dark_matter_condenser_port",
     "mekanismarmory:dark_matter_condenser_controller",
     "mekanismarmory:dark_matter_condenser_core",
-    "mekanismarmory:dark_matter_condenser_coil"
+    "mekanismarmory:dark_matter_condenser_coil",
+    "mekanismarmory:corona_casing",
+    "mekanismarmory:corona_induction_ring",
+    "mekanismarmory:corona_energy_bridge",
+    "mekanismarmory:corona_focusing_pole",
+    "mekanismarmory:corona_controller",
+    "mekanismarmory:corona_port",
+    "mekanismarmory:radiant_infusing_factory",
+    "mekanismarmory:radiant_enriching_factory",
+    "mekanismarmory:radiant_crushing_factory",
+    "mekanismarmory:radiant_smelting_factory",
+    "mekanismarmory:radiant_purifying_factory",
+    "mekanismarmory:radiant_injecting_factory",
+    "mekanismarmory:radiant_compressing_factory",
+    "mekanismarmory:radiant_combining_factory",
+    "mekanismarmory:radiant_sawing_factory",
+    "mekanismarmory:resonant_infusing_factory",
+    "mekanismarmory:resonant_enriching_factory",
+    "mekanismarmory:resonant_crushing_factory",
+    "mekanismarmory:resonant_smelting_factory",
+    "mekanismarmory:resonant_purifying_factory",
+    "mekanismarmory:resonant_injecting_factory",
+    "mekanismarmory:resonant_compressing_factory",
+    "mekanismarmory:resonant_combining_factory",
+    "mekanismarmory:resonant_sawing_factory",
+    "mekanismarmory:phase_infusing_factory",
+    "mekanismarmory:phase_enriching_factory",
+    "mekanismarmory:phase_crushing_factory",
+    "mekanismarmory:phase_smelting_factory",
+    "mekanismarmory:phase_purifying_factory",
+    "mekanismarmory:phase_injecting_factory",
+    "mekanismarmory:phase_compressing_factory",
+    "mekanismarmory:phase_combining_factory",
+    "mekanismarmory:phase_sawing_factory",
+    "mekanismarmory:singularity_infusing_factory",
+    "mekanismarmory:singularity_enriching_factory",
+    "mekanismarmory:singularity_crushing_factory",
+    "mekanismarmory:singularity_smelting_factory",
+    "mekanismarmory:singularity_purifying_factory",
+    "mekanismarmory:singularity_injecting_factory",
+    "mekanismarmory:singularity_compressing_factory",
+    "mekanismarmory:singularity_combining_factory",
+    "mekanismarmory:singularity_sawing_factory",
+    "mekanismarmory:radiant_universal_cable",
+    "mekanismarmory:radiant_mechanical_pipe",
+    "mekanismarmory:radiant_pressurized_tube",
+    "mekanismarmory:radiant_logistical_transporter",
+    "mekanismarmory:radiant_thermodynamic_conductor",
+    "mekanismarmory:resonant_universal_cable",
+    "mekanismarmory:resonant_mechanical_pipe",
+    "mekanismarmory:resonant_pressurized_tube",
+    "mekanismarmory:resonant_logistical_transporter",
+    "mekanismarmory:resonant_thermodynamic_conductor",
+    "mekanismarmory:phase_universal_cable",
+    "mekanismarmory:phase_mechanical_pipe",
+    "mekanismarmory:phase_pressurized_tube",
+    "mekanismarmory:phase_logistical_transporter",
+    "mekanismarmory:phase_thermodynamic_conductor",
+    "mekanismarmory:singularity_universal_cable",
+    "mekanismarmory:singularity_mechanical_pipe",
+    "mekanismarmory:singularity_pressurized_tube",
+    "mekanismarmory:singularity_logistical_transporter",
+    "mekanismarmory:singularity_thermodynamic_conductor",
+    {
+      "id": "mekanismarmory:radiant_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_dissolving_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_washing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_pressurised_reacting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_centrifuging_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_rolling_mill_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:resonant_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:phase_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:singularity_replicating_factory",
+      "required": false
+    }
   ]
 }

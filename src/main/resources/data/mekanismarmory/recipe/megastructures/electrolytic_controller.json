@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "AMB",
+    " K "
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:electrolytic_casing"
+    },
+    "M": {
+      "item": "mekanism:electrolytic_separator"
+    },
+    "C": {
+      "tag": "c:circuits/radiant"
+    },
+    "B": {
+      "item": "mekanism:electrolytic_core"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:electrolytic_controller",
+    "count": 1
+  }
+}

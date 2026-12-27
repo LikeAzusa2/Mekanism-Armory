@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "mekanism:block/models/multipart/opaque/ultimate_logistical_transporter",
+        "mekanism:block/models/multipart/opaque/ultimate_logistical_transporter_vertical",
+        "mekanism:block/models/multipart/opaque/ultimate_mechanical_pipe",
+        "mekanism:block/models/multipart/opaque/ultimate_mechanical_pipe_vertical",
+        "mekanism:block/models/multipart/opaque/ultimate_pressurized_tube_vertical",
+        "mekanism:block/models/multipart/opaque/ultimate_thermodynamic_conductor_vertical",
+        "mekanism:block/models/multipart/opaque/ultimate_universal_cable_vertical",
+        "mekanism:block/models/multipart/ultimate_logistical_transporter",
+        "mekanism:block/models/multipart/ultimate_logistical_transporter_vertical",
+        "mekanism:block/models/multipart/ultimate_mechanical_pipe",
+        "mekanism:block/models/multipart/ultimate_mechanical_pipe_vertical",
+        "mekanism:block/models/multipart/ultimate_pressurized_tube",
+        "mekanism:block/models/multipart/ultimate_pressurized_tube_vertical",
+        "mekanism:block/models/multipart/ultimate_thermodynamic_conductor",
+        "mekanism:block/models/multipart/ultimate_thermodynamic_conductor_vertical",
+        "mekanism:block/models/multipart/ultimate_universal_cable",
+        "mekanism:block/models/multipart/ultimate_universal_cable_vertical"
+      ],
+      "palette_key": "mekanismarmory:palette/transmitter/key",
+      "permutations": {
+        "armory_radiant": "mekanismarmory:palette/transmitter/radiant",
+        "armory_resonant": "mekanismarmory:palette/transmitter/resonant",
+        "armory_phase": "mekanismarmory:palette/transmitter/phase",
+        "armory_singularity": "mekanismarmory:palette/transmitter/singularity"
+      }
+    }
+  ]
+}

@@ -2,11 +2,14 @@ package dev.likeazusa2.mekanismarmory.common.item;
 
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryStructureBuilder;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
+import dev.likeazusa2.mekanismarmory.common.multiblock.LunarArray;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -50,10 +53,12 @@ public final class MultiblockBuilderItem extends Item {
         if (!level.isClientSide) {
             var kind = selected(stack);
             var result = ArmoryStructureBuilder.build((ServerLevel) level, player, kind,
-                  context.getClickedPos().relative(context.getClickedFace()), player.getDirection());
+                  context.getClickedPos().relative(context.getClickedFace()), player.getDirection(),
+                  LunarArray.segment(player.getOffhandItem()));
             player.displayClientMessage(Component.translatable(TEXT + result.message(), name(kind),
                   result.pos().getX(), result.pos().getY(), result.pos().getZ()), true);
             if (!result.success()) return InteractionResult.FAIL;
+            level.playSound(null, result.pos(), ArmorySounds.BUILDER_COMPLETE.get(), SoundSource.BLOCKS, .66F, 1F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -74,7 +79,10 @@ public final class MultiblockBuilderItem extends Item {
             var kinds = MegastructureKind.values();
             var next = kinds[(selected(stack).ordinal() + 1) % kinds.length];
             select(stack, next);
-            player.displayClientMessage(Component.translatable(TEXT + "selected", name(next), next.sizeX, next.sizeY, next.sizeZ), true);
+            boolean lunar = next == MegastructureKind.CONDENSER && LunarArray.segment(player.getOffhandItem());
+            int diameter = 2 * LunarArray.RADIUS + 1;
+            player.displayClientMessage(Component.translatable(TEXT + "selected", name(next), lunar ? diameter : next.sizeX,
+                  lunar ? LunarArray.HEIGHT : next.sizeY, lunar ? diameter : next.sizeZ), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -85,6 +93,7 @@ public final class MultiblockBuilderItem extends Item {
         super.appendHoverText(stack, context, tooltip, flag);
         var kind = selected(stack);
         tooltip.add(Component.translatable(TEXT + "selected", name(kind), kind.sizeX, kind.sizeY, kind.sizeZ).withStyle(ChatFormatting.AQUA));
+        if (kind == MegastructureKind.CONDENSER) tooltip.add(Component.translatable(TEXT + "lunar").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable(TEXT + "controls").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(TEXT + "creative_only").withStyle(ChatFormatting.LIGHT_PURPLE));
     }

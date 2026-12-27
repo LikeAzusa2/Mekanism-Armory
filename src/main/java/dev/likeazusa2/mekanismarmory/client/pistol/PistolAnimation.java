@@ -58,7 +58,7 @@ record PistolAnimation(float side, float scan, float kick, float tilt, float rea
             // One continuous hold. The last pulse seats before the hand starts returning.
             float span = Math.max(1, total - in - out);
             feed = Mth.clamp((age - out) / span, 0, 1) * (count - 1 + FLIGHT);
-            int seated = Math.max(0, Mth.floor(feed - FLIGHT) + 1);
+            int seated = seated(feed);
             shown = (kind == LoadingKind.LOOSE ? rounds : 0) + seated;
         } else if (age >= total * .5F || !loaded) {
             shown = planned;
@@ -70,6 +70,10 @@ record PistolAnimation(float side, float scan, float kick, float tilt, float rea
     private static float travel(float time, float duration) {
         float contact = Math.min(3F, duration * .4F);
         return ease((time - contact) / (duration - contact));
+    }
+
+    static int seated(float feed) {
+        return Math.max(0, Mth.floor(feed - FLIGHT) + 1);
     }
 
     float flight(int index) {

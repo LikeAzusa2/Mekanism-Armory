@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:antimatter_synthesis_array_controller",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.synthesis_array.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.synthesis_array.description"
+    },
+    "announce_to_chat": false,
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:antimatter_synthesis_array_controller"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/dark_matter_seed"
+}

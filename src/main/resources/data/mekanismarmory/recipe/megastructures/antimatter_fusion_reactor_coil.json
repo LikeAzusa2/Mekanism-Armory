@@ -1,23 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    " C ",
+    "AKB",
+    " D "
+  ],
+  "key": {
+    "K": {
       "item": "mekanismarmory:antimatter_fusion_reactor_casing"
     },
-    {
+    "D": {
       "item": "mekanism:supercharged_coil"
     },
-    {
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "B": {
       "item": "mekanism:alloy_atomic"
     },
-    {
-      "item": "mekanism:alloy_atomic"
-    },
-    {
-      "item": "mekanism:ultimate_control_circuit"
+    "C": {
+      "tag": "c:circuits/radiant"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:antimatter_fusion_reactor_coil",
     "count": 1

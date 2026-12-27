@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:phase_thermodynamic_conductor"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_thermodynamic_conductor",
+    "count": 8
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OAO",
+    "CXC"
+  ],
+  "key": {
+    "O": {
+      "item": "mekanism:ingot_steel"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "X": {
+      "item": "mekanism:alloy_reinforced"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:radiant_distillation_tray",
+    "count": 8
+  }
+}

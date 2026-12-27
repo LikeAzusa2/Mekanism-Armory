@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PAP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:radiant_distillation_tray"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:resonant_distillation_tray",
+    "count": 4
+  }
+}

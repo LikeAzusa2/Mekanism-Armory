@@ -1,0 +1,12 @@
+{
+  "type": "mekanism:mek_data",
+  "category": "misc",
+  "pattern": ["ACA", "RPR", "ACA"],
+  "key": {
+    "A": { "item": "mekanismarmory:alloy_conductive" },
+    "C": { "tag": "c:circuits/radiant" },
+    "R": { "item": "mekanismarmory:alloy_radiant" },
+    "P": { "item": "mekanism:electric_pump" }
+  },
+  "result": { "id": "mekanismarmory:industrial_electric_pump", "count": 1 }
+}

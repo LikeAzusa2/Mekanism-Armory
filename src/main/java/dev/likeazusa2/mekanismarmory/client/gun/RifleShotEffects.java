@@ -162,7 +162,7 @@ public final class RifleShotEffects {
         normal = normal.normalize();
         if (CONTACTS.size() >= MAX_CONTACTS) CONTACTS.removeFirst();
         CONTACTS.add(new Contact(hit, point, normal, now, closing));
-        GunSounds.playImpact(level, hit.mode(), hit.x(), hit.y(), hit.z(), hit.material());
+        GunSounds.playImpact(level, hit);
         emitImpact(level, hit, point, normal);
     }
 

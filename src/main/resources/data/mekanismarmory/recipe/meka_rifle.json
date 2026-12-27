@@ -3,12 +3,12 @@
   "category": "equipment",
   "pattern": [
     "CoC",
-    "PLP",
+    "DLP",
     "AEA"
   ],
   "key": {
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/resonant"
     },
     "o": {
       "item": "mekanism:configurator"
@@ -24,6 +24,9 @@
     },
     "E": {
       "item": "mekanism:basic_induction_cell"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
     }
   },
   "result": {

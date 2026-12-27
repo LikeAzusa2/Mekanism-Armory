@@ -63,9 +63,13 @@ public final class WeaponClientDispatch {
         return null;
     }
     public static boolean handlesAttack(ItemStack stack) { return forStack(stack) != null; }
-    public static void tick() { CLIENTS.forEach(Client::tick); }
+    public static void tick() {
+        CLIENTS.forEach(Client::tick);
+        WeaponFeedSound.tick();
+    }
 
     public static void reload(Minecraft minecraft) {
+        WeaponFeedSound.clear();
         var player = minecraft.player;
         if (player == null || minecraft.level == null || minecraft.getConnection() == null || !SniperControls.validContext(minecraft,player)) return;
         Client client = forStack(player.getMainHandItem());

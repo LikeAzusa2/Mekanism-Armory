@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.client;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.client.gun.GunInputHandler;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
@@ -15,7 +16,9 @@ import mekanism.client.key.MekKeyHandler;
 import mekanism.client.key.MekanismKeyHandler;
 import mekanism.common.MekanismLang;
 import mekanism.common.content.gear.IModuleContainerItem;
+import mekanism.common.registries.MekanismItems;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import mekanism.common.util.StorageUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.CommonComponents;
@@ -29,6 +32,13 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT)
 public final class ArmoryClientEvents {
+    @SubscribeEvent
+    public static void distillationRecipes(net.neoforged.neoforge.client.event.RecipesUpdatedEvent event) {
+        dev.likeazusa2.mekanismarmory.common.multiblock.distillation.DistillationRoutes.invalidate(event.getRecipeManager());
+        dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.CellRecipes.invalidate(event.getRecipeManager());
+        dev.likeazusa2.mekanismarmory.common.multiblock.rotary.RotorRecipes.invalidate(event.getRecipeManager());
+    }
+
     private ArmoryClientEvents() {
     }
 
@@ -56,6 +66,12 @@ public final class ArmoryClientEvents {
             if (MekKeyHandler.isKeyPressed(MekanismKeyHandler.detailsKey)) {
                 StorageUtils.addStoredEnergy(stack, event.getToolTip(), true);
                 ((IModuleContainerItem) item).addModuleDetails(stack, event.getToolTip());
+                if (!(item instanceof AtomicEdgeItem) && event.getEntity() != null
+                      && event.getEntity().getOffhandItem().is(MekanismItems.PORTABLE_QIO_DASHBOARD)) {
+                    event.getToolTip().add(Component.translatable("tooltip.mekanismarmory.field_supply",
+                          Minecraft.getInstance().options.keyShift.getTranslatedKeyMessage(),
+                          GunInputHandler.RELOAD_KEY.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
+                }
             }
         } else if (stack.is(ArmoryPistolItems.STAR_PULSE)) {
             event.getToolTip().add(WeaponDamageText.pistol(0));

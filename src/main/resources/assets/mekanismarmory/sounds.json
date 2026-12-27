@@ -189,6 +189,23 @@
       }
     ]
   },
+  "rifle.acid.contact": {
+    "subtitle": "subtitles.mekanismarmory.rifle.acid.contact",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/acid_contact_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "mekanismarmory:rifle/acid_contact_2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "mekanismarmory:rifle/acid_contact_3",
+        "attenuation_distance": 14
+      }
+    ]
+  },
   "rifle.burn.start": {
     "subtitle": "subtitles.mekanismarmory.rifle.burn.start",
     "sounds": [
@@ -302,6 +319,503 @@
       {
         "name": "mekanismarmory:sniper/deflect",
         "attenuation_distance": 32
+      }
+    ]
+  },
+  "tile.precision": {
+    "subtitle": "subtitles.mekanismarmory.tile.precision",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/precision",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "tile.assembler": {
+    "subtitle": "subtitles.mekanismarmory.tile.assembler",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/assembler",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "tile.fusion": {
+    "subtitle": "subtitles.mekanismarmory.tile.fusion",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/fusion",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "tile.corona": {
+    "subtitle": "subtitles.mekanismarmory.tile.corona",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/corona",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "tile.synthesis": {
+    "subtitle": "subtitles.mekanismarmory.tile.synthesis",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/synthesis",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tile.condenser": {
+    "subtitle": "subtitles.mekanismarmory.tile.condenser",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/condenser",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "fusion.start": {
+    "subtitle": "subtitles.mekanismarmory.fusion.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/fusion_start",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "fusion.stop": {
+    "subtitle": "subtitles.mekanismarmory.fusion.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/fusion_stop",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "corona.start": {
+    "subtitle": "subtitles.mekanismarmory.corona.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/corona_start",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "corona.stop": {
+    "subtitle": "subtitles.mekanismarmory.corona.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/corona_stop",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "electrolysis.start": {
+    "subtitle": "subtitles.mekanismarmory.electrolysis.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/electrolysis_start",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "tile.electrolysis": {
+    "subtitle": "subtitles.mekanismarmory.tile.electrolysis",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/electrolysis",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "electrolysis.stop": {
+    "subtitle": "subtitles.mekanismarmory.electrolysis.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/electrolysis_stop",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "distillation.start": {
+    "subtitle": "subtitles.mekanismarmory.distillation.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/distillation_start",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "tile.distillation": {
+    "subtitle": "subtitles.mekanismarmory.tile.distillation",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/distillation",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "distillation.stop": {
+    "subtitle": "subtitles.mekanismarmory.distillation.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/distillation_stop",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "rotary.start": {
+    "subtitle": "subtitles.mekanismarmory.rotary.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/rotary_start",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "tile.rotary": {
+    "subtitle": "subtitles.mekanismarmory.tile.rotary",
+    "sounds": [
+      {
+        "name": "mekanismarmory:machine/rotary",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "rotary.stop": {
+    "subtitle": "subtitles.mekanismarmory.rotary.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/rotary_stop",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "synthesis.start": {
+    "subtitle": "subtitles.mekanismarmory.synthesis.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/synthesis_start",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "synthesis.stop": {
+    "subtitle": "subtitles.mekanismarmory.synthesis.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/synthesis_stop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "condenser.start": {
+    "subtitle": "subtitles.mekanismarmory.condenser.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/condenser_start",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "condenser.stop": {
+    "subtitle": "subtitles.mekanismarmory.condenser.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:industry/condenser_stop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "lunar.start": {
+    "subtitle": "subtitles.mekanismarmory.lunar.start",
+    "sounds": [
+      {
+        "name": "mekanismarmory:lunar/start",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "lunar.hum": {
+    "subtitle": "subtitles.mekanismarmory.lunar.hum",
+    "sounds": [
+      {
+        "name": "mekanismarmory:lunar/hum",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "lunar.stop": {
+    "subtitle": "subtitles.mekanismarmory.lunar.stop",
+    "sounds": [
+      {
+        "name": "mekanismarmory:lunar/stop",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "rifle.mag_out": {
+    "subtitle": "subtitles.mekanismarmory.rifle.mag_out",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/mag_out",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "rifle.mag_in": {
+    "subtitle": "subtitles.mekanismarmory.rifle.mag_in",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/mag_in",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "rifle.vent": {
+    "subtitle": "subtitles.mekanismarmory.rifle.vent",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/vent",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "rifle.seal": {
+    "subtitle": "subtitles.mekanismarmory.rifle.seal",
+    "sounds": [
+      {
+        "name": "mekanismarmory:rifle/seal",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "weapon.empty": {
+    "subtitle": "subtitles.mekanismarmory.weapon.empty",
+    "sounds": [
+      {
+        "name": "mekanismarmory:weapon/empty_1",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "mekanismarmory:weapon/empty_2",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.empty_canister": {
+    "subtitle": "subtitles.mekanismarmory.weapon.empty_canister",
+    "sounds": [
+      {
+        "name": "mekanismarmory:weapon/empty_canister",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.power_low": {
+    "subtitle": "subtitles.mekanismarmory.weapon.power_low",
+    "sounds": [
+      {
+        "name": "mekanismarmory:weapon/power_low",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "weapon.feed": {
+    "subtitle": "subtitles.mekanismarmory.weapon.feed",
+    "sounds": [
+      {
+        "name": "mekanismarmory:weapon/feed_1",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "mekanismarmory:weapon/feed_2",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "sniper.mag_out": {
+    "subtitle": "subtitles.mekanismarmory.sniper.mag_out",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/mag_out",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "sniper.mag_in": {
+    "subtitle": "subtitles.mekanismarmory.sniper.mag_in",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/mag_in",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "sniper.bolt": {
+    "subtitle": "subtitles.mekanismarmory.sniper.bolt",
+    "sounds": [
+      {
+        "name": "mekanismarmory:sniper/bolt",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "pistol.mag_out": {
+    "subtitle": "subtitles.mekanismarmory.pistol.mag_out",
+    "sounds": [
+      {
+        "name": "mekanismarmory:pistol/mag_out",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "pistol.mag_in": {
+    "subtitle": "subtitles.mekanismarmory.pistol.mag_in",
+    "sounds": [
+      {
+        "name": "mekanismarmory:pistol/mag_in",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "pistol.lock": {
+    "subtitle": "subtitles.mekanismarmory.pistol.lock",
+    "sounds": [
+      {
+        "name": "mekanismarmory:pistol/lock",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "pistol.fire": {
+    "subtitle": "subtitles.mekanismarmory.pistol.fire",
+    "sounds": [
+      {
+        "name": "mekanismarmory:pistol/fire_1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "mekanismarmory:pistol/fire_2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "mekanismarmory:pistol/fire_3",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "pistol.impact": {
+    "subtitle": "subtitles.mekanismarmory.pistol.impact",
+    "sounds": [
+      {
+        "name": "mekanismarmory:pistol/impact",
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "quantum.charge": {
+    "subtitle": "subtitles.mekanismarmory.quantum.charge",
+    "sounds": [
+      {
+        "name": "mekanismarmory:quantum/charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "quantum.release": {
+    "subtitle": "subtitles.mekanismarmory.quantum.release",
+    "sounds": [
+      {
+        "name": "mekanismarmory:quantum/release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "omega.fold_out": {
+    "subtitle": "subtitles.mekanismarmory.omega.fold_out",
+    "sounds": [
+      {
+        "name": "mekanismarmory:omega/fold_out",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "omega.fold_in": {
+    "subtitle": "subtitles.mekanismarmory.omega.fold_in",
+    "sounds": [
+      {
+        "name": "mekanismarmory:omega/fold_in",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "omega.shield_break": {
+    "subtitle": "subtitles.mekanismarmory.omega.shield_break",
+    "sounds": [
+      {
+        "name": "mekanismarmory:omega/shield_break",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "omega.anchor": {
+    "subtitle": "subtitles.mekanismarmory.omega.anchor",
+    "sounds": [
+      {
+        "name": "mekanismarmory:omega/anchor",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "edge.strike": {
+    "subtitle": "subtitles.mekanismarmory.edge.strike",
+    "sounds": [
+      {
+        "name": "mekanismarmory:edge/strike_1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mekanismarmory:edge/strike_2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "edge.fission": {
+    "subtitle": "subtitles.mekanismarmory.edge.fission",
+    "sounds": [
+      {
+        "name": "mekanismarmory:edge/fission",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "qio.withdraw": {
+    "subtitle": "subtitles.mekanismarmory.qio.withdraw",
+    "sounds": [
+      {
+        "name": "mekanismarmory:qio/withdraw",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "qio.deposit": {
+    "subtitle": "subtitles.mekanismarmory.qio.deposit",
+    "sounds": [
+      {
+        "name": "mekanismarmory:qio/deposit",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "builder.complete": {
+    "subtitle": "subtitles.mekanismarmory.builder.complete",
+    "sounds": [
+      {
+        "name": "mekanismarmory:builder/complete",
+        "attenuation_distance": 16
       }
     ]
   }

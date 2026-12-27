@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mekanismarmory:dark_matter_condenser_coil"
+    }
+  ],
+  "result": {
+    "id": "mekanismarmory:dark_matter_condenser_array_emitter",
+    "count": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CAC",
+    "O O",
+    "CXC"
+  ],
+  "key": {
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "X": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:radiant_rotary_coil",
+    "count": 12
+  }
+}

@@ -14,7 +14,7 @@
       "item": "mekanismarmory:magazine_follower"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/resonant"
     },
     "B": {
       "item": "mekanism:module_base"
@@ -23,7 +23,7 @@
       "item": "minecraft:piston"
     },
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_conductive"
     },
     "X": {
       "item": "mekanismarmory:dark_matter_seed"

@@ -16,45 +16,121 @@ import mekanism.common.lib.Color;
 import mekanism.common.lib.Color.ColorFunction;
 import mekanism.common.util.text.EnergyDisplay;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class GuiArmoryMultiblock extends GuiMekanismTile<ArmoryMultiblockTile, ArmoryMultiblockMenu> {
     public GuiArmoryMultiblock(ArmoryMultiblockMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title); dynamicSlots = true; imageHeight += 54; inventoryLabelY = imageHeight - 92;
+        super(menu, inv, title); dynamicSlots = true; imageHeight += ArmoryMultiblockMenu.EXTRA_HEIGHT; inventoryLabelY = imageHeight - 92;
     }
     @Override protected void addGuiElements() {
         super.addGuiElements();
+        boolean corona = tile.kind() == MegastructureKind.CORONA;
+        boolean secondary = !corona && tile.kind() != MegastructureKind.SYNTHESIS;
         addRenderableWidget(new GuiChemicalGauge(() -> tile.getMultiblock().inputTank, () -> tile.getMultiblock().getChemicalTanks(null), GaugeType.STANDARD, this, 7, 20));
-        addRenderableWidget(new GuiChemicalGauge(() -> tile.getMultiblock().outputTank, () -> tile.getMultiblock().getChemicalTanks(null), GaugeType.STANDARD, this, 145, 20));
-        if (tile.kind() != MegastructureKind.SYNTHESIS) {
+        if (!corona) {
+            addRenderableWidget(new GuiChemicalGauge(() -> tile.getMultiblock().outputTank, () -> tile.getMultiblock().getChemicalTanks(null), GaugeType.STANDARD, this, 145, 20));
+        }
+        if (secondary) {
             addRenderableWidget(new GuiChemicalGauge(() -> tile.getMultiblock().secondaryTank, () -> tile.getMultiblock().getChemicalTanks(null), GaugeType.STANDARD, this, 27, 20));
         }
-        int x = tile.kind() != MegastructureKind.SYNTHESIS ? 48 : 28;
-        addRenderableWidget(new GuiInnerScreen(this, x, 20, 143 - x, 61, this::statusLines).padding(3).spacing(1).textScale(0.68F));
-        addRenderableWidget(new GuiInnerScreen(this, 7, 85, 156, 24, () -> List.of(
+        if (corona) {
+            // Charging and generated energy never share a tank. Show charging by the fuel gauge.
+            addRenderableWidget(new GuiVerticalPowerBar(this, new IBarInfoHandler() {
+                @Override public Component getTooltip() {
+                    return Component.translatable("multiblock.mekanismarmory.corona.ignition",
+                          EnergyDisplay.of(tile.getMultiblock().ignitionEnergy).getTextComponent());
+                }
+                @Override public double getLevel() {
+                    var charge = tile.getMultiblock().ignitionEnergy;
+                    return (double) charge.getEnergy() / charge.getMaxEnergy();
+                }
+            }, 28, 20, 61));
+        }
+        int x = secondary ? 48 : corona ? 37 : 28;
+        addRenderableWidget(new GuiInnerScreen(this, x, 20, (corona ? 163 : 143) - x, 61, this::statusLines).padding(3).spacing(1).textScale(0.68F));
+        addRenderableWidget(new GuiInnerScreen(this, 7, 85, corona ? 106 : 162, 24, () -> List.of(
               Component.translatable("multiblock.mekanismarmory.recipe." + tile.kind().id),
-              Component.translatable("multiblock.mekanismarmory.rate." + tile.kind().id))).padding(3).spacing(1).textScale(0.62F));
+              ratedPower(tile.getMultiblock()))).padding(3).spacing(1).textScale(0.62F));
+        if (corona) {
+            var cool = new MekanismButton(this, 116, 85, 53, 24, Component.translatable("multiblock.mekanismarmory.corona.cool"),
+                  (element, mx, my) -> choose(ArmoryMultiblockMenu.COOL_DOWN)) {
+                @Override public void tick() {
+                    super.tick();
+                    var data = tile.getMultiblock();
+                    active = !data.enabled && data.ignitionTicks > 0;
+                }
+            };
+            cool.active = false;
+            cool.setTooltip(Tooltip.create(Component.translatable("multiblock.mekanismarmory.corona.cool_hint")));
+            addRenderableWidget(cool);
+        }
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getMultiblock().energy, 165, 20, 61));
         addRenderableWidget(new GuiEnergyTab(this, () -> List.of(
               Component.translatable("multiblock.mekanismarmory.power", EnergyDisplay.of(Math.abs(tile.getMultiblock().lastEnergy)).getTextComponent()),
               EnergyDisplay.of(tile.getMultiblock().energy).getTextComponent())));
         addRenderableWidget(new GuiDynamicHorizontalRateBar(this, new IBarInfoHandler() {
-            @Override public Component getTooltip() { return Component.translatable("multiblock.mekanismarmory.progress",
-                  tile.kind() == MegastructureKind.FUSION ? tile.getMultiblock().ignitionTicks : tile.getMultiblock().progress % 200); }
+            @Override public Component getTooltip() {
+                var data = tile.getMultiblock();
+                if (corona) return charging(data);
+                if (data.kind == MegastructureKind.SYNTHESIS) return productionRate(data);
+                return data.lunar ? Component.translatable("multiblock.mekanismarmory.progress.lunar",
+                      data.processTicks(), ArmoryMultiblockData.LUNAR_TICKS)
+                      : Component.translatable("multiblock.mekanismarmory.progress", data.processTicks());
+            }
             @Override public double getLevel() { return tile.getMultiblock().scaledProgress(); }
-        }, 7, 112, 156, ColorFunction.scale(Color.rgbi(45, 45, 50), Color.rgbi(
+        }, 7, 130, 160, ColorFunction.scale(Color.rgbi(45, 45, 50), Color.rgbi(
               tile.kind().color >> 16 & 255, tile.kind().color >> 8 & 255, tile.kind().color & 255))));
-        addRenderableWidget(new MekanismButton(this, 7, 124, 54, 16, Component.translatable("multiblock.mekanismarmory.toggle"), (element, mx, my) -> choose(0)));
+        addRenderableWidget(new MekanismButton(this, 7, 112, 79, 16, Component.translatable("multiblock.mekanismarmory.toggle"),
+              (element, mx, my) -> choose(ArmoryMultiblockMenu.TOGGLE_POWER)));
+        addRenderableWidget(new MultiblockMuteButton(this, 112, () -> tile.getMultiblock().muted,
+              menu.containerId, ArmoryMultiblockMenu.TOGGLE_MUTE));
+    }
+    private static Component ratedPower(ArmoryMultiblockData data) {
+        if (data.kind == MegastructureKind.SYNTHESIS) {
+            return Component.translatable("multiblock.mekanismarmory.rate.antimatter_synthesis_array",
+                  data.synthesisRate(), EnergyDisplay.of(data.synthesisRate() * ArmoryMultiblockData.SYNTHESIS_ENERGY).getTextComponent());
+        }
+        return Component.translatable("multiblock.mekanismarmory.rate." + (data.lunar ? "lunar" : data.kind.id));
+    }
+    private static Component productionRate(ArmoryMultiblockData data) {
+        return Component.translatable("multiblock.mekanismarmory.synthesis.throughput", data.lastProduced, data.synthesisRate());
+    }
+    private static Component charging(ArmoryMultiblockData data) {
+        return Component.translatable("multiblock.mekanismarmory.corona.charging",
+              data.ignitionTicks, ArmoryMultiblockData.CORONA_IGNITION_TICKS);
     }
     private List<Component> statusLines() {
         var data = tile.getMultiblock(); List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("multiblock.mekanismarmory.status." + ArmoryMultiblockData.Status.values()[data.status].name().toLowerCase(java.util.Locale.ROOT)));
-        lines.add(Component.translatable("multiblock.mekanismarmory.power", EnergyDisplay.of(Math.abs(data.lastEnergy)).getTextComponent()));
-        if (tile.kind() == MegastructureKind.FUSION) lines.add(Component.translatable("multiblock.mekanismarmory.catalyst", data.catalystTicks));
-        else lines.add(Component.translatable("multiblock.mekanismarmory.production", data.lastProduced));
-        if (tile.isPort()) lines.add(Component.translatable(tile.mode().translationKey(tile.kind())));
+        var status = Component.translatable("multiblock.mekanismarmory.status." + ArmoryMultiblockData.Status.values()[data.status].name().toLowerCase(java.util.Locale.ROOT));
+        lines.add(status);
+        if (data.kind == MegastructureKind.CORONA) {
+            // GuiInnerScreen scales glyphs but reserves ten pixels per row even at a reduced text scale.
+            if (tile.isPort()) status.append(" · ").append(Component.translatable(tile.mode().translationKey(tile.kind())));
+            lines.add(data.ignitionTicks < ArmoryMultiblockData.CORONA_IGNITION_TICKS ? charging(data)
+                  : Component.translatable("multiblock.mekanismarmory.corona.generated", EnergyDisplay.of(Math.max(0, data.lastEnergy)).getTextComponent()));
+            lines.add(Component.translatable("multiblock.mekanismarmory.corona.exported", EnergyDisplay.of(data.lastExported).getTextComponent()));
+            lines.add(Component.translatable("multiblock.mekanismarmory.corona.fuel", data.inputTank.getStored()));
+            lines.add(Component.translatable("multiblock.mekanismarmory.corona.remaining", EnergyDisplay.of(data.generationRemaining).getTextComponent()));
+        } else {
+            lines.add(Component.translatable("multiblock.mekanismarmory.power", EnergyDisplay.of(Math.abs(data.lastEnergy)).getTextComponent()));
+            addProduction(lines, data);
+            if (tile.isPort()) lines.add(Component.translatable(tile.mode().translationKey(tile.kind())));
+        }
         return lines;
+    }
+    private void addProduction(List<Component> lines, ArmoryMultiblockData data) {
+        if (tile.kind() == MegastructureKind.FUSION) lines.add(Component.translatable("multiblock.mekanismarmory.catalyst", data.catalystTicks));
+        else if (data.kind == MegastructureKind.SYNTHESIS) {
+            lines.add(productionRate(data));
+            lines.add(Component.translatable("multiblock.mekanismarmory.synthesis.coils",
+                  Long.bitCount(data.focusCoilMask()), SynthesisCoils.SLOTS));
+        } else if (data.lunar) {
+            lines.add(Component.translatable("multiblock.mekanismarmory.parallel.lunar",
+                  data.lunarParallel == 0 ? data.lastProduced : data.lunarParallel, ArmoryMultiblockData.LUNAR_MAX_PARALLEL));
+            lines.add(Component.translatable("multiblock.mekanismarmory.progress.lunar", data.processTicks(), ArmoryMultiblockData.LUNAR_TICKS));
+        } else lines.add(Component.translatable("multiblock.mekanismarmory.production", data.lastProduced));
     }
     private boolean choose(int button) {
         if (minecraft == null || minecraft.gameMode == null) return false;

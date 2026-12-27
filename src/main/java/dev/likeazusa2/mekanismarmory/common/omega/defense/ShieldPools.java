@@ -4,6 +4,7 @@ import dev.likeazusa2.mekanismarmory.common.omega.OmegaArmorItem;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaShieldState;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.Kind;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -114,6 +115,7 @@ final class ShieldPools {
             OmegaShieldState updated = new OmegaShieldState(state.module() - fromModule, state.core() - fromCore,
                   OmegaDefense.SHIELD_RECOVERY_DELAY);
             OmegaDefense.writeShield(entity, updated);
+            if (updated.core() == 0 && updated.module() == 0) ArmorySounds.alarm(entity, ArmorySounds.OMEGA_SHIELD_BREAK);
         }
         return (float) Math.max(0.0D, remaining);
     }

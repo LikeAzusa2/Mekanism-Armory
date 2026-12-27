@@ -1,35 +1,31 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "AXA",
+    "CKC",
+    "TMT"
+  ],
+  "key": {
+    "A": {
       "item": "mekanism:pellet_antimatter"
     },
-    {
-      "item": "mekanism:pellet_antimatter"
-    },
-    {
+    "K": {
       "item": "mekanismarmory:antimatter_synthesis_array_casing"
     },
-    {
+    "M": {
       "item": "mekanism:laser_amplifier"
     },
-    {
+    "X": {
       "item": "mekanismarmory:dark_matter_seed"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
+    "C": {
+      "tag": "c:circuits/phase"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
-    },
-    {
-      "item": "mekanism:teleportation_core"
-    },
-    {
+    "T": {
       "item": "mekanism:teleportation_core"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:antimatter_synthesis_array_controller",
     "count": 1

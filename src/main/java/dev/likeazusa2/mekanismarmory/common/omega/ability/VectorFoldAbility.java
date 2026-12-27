@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.omega.ability;
 
 import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import java.util.Map;
 import java.util.WeakHashMap;
 import mekanism.api.event.MekanismTeleportEvent;
@@ -161,6 +162,8 @@ public final class VectorFoldAbility {
             OmegaEnergyBridge.refundFeet(player, cost - actualCost);
         }
         READY_AT.put(player, now(player) + COOLDOWN_TICKS);
+        ArmorySounds.at(level, from, ArmorySounds.OMEGA_FOLD_OUT, .45F);
+        ArmorySounds.play(player, ArmorySounds.OMEGA_FOLD_IN, .56F);
         return true;
     }
 

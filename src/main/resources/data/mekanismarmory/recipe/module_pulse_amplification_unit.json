@@ -3,15 +3,15 @@
   "category": "equipment",
   "pattern": [
     "ACA",
-    "PBP",
+    "PB ",
     " T "
   ],
   "key": {
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_resonant"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/phase"
     },
     "P": {
       "item": "mekanism:pellet_polonium"

@@ -8,6 +8,7 @@ import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork;
 import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.Intent;
 import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.Mark;
 import dev.likeazusa2.mekanismarmory.common.network.PistolNetwork.State;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.weapon.LoadingKind;
 import dev.likeazusa2.mekanismarmory.common.weapon.MagazineReloadPlan;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import mekanism.common.util.StorageUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -76,9 +76,9 @@ public final class PistolActions {
             s.reload = PistolReload.quote(player.getInventory(), s.weapon, intent.spare());
             s.start = now;
             if (s.reload == null) {
-                s.failure(player, PistolReload.failure(player.getInventory(), s.weapon, intent.spare()));
+                s.message(player, PistolReload.failure(player.getInventory(), s.weapon, intent.spare()), false);
             } else {
-                sound(player, SoundEvents.IRON_TRAPDOOR_OPEN, .38F, 1.75F);
+                sound(player, ArmorySounds.PISTOL_MAG_OUT.get(), .46F, 1F);
             }
             s.send(player, 0);
             return;
@@ -176,8 +176,7 @@ public final class PistolActions {
             s.committing = false;
         }
         if (spawned) {
-            sound(player, SoundEvents.AMETHYST_BLOCK_HIT, .95F, 1.18F + .11F * slot);
-            sound(player, SoundEvents.FIREWORK_ROCKET_SHOOT, .38F, 1.85F);
+            sound(player, ArmorySounds.PISTOL_FIRE.get(), .64F, .98F + .012F * slot);
         }
         return spawned;
     }
@@ -226,7 +225,7 @@ public final class PistolActions {
             } else if (now - s.start >= plan.duration()) {
                 ItemStack pistol = s.weapon;
                 plan.commit(player.getInventory(), mag -> PistolState.install(pistol, mag));
-                sound(player, SoundEvents.IRON_TRAPDOOR_CLOSE, .45F, 1.9F);
+                sound(player, ArmorySounds.PISTOL_MAG_IN.get(), .54F, 1F);
                 cancel(player);
             }
             return;
@@ -387,10 +386,18 @@ public final class PistolActions {
         }
 
         void failure(ServerPlayer player, String key) {
+            message(player, key, true);
+        }
+
+        void message(ServerPlayer player, String key, boolean firing) {
             long tick = now(player);
             if (tick >= nextMessage) {
                 nextMessage = tick + 12;
                 player.displayClientMessage(Component.translatable("message.mekanismarmory.pistol." + key), true);
+                if (firing) {
+                    if (key.equals("no_energy")) ArmorySounds.warning(player, ArmorySounds.WEAPON_POWER_LOW);
+                    else if (key.equals("no_ammo") || key.equals("no_magazine")) ArmorySounds.warning(player, ArmorySounds.WEAPON_EMPTY);
+                }
             }
         }
 

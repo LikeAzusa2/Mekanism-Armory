@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,active=false": {
+      "model": "mekanismarmory:block/factory/oxidizing/resonant"
+    },
+    "facing=east,active=false": {
+      "model": "mekanismarmory:block/factory/oxidizing/resonant",
+      "y": 90
+    },
+    "facing=south,active=false": {
+      "model": "mekanismarmory:block/factory/oxidizing/resonant",
+      "y": 180
+    },
+    "facing=west,active=false": {
+      "model": "mekanismarmory:block/factory/oxidizing/resonant",
+      "y": 270
+    },
+    "facing=north,active=true": {
+      "model": "mekanismarmory:block/factory/oxidizing/active/resonant"
+    },
+    "facing=east,active=true": {
+      "model": "mekanismarmory:block/factory/oxidizing/active/resonant",
+      "y": 90
+    },
+    "facing=south,active=true": {
+      "model": "mekanismarmory:block/factory/oxidizing/active/resonant",
+      "y": 180
+    },
+    "facing=west,active=true": {
+      "model": "mekanismarmory:block/factory/oxidizing/active/resonant",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "mekanism:ingot_refined_glowstone",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:radiance",
+    "amount": 80
+  }
+}

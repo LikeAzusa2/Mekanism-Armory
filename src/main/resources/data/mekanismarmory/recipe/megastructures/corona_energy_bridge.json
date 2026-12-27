@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "KWK",
+    "SAO"
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:corona_casing"
+    },
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "W": {
+      "item": "mekanism:ultimate_universal_cable"
+    },
+    "C": {
+      "tag": "c:circuits/radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:corona_energy_bridge",
+    "count": 8
+  }
+}

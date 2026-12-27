@@ -131,6 +131,11 @@ public final class MagazineReloadPlan {
         inventory.setChanged();
     }
 
+    /** Only for automatic reloads of the same ammunition. A different shell can change capacity. */
+    public boolean isRedundantSwap(int loadedRounds) {
+        return kind == LoadingKind.SWAP && oldMagazine.is(result.getItem()) && plannedRounds <= loadedRounds;
+    }
+
     public LoadingKind kind() { return kind; }
     public int plannedRounds() { return plannedRounds; }
     public int duration() { return duration; }

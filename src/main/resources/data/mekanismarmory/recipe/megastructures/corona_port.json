@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TWP",
+    "KCK"
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:corona_casing"
+    },
+    "T": {
+      "item": "mekanism:ultimate_chemical_tank"
+    },
+    "W": {
+      "item": "mekanism:ultimate_universal_cable"
+    },
+    "C": {
+      "tag": "c:circuits/radiant"
+    },
+    "P": {
+      "item": "mekanism:induction_port"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:corona_port",
+    "count": 2
+  }
+}

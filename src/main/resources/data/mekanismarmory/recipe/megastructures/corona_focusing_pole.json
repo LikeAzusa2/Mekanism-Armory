@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "BLB",
+    "APA"
+  ],
+  "key": {
+    "B": {
+      "item": "mekanismarmory:corona_energy_bridge"
+    },
+    "R": {
+      "item": "mekanismarmory:corona_induction_ring"
+    },
+    "L": {
+      "item": "mekanism:laser_amplifier"
+    },
+    "P": {
+      "item": "mekanism:advanced_induction_provider"
+    },
+    "C": {
+      "tag": "c:circuits/resonant"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:corona_focusing_pole",
+    "count": 1
+  }
+}

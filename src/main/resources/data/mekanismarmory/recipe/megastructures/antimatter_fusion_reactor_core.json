@@ -1,35 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "SPS",
+    "CKC",
+    "TST"
+  ],
+  "key": {
+    "K": {
       "item": "mekanismarmory:antimatter_fusion_reactor_casing"
     },
-    {
+    "P": {
       "item": "mekanism:sps_port"
     },
-    {
+    "S": {
       "item": "mekanism:supercharged_coil"
     },
-    {
-      "item": "mekanism:supercharged_coil"
+    "C": {
+      "tag": "c:circuits/resonant"
     },
-    {
-      "item": "mekanism:supercharged_coil"
-    },
-    {
-      "item": "mekanism:ultimate_control_circuit"
-    },
-    {
-      "item": "mekanism:ultimate_control_circuit"
-    },
-    {
-      "item": "mekanism:teleportation_core"
-    },
-    {
+    "T": {
       "item": "mekanism:teleportation_core"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:antimatter_fusion_reactor_core",
     "count": 1

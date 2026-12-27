@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/industrial_electric_pump"
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/industrial_electric_pump",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/industrial_electric_pump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/industrial_electric_pump",
+      "y": 270
+    }
+  }
+}

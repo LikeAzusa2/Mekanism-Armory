@@ -59,10 +59,28 @@ public final class ArmoryCreativeTabs {
               SniperState.setAmmoType(nullpointMagazine, SniperAmmoType.NULLPOINT);
               SniperState.setRounds(nullpointMagazine, SniperMagazineItem.CAPACITY);
               output.accept(nullpointMagazine);
+              output.accept(ArmoryIndustryRegistration.INDUSTRIAL_PUMP.asItem());
               output.accept(ArmoryIndustryRegistration.PRECISION_PROCESSOR.asItem());
               output.accept(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER.asItem());
               ArmoryIndustryItems.MATERIALS.forEach(material -> output.accept(material.asStack()));
+              output.accept(ArmoryItems.ALLOY_CARBURIZED.asStack());
+              output.accept(ArmoryItems.ALLOY_CONDUCTIVE.asStack());
+              output.accept(ArmoryItems.ALLOY_RADIANT.asStack());
+              output.accept(ArmoryItems.ALLOY_RESONANT.asStack());
+              output.accept(ArmoryItems.ALLOY_PHASE.asStack());
+              output.accept(ArmoryItems.ALLOY_SINGULARITY.asStack());
+              output.accept(ArmoryItems.RADIANT_CONTROL_CIRCUIT.asStack());
+              output.accept(ArmoryItems.RESONANT_CONTROL_CIRCUIT.asStack());
+              output.accept(ArmoryItems.PHASE_CONTROL_CIRCUIT.asStack());
+              output.accept(ArmoryItems.SINGULARITY_CONTROL_CIRCUIT.asStack());
+              output.accept(ArmoryItems.ENRICHED_RADIANCE.asStack());
+              output.accept(ArmoryItems.ENRICHED_POLONIUM.asStack());
+              output.accept(ArmoryItems.ENRICHED_ANTIMATTER.asStack());
+              output.accept(ArmoryItems.ENRICHED_DARK_MATTER.asStack());
               ArmoryMegastructures.PARTS.forEach(part -> output.accept(part.block.asItem()));
+              dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Distillation.display(output);
+              dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.Electrolysis.display(output);
+              dev.likeazusa2.mekanismarmory.common.multiblock.rotary.PhaseRotary.display(output);
               output.accept(ArmoryChemicals.DARK_MATTER_SEED.asStack());
               output.accept(ArmoryItems.MULTIBLOCK_BUILDER.asStack());
               for (var armor : ArmoryOmegaItems.ARMOR) {
@@ -81,6 +99,8 @@ public final class ArmoryCreativeTabs {
               PistolState.setRounds(fullStarMagazine, PistolState.CAPACITY);
               output.accept(fullStarMagazine);
               output.accept(ArmoryPistolItems.STAR_PULSE.asStack());
+              dev.likeazusa2.mekanismarmory.common.factory.ArmoryFactories.display(output);
+              dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines.display(output);
           })
           .build());
 

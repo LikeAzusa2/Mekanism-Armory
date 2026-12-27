@@ -1,35 +1,25 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "SPS",
+    "AXA",
+    "SPS"
+  ],
+  "key": {
+    "S": {
       "item": "mekanism:steel_casing"
     },
-    {
-      "item": "mekanism:steel_casing"
-    },
-    {
-      "item": "mekanism:steel_casing"
-    },
-    {
-      "item": "mekanism:steel_casing"
-    },
-    {
+    "P": {
       "item": "mekanism:hdpe_sheet"
     },
-    {
-      "item": "mekanism:hdpe_sheet"
-    },
-    {
+    "A": {
       "item": "mekanism:alloy_atomic"
     },
-    {
-      "item": "mekanism:alloy_atomic"
-    },
-    {
+    "X": {
       "item": "mekanism:sps_casing"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:dark_matter_condenser_casing",
     "count": 4

@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.item;
 
 import dev.likeazusa2.mekanismarmory.common.combat.ActiveAbilityRouter;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -19,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
@@ -83,7 +85,7 @@ public final class AtomicEdgeItem extends ItemEnergized implements IModuleContai
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (!attacker.level().isClientSide()) {
+        if (attacker.level() instanceof ServerLevel level) {
             IModule<ModuleAttackAmplificationUnit> module = getEnabledModule(stack, MekanismModules.ATTACK_AMPLIFICATION_UNIT);
             if (module != null) {
                 IEnergyContainer energy = StorageUtils.getEnergyContainer(stack, 0);
@@ -91,6 +93,7 @@ public final class AtomicEdgeItem extends ItemEnergized implements IModuleContai
                     energy.extract(attackEnergyCost(module.getCustomInstance().getDamage()), Action.EXECUTE, AutomationType.MANUAL);
                 }
             }
+            ArmorySounds.at(level, target.getBoundingBox().getCenter(), ArmorySounds.EDGE_STRIKE, .36F);
         }
         return true;
     }

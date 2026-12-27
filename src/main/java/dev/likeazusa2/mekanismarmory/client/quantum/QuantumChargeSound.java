@@ -1,12 +1,11 @@
 package dev.likeazusa2.mekanismarmory.client.quantum;
 
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -20,20 +19,13 @@ import java.util.UUID;
 /**
  * Client-only charge hum of the Quantum Judgment action.
  *
- * <p>Only vanilla sounds are reused, so no audio file, sound registry entry or language key is
- * added. One tickable instance exists per acting player and is tagged with the
+ * <p>One tickable instance exists per acting player and is tagged with the
  * action sequence: a late echo of an older sequence can never stop or restart the current one, and
  * a released or cancelled action can never resurrect its hum. The loop is stopped for every
  * terminal stage, for every client-side invalidation (death, spectator, weapon switch, level change,
  * disconnect) and on resource/sound reload, so no ghost charge can keep playing.</p>
  */
 public final class QuantumChargeSound {
-    /**
-     * Vanilla charge hum, referenced by its resource location so no sound event, registry entry or
-     * audio resource of this mod is needed.
-     */
-    static final SoundEvent CHARGE_LOOP = SoundEvent.createVariableRangeEvent(
-            ResourceLocation.withDefaultNamespace("block.beacon.ambient"));
     private static final float START_VOLUME = .16F;
     private static final float TARGET_VOLUME = .34F;
     private static final float START_PITCH = .82F;
@@ -173,7 +165,7 @@ public final class QuantumChargeSound {
         private boolean finished;
 
         private ChargeLoop(Player owner, int sequence, long startTick) {
-            super(CHARGE_LOOP, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+            super(ArmorySounds.QUANTUM_CHARGE.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
             this.player = owner.getUUID();
             this.owner = owner;
             this.sequence = sequence;

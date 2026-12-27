@@ -14,7 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
-/** Three independently reloadable materials. Intensity/shape are vertex data, never shared mutable uniforms. */
+/** Independently reloadable materials. Intensity/shape are vertex data, never shared mutable uniforms. */
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class IndustrialFieldMaterial {
     private static final EnumMap<MegastructureKind, ShaderInstance> SHADERS = new EnumMap<>(MegastructureKind.class);
@@ -28,6 +28,9 @@ public final class IndustrialFieldMaterial {
           .setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(false));
 
     @SubscribeEvent public static void register(RegisterShadersEvent event) throws IOException {
+        LiquidGlassRenderer.register(event);
+        LunarField.register(event);
+        LunarStreams.register(event);
         SHADERS.clear(); TYPES.clear(); singularity = null;
         for (MegastructureKind kind : MegastructureKind.values()) {
             event.registerShader(new ShaderInstance(event.getResourceProvider(),
@@ -43,6 +46,7 @@ public final class IndustrialFieldMaterial {
         return singularity;
     }
     public static RenderType packets() { return PACKETS; }
+    static ShaderInstance coronaShader() { return SHADERS.get(MegastructureKind.CORONA); }
     private static RenderType create(MegastructureKind kind, boolean opaque) {
         return RenderType.create("armory_industrial_" + kind + (opaque ? "_core" : ""), DefaultVertexFormat.POSITION_TEX_COLOR,
               VertexFormat.Mode.QUADS, 262144, false, !opaque, RenderType.CompositeState.builder()

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:phase_pressurized_tube"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_pressurized_tube",
+    "count": 8
+  }
+}

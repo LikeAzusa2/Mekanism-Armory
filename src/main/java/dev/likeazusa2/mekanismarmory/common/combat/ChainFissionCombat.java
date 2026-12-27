@@ -4,6 +4,7 @@ import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.module.ChainFissionUnit;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryModules;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -568,6 +569,7 @@ public final class ChainFissionCombat {
      */
     private static void spawnBlast(ServerLevel level, LivingEntity centre, double radius) {
         Vec3 origin = centre.getBoundingBox().getCenter();
+        ArmorySounds.at(level, origin, ArmorySounds.EDGE_FISSION, .76F);
         level.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y, origin.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 24,
               radius * 0.4D, 0.4D, radius * 0.4D, 0.05D);

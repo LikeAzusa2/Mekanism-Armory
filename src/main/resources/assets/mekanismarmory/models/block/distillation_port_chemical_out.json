@@ -1,0 +1,7 @@
+{
+  "parent": "mekanismarmory:block/distillation_port",
+  "textures": {
+    "0": "mekanismarmory:block/distillation_port_chemical_out",
+    "particle": "mekanismarmory:block/distillation_port_chemical_out"
+  }
+}

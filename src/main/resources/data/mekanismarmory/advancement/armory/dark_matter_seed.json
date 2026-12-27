@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:dark_matter_seed",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.dark_matter_seed.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.dark_matter_seed.description"
+    },
+    "announce_to_chat": false,
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:dark_matter_seed"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/condenser"
+}

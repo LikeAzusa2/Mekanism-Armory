@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "c:circuits/resonant",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanismarmory:phase",
+    "amount": 40
+  },
+  "output": {
+    "id": "mekanismarmory:phase_control_circuit",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

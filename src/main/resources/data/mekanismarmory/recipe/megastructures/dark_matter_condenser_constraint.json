@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SB",
+    "KA"
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:dark_matter_condenser_casing"
+    },
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "B": {
+      "item": "mekanism:alloy_atomic"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:dark_matter_condenser_constraint",
+    "count": 4
+  }
+}

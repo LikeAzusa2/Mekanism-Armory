@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:alloy_singularity",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.singularity_alloy.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.singularity_alloy.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_singularity"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/dark_matter_seed"
+}

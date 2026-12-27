@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "O O",
+    "TAT",
+    "S S"
+  ],
+  "key": {
+    "T": {
+      "item": "mekanism:thermal_evaporation_block"
+    },
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:distillation_casing",
+    "count": 8
+  }
+}

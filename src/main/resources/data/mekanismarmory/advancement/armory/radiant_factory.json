@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:radiant_infusing_factory",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.radiant_factory.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.radiant_factory.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#mekanismarmory:advancements/radiant_factory"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/radiant_alloy"
+}

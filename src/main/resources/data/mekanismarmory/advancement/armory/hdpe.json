@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanism:hdpe_sheet",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.hdpe.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.hdpe.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanism:hdpe_sheet"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

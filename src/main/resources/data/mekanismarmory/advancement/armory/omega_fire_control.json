@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:module_fire_control_servo_unit",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.omega_fire_control.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.omega_fire_control.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:module_fire_control_servo_unit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/omega"
+}

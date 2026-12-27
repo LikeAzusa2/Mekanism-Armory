@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SAS",
+    "OKO",
+    "SIS"
+  ],
+  "key": {
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "I": {
+      "item": "mekanism:alloy_infused"
+    },
+    "K": {
+      "item": "mekanism:steel_casing"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:corona_casing",
+    "count": 8
+  }
+}

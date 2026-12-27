@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.client.sniper;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.client.audio.ArmoryAudio;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
 import dev.likeazusa2.mekanismarmory.common.network.SniperImpactPayload;
 import dev.likeazusa2.mekanismarmory.common.network.SniperShotPayload;
@@ -39,7 +40,7 @@ public final class SniperSounds {
         sync();
         if (world == null) return;
         boolean charging = p.phase() == SniperPhase.CHARGING || p.phase() == SniperPhase.CHARGED;
-        if (!charging) { cancel(p.playerUuid()); return; }
+        if (!charging || ArmoryAudio.gain("sniper.charge") == 0) { cancel(p.playerUuid()); return; }
         Player player = world.getPlayerByUUID(p.playerUuid());
         if (player == null || player.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 32 * 32) return;
         long start = p.phaseStartTick() - (p.phase() == SniperPhase.CHARGED ? 30 : 0);

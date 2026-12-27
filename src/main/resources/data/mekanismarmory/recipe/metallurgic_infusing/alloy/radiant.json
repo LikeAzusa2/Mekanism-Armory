@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "mekanism:alloys/atomic",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanismarmory:radiance",
+    "amount": 10
+  },
+  "output": {
+    "id": "mekanismarmory:alloy_radiant",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

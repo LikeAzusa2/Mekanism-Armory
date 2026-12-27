@@ -80,8 +80,17 @@ public final class ArmoryMegastructures {
                 builder.internalMultiblock().with(new AttributeStateFacing(BlockStateProperties.FACING, FacePlacementType.SELECTED_FACE));
             } else {
                 builder.externalMultiblock().withGui(() -> family.menu, lang("name." + family.kind.id));
+                if (role == StructurePart.ARRAY_EMITTER) {
+                    builder.with(new AttributeStateFacing(BlockStateProperties.FACING, FacePlacementType.SELECTED_FACE));
+                }
                 if (role == StructurePart.PORT) builder.with(Attributes.ACTIVE);
                 if (role == StructurePart.CONTROLLER) {
+                    builder.withSound(switch (family.kind) {
+                        case FUSION -> ArmorySounds.MACHINE_FUSION;
+                        case CORONA -> ArmorySounds.MACHINE_CORONA;
+                        case SYNTHESIS -> ArmorySounds.MACHINE_SYNTHESIS;
+                        case CONDENSER -> ArmorySounds.MACHINE_CONDENSER;
+                    });
                     builder.with(new AttributeStateFacing(BlockStateProperties.FACING, FacePlacementType.SELECTED_FACE));
                 }
             }

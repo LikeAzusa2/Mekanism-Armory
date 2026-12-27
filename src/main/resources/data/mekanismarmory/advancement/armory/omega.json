@@ -1,0 +1,38 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:meka_omega_bodyarmor",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.omega.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.omega.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_omega_helmet",
+              "mekanismarmory:meka_omega_bodyarmor",
+              "mekanismarmory:meka_omega_leggings",
+              "mekanismarmory:meka_omega_boots"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/dark_matter_seed"
+}

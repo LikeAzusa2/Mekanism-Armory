@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,active=false": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/phase"
+    },
+    "facing=east,active=false": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/phase",
+      "y": 90
+    },
+    "facing=south,active=false": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/phase",
+      "y": 180
+    },
+    "facing=west,active=false": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/phase",
+      "y": 270
+    },
+    "facing=north,active=true": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/active/phase"
+    },
+    "facing=east,active=true": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/active/phase",
+      "y": 90
+    },
+    "facing=south,active=true": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/active/phase",
+      "y": 180
+    },
+    "facing=west,active=true": {
+      "model": "mekanismarmory:block/factory/pigment_extracting/active/phase",
+      "y": 270
+    }
+  }
+}

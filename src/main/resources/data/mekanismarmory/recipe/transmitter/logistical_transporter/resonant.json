@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:radiant_logistical_transporter"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:resonant_logistical_transporter",
+    "count": 8
+  }
+}

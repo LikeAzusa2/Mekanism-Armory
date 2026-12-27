@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:phase_rotary_casing"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:megastructures/phase_rotary_controller",
+      "mekanismarmory:megastructures/phase_rotary_port",
+      "mekanismarmory:megastructures/phase_rotary_glass"
+    ]
+  }
+}

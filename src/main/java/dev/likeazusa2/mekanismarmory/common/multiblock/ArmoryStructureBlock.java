@@ -24,7 +24,8 @@ public final class ArmoryStructureBlock extends BlockTile<TileEntityMekanism, Bl
     public ArmoryStructureBlock(ArmoryMegastructures.Part part) {
         super(part.type, properties -> {
             properties.sound(SoundType.METAL);
-            return part.role == StructurePart.GLASS || part.role.internal ? properties.noOcclusion() : properties;
+            return part.role == StructurePart.GLASS || (part.role.internal && part.role != StructurePart.FOCUS_COIL)
+                  || part.role == StructurePart.ARRAY_EMITTER ? properties.noOcclusion() : properties;
         });
         this.part = part;
         // States saved before terminals supported rotation had their display on top.
@@ -32,6 +33,25 @@ public final class ArmoryStructureBlock extends BlockTile<TileEntityMekanism, Bl
             registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
         }
     }
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moved) {
+        super.onPlace(state, level, pos, previous, moved);
+        // The array core is internal. Once unformed, its support no longer gets native interior checks.
+        if (!level.isClientSide && part.role == StructurePart.CORE && part.family.kind == MegastructureKind.CONDENSER
+              && !previous.is(this) && level.getBlockState(pos.below()).is(part.family.get(StructurePart.SUPPORT).block.get())
+              && level.getBlockEntity(pos.below()) instanceof ArmoryMultiblockTile support && support.getStructure().isValid()
+              && !support.getMultiblock().isFormed()) {
+            support.getStructure().markForUpdate(level, false);
+        }
+        // Orientation can invalidate the template without changing any graph nodes.
+        if (!level.isClientSide && previous.is(this) && (part.role == StructurePart.ARRAY_EMITTER
+              || part.family.kind == MegastructureKind.CORONA && part.role == StructurePart.CONTROLLER)
+              && state.getValue(BlockStateProperties.FACING) != previous.getValue(BlockStateProperties.FACING)
+              && level.getBlockEntity(pos) instanceof ArmoryMultiblockTile tile && tile.getStructure().isValid()) {
+            tile.getStructure().markForUpdate(level, false);
+        }
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
           InteractionHand hand, BlockHitResult hit) {

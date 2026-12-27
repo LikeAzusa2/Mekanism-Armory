@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:resonant_universal_cable"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_universal_cable",
+    "count": 8
+  }
+}

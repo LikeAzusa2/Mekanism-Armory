@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:alloy_resonant",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.resonant_alloy.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.resonant_alloy.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_resonant"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/radiant_alloy"
+}

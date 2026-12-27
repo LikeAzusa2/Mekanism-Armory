@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "mekanismarmory:block/megastructures/corona_controller_ctm"
+  }
+}

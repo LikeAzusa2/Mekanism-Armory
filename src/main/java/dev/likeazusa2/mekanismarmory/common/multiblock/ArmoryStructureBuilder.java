@@ -17,16 +17,51 @@ public final class ArmoryStructureBuilder {
 
     /** Anchor is the front lower-edge centre. The structure extends away from the player. */
     public static Result build(ServerLevel level, Player player, MegastructureKind kind, BlockPos anchor, Direction forward) {
+        return build(level, player, kind, anchor, forward, false);
+    }
+
+    public static Result build(ServerLevel level, Player player, MegastructureKind kind, BlockPos anchor, Direction forward, boolean lunar) {
         if (!player.isCreative() || player.isSpectator()) return new Result(false, "creative_only", anchor);
         if (!forward.getAxis().isHorizontal()) throw new IllegalArgumentException("Builder direction must be horizontal");
-        var plan = plan(kind, anchor, forward);
+        Map<BlockPos, Placement> plan;
+        if (kind == MegastructureKind.CORONA) {
+            var front = forward.getOpposite();
+            var corona = CoronaGenerator.plan(CoronaGenerator.base(anchor.above(), front), front);
+            if (level.isOutsideBuildHeight(corona.min()) || level.isOutsideBuildHeight(corona.max())
+                  || !level.getWorldBorder().isWithinBounds(corona.min()) || !level.getWorldBorder().isWithinBounds(corona.max())) {
+                return new Result(false, "bounds", anchor);
+            }
+            for (var pos : corona.clearance()) {
+                if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
+                if (!level.isEmptyBlock(pos)) return new Result(false, "occupied", pos);
+            }
+            var extra = corona.firstExtra(level);
+            if (extra != null) return new Result(false, "occupied", extra);
+            plan = new LinkedHashMap<>();
+            for (var cell : corona.cells()) plan.put(cell.pos(), new Placement(cell.pos(), cell.state(), cell.mode()));
+        } else if (lunar && kind == MegastructureKind.CONDENSER) {
+            plan = new LinkedHashMap<>();
+            var array = LunarArray.plan(anchor.relative(forward, 12), forward.getOpposite());
+            for (var cell : array.cells()) plan.put(cell.pos(), new Placement(cell.pos(), cell.state(), cell.mode()));
+            for (var offset : LunarArray.clearance()) {
+                BlockPos pos = array.base().offset(offset);
+                if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
+                if (!level.isEmptyBlock(pos)) return new Result(false, "occupied", pos);
+            }
+        } else plan = plan(kind, anchor, forward);
         // Validate the complete volume before placing even the first block; existing inventories are never replaced.
-        for (var placement : plan.values()) {
+        for (var it = plan.values().iterator(); it.hasNext();) {
+            var placement = it.next();
             BlockPos pos = placement.pos;
             if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) return new Result(false, "bounds", pos);
             if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
             if (!level.mayInteract(player, pos)) return new Result(false, "protected", pos);
             BlockState existing = level.getBlockState(pos);
+            // Keep an installed upgrade and its block entity. Never supply free coils or accept them outside the slots.
+            if (placement.focusSlot && existing.is(ArmoryMegastructures.family(kind).get(StructurePart.FOCUS_COIL).block.get())) {
+                it.remove();
+                continue;
+            }
             if (existing.hasBlockEntity() || !existing.canBeReplaced()) return new Result(false, "occupied", pos);
         }
         for (var placement : plan.values()) {
@@ -37,19 +72,18 @@ public final class ArmoryStructureBuilder {
                 if (!(level.getBlockEntity(placement.pos) instanceof ArmoryMultiblockTile port)) {
                     throw new IllegalStateException("Builder port did not create its registered tile at " + placement.pos);
                 }
-                port.setPortMode(placement.portMode);
+                port.setPortMode(placement.portMode, false);
             }
         }
         // Native world ticks perform formation. Do not force formed state or seed a temporary inventory.
-        return new Result(true, "built", anchor.above());
+        return new Result(true, "built", lunar && kind == MegastructureKind.CONDENSER ? anchor.relative(forward, 3) : anchor.above());
     }
 
     private static Map<BlockPos, Placement> plan(MegastructureKind kind, BlockPos anchor, Direction forward) {
         var parts = ArmoryMegastructures.family(kind);
         Map<BlockPos, Placement> result = new LinkedHashMap<>();
         for (int x = 0; x < kind.sizeX; x++) for (int y = 0; y < kind.sizeY; y++) for (int z = 0; z < kind.sizeZ; z++) {
-            int edges = (x == 0 || x == kind.sizeX - 1 ? 1 : 0) + (y == 0 || y == kind.sizeY - 1 ? 1 : 0)
-                  + (z == 0 || z == kind.sizeZ - 1 ? 1 : 0);
+            int edges = kind.edges(x, y, z, false);
             BlockState state = edges == 0 ? Blocks.AIR.defaultBlockState()
                   : parts.get(edges >= 2 ? StructurePart.CASING : StructurePart.GLASS).block.get().defaultBlockState();
             put(result, kind, anchor, forward, new BlockPos(x, y, z), state, null);
@@ -83,7 +117,9 @@ public final class ArmoryStructureBuilder {
           BlockPos local, BlockState state, ArmoryPortMode mode) {
         BlockPos pos = anchor.relative(forward.getCounterClockWise(), local.getX() - kind.sizeX / 2)
               .above(local.getY()).relative(forward, local.getZ());
-        result.put(pos, new Placement(pos, state, mode));
+        // local is still in the unrotated template. pos already includes the player's build direction.
+        boolean focusSlot = kind == MegastructureKind.SYNTHESIS && state.isAir() && SynthesisCoils.slot(local, false) >= 0;
+        result.put(pos, new Placement(pos, state, mode, focusSlot));
     }
 
     private static Direction rotate(Direction direction, Direction forward) {
@@ -96,6 +132,10 @@ public final class ArmoryStructureBuilder {
         };
     }
 
-    private record Placement(BlockPos pos, BlockState state, ArmoryPortMode portMode) { }
+    private record Placement(BlockPos pos, BlockState state, ArmoryPortMode portMode, boolean focusSlot) {
+        Placement(BlockPos pos, BlockState state, ArmoryPortMode portMode) {
+            this(pos, state, portMode, false);
+        }
+    }
     public record Result(boolean success, String message, BlockPos pos) { }
 }

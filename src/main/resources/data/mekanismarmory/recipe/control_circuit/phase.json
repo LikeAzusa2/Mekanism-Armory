@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    },
+    "C": {
+      "tag": "c:circuits/resonant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_control_circuit",
+    "count": 1
+  }
+}

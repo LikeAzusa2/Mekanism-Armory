@@ -14,13 +14,13 @@
       "item": "mekanism:teleportation_core"
     },
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_phase"
     },
     "X": {
       "item": "mekanismarmory:dark_matter_seed"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/phase"
     },
     "B": {
       "item": "mekanism:module_base"

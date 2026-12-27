@@ -14,13 +14,13 @@
       "item": "minecraft:glass"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/radiant"
     },
     "E": {
       "item": "mekanism:elite_control_circuit"
     },
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_radiant"
     },
     "X": {
       "item": "mekanismarmory:dark_matter_seed"

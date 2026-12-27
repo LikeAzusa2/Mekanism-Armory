@@ -1,6 +1,8 @@
 package dev.likeazusa2.mekanismarmory.common.combat;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperEntities;
+import dev.likeazusa2.mekanismarmory.common.sniper.NullpointImpact;
 import dev.likeazusa2.mekanismarmory.mixin.QuantumExecutionCreditAccessor;
 import dev.likeazusa2.mekanismarmory.mixin.QuantumExecutionHealthAccessor;
 import java.util.IdentityHashMap;
@@ -264,6 +266,13 @@ public final class QuantumExecutionDeathLogic {
         Attempt attempt = find(target, source);
         if (attempt != null) {
             attempt.confirmed = true;
+        }
+        // Bind the delayed removal effects to this confirmed death, never to a vetoed attempt.
+        if (attempt != null && source.is(NullpointImpact.DAMAGE_TYPE)) {
+            target.setData(ArmorySniperEntities.NULLPOINT_DEATH, true);
+        } else if (target.hasData(ArmorySniperEntities.NULLPOINT_DEATH)) {
+            // A mod may resurrect the same entity instance and it can die normally later.
+            target.removeData(ArmorySniperEntities.NULLPOINT_DEATH);
         }
     }
 

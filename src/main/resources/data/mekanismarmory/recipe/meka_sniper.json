@@ -4,17 +4,17 @@
   "pattern": [
     "CoC",
     "PLP",
-    "AEA"
+    " EA"
   ],
   "key": {
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/resonant"
     },
     "o": {
       "item": "mekanism:configurator"
     },
     "P": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_resonant"
     },
     "L": {
       "item": "mekanism:laser"

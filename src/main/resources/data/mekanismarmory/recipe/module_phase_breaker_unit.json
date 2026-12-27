@@ -14,7 +14,7 @@
       "item": "minecraft:anvil"
     },
     "R": {
-      "item": "mekanism:alloy_reinforced"
+      "item": "mekanismarmory:alloy_carburized"
     },
     "B": {
       "item": "mekanism:module_base"

@@ -3,6 +3,7 @@ package dev.likeazusa2.mekanismarmory.client.jei;
 import com.mojang.serialization.Codec;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockData;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
+import dev.likeazusa2.mekanismarmory.common.multiblock.SynthesisCoils;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.client.gui.element.GuiElement;
@@ -53,6 +54,12 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
         super(helper, type, Component.translatable("jei.mekanismarmory.multiblock.category." + kind.id),
               helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, icon), 0, 0, 196, 86);
         switch (kind) {
+            case CORONA -> {
+                inputs.add(chemicalGauge(DataType.INPUT, 6, 13));
+                screen = addElement(new GuiInnerScreen(this, 27, 13, 142, 60, this::statusLines).spacing(1));
+                output = null;
+                energy = addElement(GuiEnergyGauge.getDummy(GaugeType.STANDARD.with(DataType.OUTPUT), this, 172, 13));
+            }
             case FUSION -> {
                 // The generator layout keeps fuels at the left and generated energy at the right.
                 inputs.add(chemicalGauge(DataType.INPUT_1, 6, 13));
@@ -93,16 +100,17 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
             return List.of();
         }
         MultiblockRecipeView recipe = currentRecipe;
-        if (recipe.kind == MegastructureKind.FUSION) {
+        if (recipe.kind == MegastructureKind.FUSION || recipe.kind == MegastructureKind.CORONA) {
             return List.of(MekanismLang.STATUS.translate(MekanismLang.ACTIVE),
                   Component.translatable("jei.mekanismarmory.multiblock.label." + recipe.name),
                   Component.translatable("jei.mekanismarmory.generation", EnergyDisplay.of(recipe.energyPerTick).getTextComponent()),
                   Component.translatable("jei.mekanismarmory.energy_output", EnergyDisplay.of(recipe.energy()).getTextComponent()),
                   MekanismLang.TICKS_REQUIRED.translate(recipe.ticks));
         }
-        return List.of(MekanismLang.STATUS.translate(MekanismLang.ACTIVE),
-              MekanismLang.SPS_ENERGY_INPUT.translate(EnergyDisplay.of(recipe.energyPerTick * 10).getTextComponent()),
-              MekanismLang.PROCESS_RATE_MB.translate(10.0));
+        return List.of(Component.translatable("jei.mekanismarmory.multiblock.label.synthesis", SynthesisCoils.BASE_RATE),
+              Component.translatable("jei.mekanismarmory.synthesis.boost", SynthesisCoils.PER_COIL),
+              Component.translatable("jei.mekanismarmory.synthesis.full", SynthesisCoils.SLOTS, SynthesisCoils.FULL_BONUS),
+              Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE));
     }
 
     @Override
@@ -146,20 +154,23 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
 
     @Override
     public void getTooltip(ITooltipBuilder tooltip, MultiblockRecipeView recipe, IRecipeSlotsView slots, double mouseX, double mouseY) {
-        boolean generates = recipe.kind == MegastructureKind.FUSION;
+        boolean corona = recipe.kind == MegastructureKind.CORONA;
+        boolean generates = recipe.kind == MegastructureKind.FUSION || corona;
         if (energy != null && energy.isMouseOver(mouseX, mouseY) || screen != null && screen.isMouseOverRecipeViewerArea(mouseX, mouseY)) {
             tooltip.add(Component.translatable("jei.mekanismarmory." + (generates ? "generation" : "energy"),
                   EnergyDisplay.of(recipe.energyPerTick).getTextComponent()));
             tooltip.add(Component.translatable("jei.mekanismarmory." + (generates ? "energy_output" : "energy"),
                   EnergyDisplay.of(recipe.energy()).getTextComponent()));
             if (generates) {
-                tooltip.add(Component.translatable("jei.mekanismarmory.ignition_time", 200));
+                int ticks = corona ? ArmoryMultiblockData.CORONA_IGNITION_TICKS : 200;
+                long cost = corona ? ArmoryMultiblockData.CORONA_IGNITION_ENERGY : ArmoryMultiblockData.IGNITION_ENERGY;
+                tooltip.add(Component.translatable("jei.mekanismarmory.ignition_time", ticks));
                 tooltip.add(Component.translatable("jei.mekanismarmory.ignition_energy",
-                      EnergyDisplay.of(ArmoryMultiblockData.IGNITION_ENERGY * 200).getTextComponent()));
+                      EnergyDisplay.of(cost * ticks).getTextComponent()));
             } else if (recipe.kind == MegastructureKind.SYNTHESIS) {
-                tooltip.add(Component.translatable("jei.mekanismarmory.max_rate", 10));
+                tooltip.add(Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE));
                 tooltip.add(Component.translatable("jei.mekanismarmory.max_consumption",
-                      EnergyDisplay.of(recipe.energyPerTick * 10).getTextComponent()));
+                      EnergyDisplay.of(recipe.energyPerTick * SynthesisCoils.MAX_RATE).getTextComponent()));
             }
         }
         if (rateBar.isMouseOver(mouseX, mouseY) || arrows.stream().anyMatch(arrow -> arrow.isMouseOver(mouseX, mouseY))) {
@@ -169,6 +180,10 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
                 tooltip.add(Component.translatable("jei.mekanismarmory.consumption",
                       EnergyDisplay.of(recipe.energyPerTick).getTextComponent()));
                 tooltip.add(Component.translatable("jei.mekanismarmory.energy", EnergyDisplay.of(recipe.energy()).getTextComponent()));
+            }
+            if (recipe.kind == MegastructureKind.CONDENSER) {
+                tooltip.add(Component.translatable("jei.mekanismarmory.lunar_rate",
+                      ArmoryMultiblockData.LUNAR_TICKS, ArmoryMultiblockData.LUNAR_MAX_PARALLEL));
             }
         }
     }

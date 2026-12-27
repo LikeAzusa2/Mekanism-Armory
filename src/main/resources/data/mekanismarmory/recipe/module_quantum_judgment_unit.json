@@ -23,7 +23,7 @@
       "item": "mekanism:module_base"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/singularity"
     }
   },
   "result": {

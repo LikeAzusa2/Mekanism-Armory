@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/transmitter/large/mechanical_pipe/ultimate",
+  "textures": {
+    "side": "mekanism:block/models/multipart/ultimate_mechanical_pipe_vertical_armory_singularity",
+    "center_down": "mekanism:block/models/multipart/ultimate_mechanical_pipe_armory_singularity",
+    "side_opaque": "mekanism:block/models/multipart/opaque/ultimate_mechanical_pipe_vertical_armory_singularity",
+    "center_opaque": "mekanism:block/models/multipart/opaque/ultimate_mechanical_pipe_armory_singularity"
+  }
+}

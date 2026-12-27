@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "item": "mekanism:pellet_antimatter",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:enriched_antimatter",
+    "count": 1
+  }
+}

@@ -3,15 +3,11 @@
   "machine": "assembler",
   "inputs": [
     {
-      "item": "mekanism:alloy_atomic",
+      "item": "mekanismarmory:alloy_resonant",
       "count": 2
     },
     {
-      "item": "mekanism:ultimate_control_circuit",
-      "count": 1
-    },
-    {
-      "item": "mekanism:pellet_polonium",
+      "item": "mekanismarmory:resonant_control_circuit",
       "count": 1
     },
     {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "C": {
+      "tag": "c:circuits/phase"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_control_circuit",
+    "count": 1
+  }
+}

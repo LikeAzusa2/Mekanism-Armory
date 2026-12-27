@@ -1,23 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    " C ",
+    "AKB",
+    " D "
+  ],
+  "key": {
+    "K": {
       "item": "mekanismarmory:antimatter_synthesis_array_casing"
     },
-    {
+    "D": {
       "item": "mekanism:laser_amplifier"
     },
-    {
-      "item": "mekanism:alloy_atomic"
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
     },
-    {
-      "item": "mekanism:alloy_atomic"
+    "B": {
+      "item": "mekanismarmory:alloy_radiant"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
+    "C": {
+      "tag": "c:circuits/radiant"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:antimatter_synthesis_array_coil",
     "count": 1

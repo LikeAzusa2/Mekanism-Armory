@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:alloy_carburized",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.industrial_alloys.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.industrial_alloys.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_carburized",
+              "mekanismarmory:alloy_conductive"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

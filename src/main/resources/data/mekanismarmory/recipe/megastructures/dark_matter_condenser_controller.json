@@ -1,35 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "ACA",
+    "CKC",
+    "TMT"
+  ],
+  "key": {
+    "A": {
       "item": "mekanism:pellet_antimatter"
     },
-    {
-      "item": "mekanism:pellet_antimatter"
-    },
-    {
+    "K": {
       "item": "mekanismarmory:dark_matter_condenser_casing"
     },
-    {
+    "M": {
       "item": "mekanism:sps_port"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
+    "C": {
+      "tag": "c:circuits/phase"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
-    },
-    {
-      "item": "mekanism:ultimate_control_circuit"
-    },
-    {
-      "item": "mekanism:teleportation_core"
-    },
-    {
+    "T": {
       "item": "mekanism:teleportation_core"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:dark_matter_condenser_controller",
     "count": 1

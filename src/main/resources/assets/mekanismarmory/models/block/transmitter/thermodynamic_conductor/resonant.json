@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/transmitter/small/thermodynamic_conductor/ultimate",
+  "textures": {
+    "side": "mekanism:block/models/multipart/ultimate_thermodynamic_conductor_vertical_armory_resonant",
+    "center_down": "mekanism:block/models/multipart/ultimate_thermodynamic_conductor_armory_resonant",
+    "side_opaque": "mekanism:block/models/multipart/opaque/ultimate_thermodynamic_conductor_vertical_armory_resonant",
+    "center_opaque": "mekanism:block/models/multipart/ultimate_thermodynamic_conductor_armory_resonant"
+  }
+}

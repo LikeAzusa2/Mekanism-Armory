@@ -18,7 +18,8 @@ public enum MultiblockRecipeView {
     FUSION(MegastructureKind.FUSION, "fusion", 1, ArmoryMultiblockData.FUSION_BASE),
     FUSION_CATALYZED(MegastructureKind.FUSION, "fusion_catalyzed", 200, ArmoryMultiblockData.FUSION_BOOST),
     SYNTHESIS(MegastructureKind.SYNTHESIS, "synthesis", 1, ArmoryMultiblockData.SYNTHESIS_ENERGY),
-    CONDENSER(MegastructureKind.CONDENSER, "condenser", 200, ArmoryMultiblockData.CONDENSER_ENERGY);
+    CONDENSER(MegastructureKind.CONDENSER, "condenser", 200, ArmoryMultiblockData.CONDENSER_ENERGY),
+    CORONA(MegastructureKind.CORONA, "corona", 6, ArmoryMultiblockData.CORONA_RATE);
 
     public static final Codec<MultiblockRecipeView> CODEC = Codec.STRING.comapFlatMap(name -> Arrays.stream(values())
           .filter(recipe -> recipe.name.equals(name)).findFirst().map(DataResult::success)
@@ -46,13 +47,14 @@ public enum MultiblockRecipeView {
             case FUSION_CATALYZED -> List.of(GeneratorsChemicals.DEUTERIUM.asStack(10_000),
                   GeneratorsChemicals.TRITIUM.asStack(10_000), MekanismChemicals.ANTIMATTER.asStack(1));
             case SYNTHESIS -> List.of(MekanismChemicals.HYDROGEN.asStack(100));
+            case CORONA -> List.of(ArmoryChemicals.DARK_MATTER.asStack(1));
             case CONDENSER -> List.of(MekanismChemicals.ANTIMATTER.asStack(1_000), MekanismChemicals.LITHIUM.asStack(10_000));
         };
     }
 
     public ChemicalStack output() {
         return switch (kind) {
-            case FUSION -> ChemicalStack.EMPTY;
+            case FUSION, CORONA -> ChemicalStack.EMPTY;
             case SYNTHESIS -> MekanismChemicals.ANTIMATTER.asStack(1);
             case CONDENSER -> ArmoryChemicals.DARK_MATTER.asStack(1);
         };

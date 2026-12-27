@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:antimatter_fusion_reactor_controller",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.fusion_reactor.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.fusion_reactor.description"
+    },
+    "announce_to_chat": false,
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:antimatter_fusion_reactor_controller"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/root"
+}

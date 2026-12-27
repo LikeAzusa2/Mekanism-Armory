@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "mekanismarmory:enriched_radiance",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:radiance",
+    "amount": 160
+  }
+}

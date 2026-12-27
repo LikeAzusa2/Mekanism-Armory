@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/transmitter/small/pressurized_tube/ultimate",
+  "textures": {
+    "side": "mekanism:block/models/multipart/ultimate_pressurized_tube_vertical_armory_singularity",
+    "center_down": "mekanism:block/models/multipart/ultimate_pressurized_tube_armory_singularity",
+    "side_opaque": "mekanism:block/models/multipart/opaque/ultimate_pressurized_tube_vertical_armory_singularity",
+    "center_opaque": "mekanism:block/models/multipart/ultimate_pressurized_tube_armory_singularity"
+  }
+}

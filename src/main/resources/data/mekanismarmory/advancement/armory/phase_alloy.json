@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:alloy_phase",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.phase_alloy.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.phase_alloy.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:alloy_phase"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/resonant_alloy"
+}

@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekmm"
+    }
+  ],
+  "type": "mekanismarmory:factory_upgrade",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPD",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "C": {
+      "tag": "c:circuits/singularity"
+    },
+    "B": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "P": {
+      "item": "mekanismarmory:phase_painting_factory"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_painting_factory",
+    "count": 1
+  }
+}

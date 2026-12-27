@@ -1,0 +1,7 @@
+{
+  "parent": "mekanismarmory:block/electrolytic_port",
+  "textures": {
+    "0": "mekanismarmory:block/electrolytic_port_fluid",
+    "particle": "mekanismarmory:block/electrolytic_port_fluid"
+  }
+}

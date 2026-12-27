@@ -11,6 +11,7 @@ import dev.likeazusa2.mekanismarmory.client.weapon.WeaponArmArmor;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.network.QuantumAnimationPayload;
 import dev.likeazusa2.mekanismarmory.common.network.QuantumCutPayload;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -25,7 +26,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -68,9 +68,6 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
 public final class QuantumSlashRenderer {
-    /** One vanilla, unmodified success sound: a single sweep whoosh per accepted release. */
-    private static final SoundEvent RELEASE_SOUND = SoundEvent.createVariableRangeEvent(
-            ResourceLocation.withDefaultNamespace("entity.player.attack.sweep"));
     private static final float RELEASE_SOUND_RANGE = 48F;
     /** A start whose authoritative tick is older than this is a stale receipt, not a new action. */
     private static final long MAX_START_AGE = 40L;
@@ -224,7 +221,7 @@ public final class QuantumSlashRenderer {
         if (local != null && local.distanceToSqr(player) > RELEASE_SOUND_RANGE * RELEASE_SOUND_RANGE) {
             return;
         }
-        level.playLocalSound(player.getX(), player.getY(), player.getZ(), RELEASE_SOUND, SoundSource.PLAYERS, 1F, 1F, false);
+        level.playLocalSound(player.getX(), player.getY(), player.getZ(), ArmorySounds.QUANTUM_RELEASE.get(), SoundSource.PLAYERS, 1F, 1F, false);
     }
 
     // ------------------------------------------------------------------ first person

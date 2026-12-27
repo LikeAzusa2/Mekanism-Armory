@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GEG",
+    "KPK",
+    "A A"
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:corona_casing"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "G": {
+      "item": "mekanism:ingot_refined_glowstone"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "P": {
+      "item": "mekanism:basic_induction_provider"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:corona_induction_ring",
+    "count": 8
+  }
+}

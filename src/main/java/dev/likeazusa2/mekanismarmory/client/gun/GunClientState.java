@@ -180,24 +180,10 @@ public final class GunClientState {
             state.replacementCapacity = payload.replacementCapacity();
             state.mode = payload.mode();
             int remaining = payload.remainingTicks();
-            boolean wasReloading = state.reloading;
-            if (!wasReloading) {
-                //A new authoritative reload: its receipt value is the whole countdown.
-                state.total = Math.max(payload.totalTicks(), 1);
-            } else {
-                state.total = Math.max(payload.totalTicks(), 1);
-            }
+            state.total = Math.max(payload.totalTicks(), 1);
             state.reloading = true;
             state.remainingAtReceipt = remaining;
             state.reloadStamp = now;
-            if (!wasReloading) {
-                //Exactly one reload sound on the transition into reloading; progress updates that keep reloading=true never
-                //replay it. Played at the shooter's real position so local and observer clients are spatially correct.
-                Entity shooter = level.getEntity(payload.shooterId());
-                if (shooter != null) {
-                    GunSounds.playReload(level, shooter.getX(), shooter.getY(), shooter.getZ());
-                }
-            }
         } else {
             state.reloading = false;
             state.remainingAtReceipt = 0;

@@ -1,20 +1,24 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "TC",
+    "KW"
+  ],
+  "key": {
+    "K": {
       "item": "mekanismarmory:dark_matter_condenser_casing"
     },
-    {
+    "T": {
       "item": "mekanism:ultimate_chemical_tank"
     },
-    {
+    "W": {
       "item": "mekanism:ultimate_universal_cable"
     },
-    {
-      "item": "mekanism:ultimate_control_circuit"
+    "C": {
+      "tag": "c:circuits/radiant"
     }
-  ],
+  },
   "result": {
     "id": "mekanismarmory:dark_matter_condenser_port",
     "count": 1

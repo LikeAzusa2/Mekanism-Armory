@@ -38,10 +38,8 @@ import org.jetbrains.annotations.Nullable;
  * segment, and the nearer of the two wins, which is why a projectile that stops on a wall can never also hit an entity that
  * stands behind that wall, and a projectile that hits an entity in front of a wall reports the entity.
  *
- * <p>The block clip never crosses terrain that is not loaded. The segment is walked chunk by chunk, and the clip of one
- * step is truncated just before the next chunk boundary. The next chunk is only entered when {@link Level#hasChunk(int, int)}
- * says it is loaded, so no clip and no block state read can ever force a chunk to load or pass through an unloaded gap. A
- * segment that leaves the loaded world is reported as a miss at the exact boundary.
+ * <p>The block clip walks the chunk grid to find the first unloaded boundary, then clips the contiguous loaded
+ * segment once. Even neighbor and shape lookups use a loaded-only view.
  *
  * <p>Multipart entities ({@link PartEntity}, which also covers the dragon parts of vanilla, because they are NeoForge part
  * entities) are handled explicitly: {@link Level#getEntities(Entity, AABB, Predicate)} adds the parts of the loaded part
@@ -57,8 +55,6 @@ public final class GunCollision {
      * arrow would hit.
      */
     public static final double DEFAULT_INFLATION = 0.3D;
-
-    private static final double EPSILON = 1.0E-4D;
 
     private GunCollision() {
     }
@@ -170,64 +166,33 @@ public final class GunCollision {
      * {@return the nearest block collision of the loaded part of the segment, or {@code null} when the segment starts in
      *         unloaded terrain}.
      *
-     * <p>The segment is walked one chunk at a time. Each step is clipped only up to a position just before the next chunk
-     * boundary, then the next chunk is checked with {@link Level#hasChunk(int, int)} before it is entered. An unloaded chunk
-     * therefore truncates the result at the real boundary. Native clipping also pads its endpoints, so every block, fluid
-     * and shape-neighbor read uses a loaded-only view, including reads just outside an exact chunk boundary.
-     *
-     * @param level level to clip in
-     * @param from  segment start
-     * @param to    segment end
+     * <p>Only shorten the segment at missing terrain. Restarting a clip just past a loaded chunk boundary
+     * starts inside the wall when its face is on that boundary and gives a false inside-block hit.
      */
     @Nullable
     private static BlockHitResult clipBlocks(Level level, Vec3 from, Vec3 to) {
-        BlockGetter blocks = new LoadedBlockView(level);
-        Vec3 cursor = from;
-        Vec3 delta = to.subtract(from);
-        double lengthSquared = delta.lengthSqr();
-        if (lengthSquared < 1.0E-12D) {
-            if (!isLoaded(level, cursor)) {
-                return null;
-            }
-            return blocks.clip(new ClipContext(cursor, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                  CollisionContext.empty()));
-        }
-        Vec3 direction = delta.scale(1.0D / Math.sqrt(lengthSquared));
-        //A tick is short and the range is bounded, but a malformed huge segment must not spin here either
+        if (!isLoaded(level, from)) return null;
+        Vec3 end = loadedEnd(level, from, to);
+        if (end.equals(from)) return BlockHitResult.miss(from, Direction.UP, BlockPos.containing(from));
+        return new LoadedBlockView(level).clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+              CollisionContext.empty()));
+    }
+
+    /** Parametric chunk traversal. At a corner both coordinates advance at the same time. */
+    private static Vec3 loadedEnd(Level level, Vec3 from, Vec3 to) {
+        int x = Mth.floor(from.x) >> 4, z = Mth.floor(from.z) >> 4;
+        double dx = to.x - from.x, dz = to.z - from.z;
+        int stepX = Mth.sign(dx), stepZ = Mth.sign(dz);
         for (int guard = 0; guard < 512; guard++) {
-            if (!isLoaded(level, cursor)) {
-                return null;
-            }
-            Vec3 limit = chunkExit(cursor, to);
-            if (limit == null) {
-                //The segment ends inside the current chunk, which is loaded
-                return blocks.clip(new ClipContext(cursor, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                      CollisionContext.empty()));
-            }
-            //Keep the geometric segment inside this chunk; the view also guards native traversal's endpoint padding.
-            Vec3 inside = limit.subtract(direction.scale(EPSILON));
-            BlockHitResult result;
-            if (inside.distanceToSqr(cursor) <= 1.0E-12D) {
-                result = BlockHitResult.miss(cursor, Direction.UP, BlockPos.containing(cursor));
-            } else {
-                result = blocks.clip(new ClipContext(cursor, inside, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                      CollisionContext.empty()));
-            }
-            if (result.getType() != HitResult.Type.MISS) {
-                return result;
-            }
-            Vec3 next = limit.add(direction.scale(EPSILON));
-            if (!isLoaded(level, next)) {
-                //The next chunk is not loaded: the real truncated end of this sweep is the boundary, and nothing beyond it is
-                //read, clipped or returned
-                return BlockHitResult.miss(limit, Direction.UP, BlockPos.containing(cursor));
-            }
-            if (next.distanceToSqr(cursor) < 1.0E-9D) {
-                return BlockHitResult.miss(cursor, Direction.UP, BlockPos.containing(cursor));
-            }
-            cursor = next;
+            double tx = stepX == 0 ? Double.POSITIVE_INFINITY : ((x + (stepX > 0 ? 1 : 0)) * 16.0 - from.x) / dx;
+            double tz = stepZ == 0 ? Double.POSITIVE_INFINITY : ((z + (stepZ > 0 ? 1 : 0)) * 16.0 - from.z) / dz;
+            double t = Math.min(tx, tz);
+            if (t >= 1) return to;
+            if (tx <= tz) x += stepX;
+            if (tz <= tx) z += stepZ;
+            if (!level.hasChunk(x, z) || guard == 511) return from.lerp(to, t);
         }
-        return BlockHitResult.miss(cursor, Direction.UP, BlockPos.containing(cursor));
+        return from;
     }
 
     /** Native clipping and collision shapes can inspect adjacent positions; none of those reads may request a chunk. */
@@ -272,39 +237,6 @@ public final class GunCollision {
      */
     public static boolean isLoaded(Level level, Vec3 position) {
         return level.hasChunk(Mth.floor(position.x) >> 4, Mth.floor(position.z) >> 4);
-    }
-
-    /**
-     * {@return the position where the segment leaves the chunk of its start, or {@code null} when it ends inside it}.
-     *
-     * @param start loaded start position
-     * @param to    segment end, potentially outside the chunk
-     */
-    @Nullable
-    private static Vec3 chunkExit(Vec3 start, Vec3 to) {
-        int chunkX = Mth.floor(start.x) >> 4;
-        int chunkZ = Mth.floor(start.z) >> 4;
-        double minX = chunkX << 4;
-        double maxX = minX + 16.0D;
-        double minZ = chunkZ << 4;
-        double maxZ = minZ + 16.0D;
-        double dx = to.x - start.x;
-        double dz = to.z - start.z;
-        double t = 1.0D;
-        if (dx > 0.0D) {
-            t = Math.min(t, (maxX - start.x) / dx);
-        } else if (dx < 0.0D) {
-            t = Math.min(t, (minX - start.x) / dx);
-        }
-        if (dz > 0.0D) {
-            t = Math.min(t, (maxZ - start.z) / dz);
-        } else if (dz < 0.0D) {
-            t = Math.min(t, (minZ - start.z) / dz);
-        }
-        if (t >= 1.0D || t < 0.0D) {
-            return null;
-        }
-        return start.add(dx * t, (to.y - start.y) * t, dz * t);
     }
 
     /**

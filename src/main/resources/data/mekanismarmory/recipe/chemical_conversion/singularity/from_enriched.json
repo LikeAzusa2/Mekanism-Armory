@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "mekanismarmory:enriched_dark_matter",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:singularity",
+    "amount": 160
+  }
+}

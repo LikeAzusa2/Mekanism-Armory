@@ -20,7 +20,7 @@
       "item": "minecraft:nether_star"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/singularity"
     },
     "B": {
       "item": "mekanism:module_base"

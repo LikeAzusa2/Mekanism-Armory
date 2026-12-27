@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "CKC",
+    " A "
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:distillation_casing"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "T": {
+      "item": "mekanism:ingot_tin"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:distillation_condenser",
+    "count": 4
+  }
+}

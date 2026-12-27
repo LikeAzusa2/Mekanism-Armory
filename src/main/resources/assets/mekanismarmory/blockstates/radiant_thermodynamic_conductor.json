@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekanismarmory:block/transmitter/thermodynamic_conductor/radiant"
+    }
+  }
+}

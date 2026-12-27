@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPD",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "C": {
+      "tag": "c:circuits/singularity"
+    },
+    "B": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:singularity_tier_installer",
+    "count": 1
+  }
+}

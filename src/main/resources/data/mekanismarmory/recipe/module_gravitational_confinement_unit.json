@@ -20,7 +20,7 @@
       "item": "mekanism:module_base"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/radiant"
     },
     "T": {
       "item": "mekanism:teleportation_core"

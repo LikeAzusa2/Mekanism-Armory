@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "c:circuits/phase",
+    "count": 1
+  },
+  "chemical_input": {
+    "chemical": "mekanismarmory:singularity",
+    "amount": 80
+  },
+  "output": {
+    "id": "mekanismarmory:singularity_control_circuit",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

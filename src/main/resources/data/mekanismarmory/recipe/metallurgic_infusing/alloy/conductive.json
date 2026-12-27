@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "item_input": {
+    "tag": "mekanism:alloys/reinforced",
+    "count": 1
+  },
+  "chemical_input": {
+    "tag": "mekanism:gold",
+    "amount": 20
+  },
+  "output": {
+    "id": "mekanismarmory:alloy_conductive",
+    "count": 1
+  },
+  "per_tick_usage": false
+}

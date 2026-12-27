@@ -1,6 +1,9 @@
 package dev.likeazusa2.mekanismarmory.client.jei;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.Electrolysis;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
+import dev.likeazusa2.mekanismarmory.common.multiblock.rotary.PhaseRotary;
 import dev.likeazusa2.mekanismarmory.client.machine.GuiArmoryIndustry;
 import dev.likeazusa2.mekanismarmory.client.multiblock.GuiArmoryMultiblock;
 import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
@@ -26,6 +29,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.recipes.basic.BasicChemicalConversionRecipe;
+import mekanism.api.recipes.basic.BasicEnrichingRecipe;
+import mekanism.api.recipes.basic.BasicMetallurgicInfuserRecipe;
 import mekanism.client.recipe_viewer.jei.MekanismJEI;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -39,6 +46,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -46,6 +54,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Loaded by JEI's client plugin discovery; common initialization never references this class. */
 @JeiPlugin
@@ -56,6 +66,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
           MekanismArmory.id("ammunition_assembler"), IndustryRecipeView.class);
     public static final RecipeType<CanisterRecipeView> CANISTER_FILLING = new RecipeType<>(
           MekanismArmory.id("canister_filling"), CanisterRecipeView.class);
+    public static final RecipeType<PipelineUpgradeView> PIPELINE_UPGRADE = new RecipeType<>(
+          MekanismArmory.id("pipeline_upgrade"), PipelineUpgradeView.class);
     private static final EnumMap<MegastructureKind, RecipeType<MultiblockRecipeView>> MULTIBLOCKS = new EnumMap<>(MegastructureKind.class);
 
     static {
@@ -76,6 +88,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         }
         MekanismJEI.registerItemSubtypes(registration, ArmoryItems.ITEMS.getEntries());
         MekanismJEI.registerItemSubtypes(registration, ArmoryIndustryRegistration.BLOCKS.getSecondaryEntries());
+        MekanismJEI.registerItemSubtypes(registration, FactoryCatalyst.ALL.stream().map(factory -> factory.item().builtInRegistryHolder()).toList());
         registration.registerSubtypeInterpreter(ArmoryGunItems.NORMAL_MAGAZINE.get(), new MagazineSubtype(false));
         registration.registerSubtypeInterpreter(ArmoryGunItems.HIGH_CAPACITY_MAGAZINE.get(), new MagazineSubtype(false));
         registration.registerSubtypeInterpreter(ArmoryPistolItems.STAR_MAGAZINE.get(), new MagazineSubtype(false));
@@ -101,7 +114,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(
               new IndustryRecipeCategory(helper, PRECISION, ArmoryIndustryMachine.PRECISION, new ItemStack(ArmoryIndustryRegistration.PRECISION_PROCESSOR)),
               new IndustryRecipeCategory(helper, ASSEMBLY, ArmoryIndustryMachine.ASSEMBLER, new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER)),
-              new CanisterRecipeCategory(helper));
+              new CanisterRecipeCategory(helper),
+              new UpgradeCategory<>(helper, PIPELINE_UPGRADE, PipelineUpgradeView.CODEC, PipelineUpgradeView.UPGRADES.getFirst()));
         for (MegastructureKind kind : MegastructureKind.values()) {
             registration.addRecipeCategories(new MultiblockRecipeCategory(helper, MULTIBLOCKS.get(kind), kind,
                   new ItemStack(ArmoryMegastructures.family(kind).get(dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CONTROLLER).block)));
@@ -113,11 +127,20 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         if (!MekanismJEI.shouldLoad()) {
             return;
         }
+        registration.addItemStackInfo(new ItemStack(PhaseRotary.CONTROLLER.get()), Component.translatable("rotary.armory.guide"));
+        registration.addItemStackInfo(new ItemStack(Electrolysis.CONTROLLER.get()),
+              Component.translatable("jei.mekanismarmory.info.electrolytic_array"));
         List<IndustryRecipeView> recipes = new ArrayList<>();
         var level = Minecraft.getInstance().level;
         if (level != null) {
             level.getRecipeManager().getAllRecipesFor(ArmoryIndustryRecipes.TYPE.get()).stream()
                   .map(IndustryRecipeView::from).forEach(recipes::add);
+            // Mekanism already indexes all three native machine categories, including solid infusion sources.
+            var manager = level.getRecipeManager();
+            registerInfusionInfo(registration, manager, "radiance", "radiance", "radiant");
+            registerInfusionInfo(registration, manager, "resonance", "polonium", "resonant");
+            registerInfusionInfo(registration, manager, "phase", "antimatter", "phase");
+            registerInfusionInfo(registration, manager, "singularity", "dark_matter", "singularity");
         }
         registration.addRecipes(PRECISION, recipes.stream().filter(recipe -> !recipe.assembler()).toList());
         recipes.addAll(IndustryRecipeView.magazineRecipes());
@@ -127,7 +150,45 @@ public final class ArmoryJeiPlugin implements IModPlugin {
                   .filter(recipe -> recipe.kind == kind).toList());
         }
         registration.addRecipes(CANISTER_FILLING, List.of(CanisterRecipeView.values()));
+        if (mekanism.common.config.MekanismConfig.general.transmitterAlloyUpgrade.get()) {
+            registration.addRecipes(PIPELINE_UPGRADE, PipelineUpgradeView.UPGRADES);
+        }
         registerDescriptions(registration);
+    }
+
+    private static void registerInfusionInfo(IRecipeRegistration registration, RecipeManager manager, String chemical, String enrichment, String alloy) {
+        String conversion = "chemical_conversion/" + chemical + "/";
+        // Omit only the comparison if a pack removes a step or changes the one-to-one processing chain.
+        if (!(recipe(manager, conversion + "from_item") instanceof BasicChemicalConversionRecipe direct)
+              || !(recipe(manager, conversion + "from_enriched") instanceof BasicChemicalConversionRecipe concentrated)
+              || !(recipe(manager, "enriching/enriched/" + enrichment) instanceof BasicEnrichingRecipe enriching)
+              || !(recipe(manager, "metallurgic_infusing/alloy/" + alloy) instanceof BasicMetallurgicInfuserRecipe infusing)
+              || infusing.perTickUsage() || infusing.isIncomplete()) {
+            return;
+        }
+        var inputs = enriching.getInput().getRepresentations();
+        if (inputs.size() != 1) {
+            return;
+        }
+        ItemStack raw = inputs.getFirst();
+        ItemStack enriched = enriching.getOutputRaw();
+        ItemStack product = infusing.getOutputRaw();
+        ChemicalStack normal = direct.getOutputRaw();
+        ChemicalStack rich = concentrated.getOutputRaw();
+        var medium = infusing.getChemicalInput();
+        if (raw.getCount() != 1 || enriched.getCount() != 1 || product.getCount() != 1 || !direct.test(raw)
+              || !concentrated.test(enriched) || !ChemicalStack.isSameChemical(normal, rich) || !medium.testType(normal)) {
+            return;
+        }
+        Component info = Component.translatable("jei.mekanismarmory.info.alloy_infusion", raw.getHoverName(), normal.getAmount(),
+              normal.getTextComponent(), enriched.getHoverName(), rich.getAmount(), product.getHoverName(), medium.amount());
+        registration.addItemStackInfo(List.of(raw.copy(), enriched.copy(), product.copy()), info);
+        registration.addIngredientInfo(normal.copyWithAmount(medium.amount()), MekanismJEI.TYPE_CHEMICAL, info);
+    }
+
+    private static Recipe<?> recipe(RecipeManager manager, String path) {
+        var holder = manager.byKey(MekanismArmory.id(path));
+        return holder.isPresent() ? holder.get().value() : null;
     }
 
     private static void registerDescriptions(IRecipeRegistration registration) {
@@ -181,9 +242,22 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER), ASSEMBLY);
         registration.addRecipeCatalyst(ArmoryGunItems.ACID_CANISTER.asStack(), CANISTER_FILLING);
         registration.addRecipeCatalyst(ArmoryGunItems.RADIATION_CANISTER.asStack(), CANISTER_FILLING);
+        registration.addRecipeCatalyst(PhaseRotary.CONTROLLER.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.CONDENSENTRATING),
+              MekanismJEI.genericRecipeType(RecipeViewerRecipeType.DECONDENSENTRATING));
+        registration.addRecipeCatalyst(Electrolysis.CONTROLLER.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.SEPARATING));
+        FactoryCatalyst.ALL.forEach(factory -> factory.registerCatalyst(registration));
+        if(net.neoforged.fml.ModList.get().isLoaded("mekmm"))MoreCatalysts.register(registration);
         for (var part : ArmoryMegastructures.PARTS) {
             registration.addRecipeCatalyst(new ItemStack(part.block), MULTIBLOCKS.get(part.family.kind));
         }
+    }
+
+    @Override
+    public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+        if (!MekanismJEI.shouldLoad()) return;
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(new IndustryTransferHandler(ArmoryIndustryRegistration.PRECISION_MENU.get(), PRECISION, helper), PRECISION);
+        registration.addRecipeTransferHandler(new IndustryTransferHandler(ArmoryIndustryRegistration.ASSEMBLER_MENU.get(), ASSEMBLY, helper), ASSEMBLY);
     }
 
     @Override
@@ -191,6 +265,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         if (!MekanismJEI.shouldLoad()) {
             return;
         }
+        PipelineGhostHandler.register(registration);
         registration.addGuiContainerHandler(GuiArmoryIndustry.class, new IGuiContainerHandler<GuiArmoryIndustry>() {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(GuiArmoryIndustry screen, double mouseX, double mouseY) {
@@ -198,7 +273,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
                     return List.of();
                 }
                 var type = screen.getMenu().getTileEntity().machine() == ArmoryIndustryMachine.PRECISION ? PRECISION : ASSEMBLY;
-                return List.of(IGuiClickableArea.createBasic(87, 67, 25, 9, type));
+                return List.of(IGuiClickableArea.createBasic(GuiArmoryIndustry.PROGRESS_X, GuiArmoryIndustry.PROGRESS_Y, 25, 9, type));
             }
         });
         registration.addGuiContainerHandler(GuiArmoryMultiblock.class, new IGuiContainerHandler<GuiArmoryMultiblock>() {

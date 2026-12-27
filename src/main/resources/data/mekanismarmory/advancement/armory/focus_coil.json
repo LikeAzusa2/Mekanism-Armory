@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:antimatter_synthesis_array_focus_coil",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.focus_coil.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.focus_coil.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:antimatter_synthesis_array_focus_coil"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/synthesis_array"
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PAP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mekanismarmory:resonant_thermodynamic_conductor"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_thermodynamic_conductor",
+    "count": 8
+  }
+}

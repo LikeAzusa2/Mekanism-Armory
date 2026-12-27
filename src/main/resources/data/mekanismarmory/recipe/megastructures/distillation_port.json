@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "PKT",
+    " V "
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:distillation_casing"
+    },
+    "V": {
+      "item": "mekanism:thermal_evaporation_valve"
+    },
+    "C": {
+      "tag": "c:circuits/radiant"
+    },
+    "P": {
+      "item": "mekanism:basic_mechanical_pipe"
+    },
+    "T": {
+      "item": "mekanism:basic_pressurized_tube"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:distillation_port",
+    "count": 2
+  }
+}

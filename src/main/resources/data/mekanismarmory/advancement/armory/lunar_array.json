@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:dark_matter_condenser_collection",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.lunar_array.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.lunar_array.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:dark_matter_condenser_collection",
+              "mekanismarmory:dark_matter_condenser_constraint",
+              "mekanismarmory:dark_matter_condenser_support"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtained"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/condenser"
+}

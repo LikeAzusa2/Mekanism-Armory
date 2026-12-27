@@ -3,15 +3,15 @@
   "category": "equipment",
   "pattern": [
     "ACL",
-    "EBP",
+    "EBD",
     "H  "
   ],
   "key": {
     "A": {
-      "item": "mekanism:alloy_atomic"
+      "item": "mekanismarmory:alloy_radiant"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/radiant"
     },
     "L": {
       "item": "mekanism:laser"
@@ -22,8 +22,8 @@
     "B": {
       "item": "mekanism:module_base"
     },
-    "P": {
-      "item": "mekanism:pellet_polonium"
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
     },
     "H": {
       "item": "mekanism:hdpe_sheet"

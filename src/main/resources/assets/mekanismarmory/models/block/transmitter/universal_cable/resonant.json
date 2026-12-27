@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/transmitter/small/universal_cable/ultimate",
+  "textures": {
+    "side": "mekanism:block/models/multipart/ultimate_universal_cable_vertical_armory_resonant",
+    "center_down": "mekanism:block/models/multipart/ultimate_universal_cable_armory_resonant",
+    "side_opaque": "mekanism:block/models/multipart/opaque/ultimate_universal_cable_vertical_armory_resonant",
+    "center_opaque": "mekanism:block/models/multipart/ultimate_universal_cable_armory_resonant"
+  }
+}

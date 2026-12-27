@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "SKS",
+    "ACB"
+  ],
+  "key": {
+    "K": {
+      "item": "mekanismarmory:antimatter_synthesis_array_casing"
+    },
+    "S": {
+      "item": "mekanism:supercharged_coil"
+    },
+    "P": {
+      "item": "mekanism:pellet_polonium"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "B": {
+      "item": "mekanism:alloy_atomic"
+    },
+    "C": {
+      "tag": "c:circuits/resonant"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:antimatter_synthesis_array_focus_coil",
+    "count": 1
+  }
+}

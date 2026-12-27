@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:chemical_conversion",
+  "input": {
+    "item": "mekanismarmory:dark_matter_seed",
+    "count": 1
+  },
+  "output": {
+    "id": "mekanismarmory:singularity",
+    "amount": 80
+  }
+}

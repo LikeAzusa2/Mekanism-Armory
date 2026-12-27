@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.omega.defense;
 
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.Kind;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -91,7 +92,9 @@ final class AnchorLayer {
      * @return {@code true} if the whole {@value OmegaDefense#ANCHOR_COST} J were really extracted
      */
     static boolean pay(LivingEntity entity) {
-        return OmegaEnergy.pay(entity, EquipmentSlot.CHEST, OmegaDefense.ANCHOR_COST, true);
+        if (!OmegaEnergy.pay(entity, EquipmentSlot.CHEST, OmegaDefense.ANCHOR_COST, true)) return false;
+        ArmorySounds.alarm(entity, ArmorySounds.OMEGA_ANCHOR);
+        return true;
     }
 
     /**

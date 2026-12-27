@@ -17,7 +17,7 @@
       "item": "mekanism:module_base"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/phase"
     },
     "X": {
       "item": "mekanismarmory:dark_matter_seed"

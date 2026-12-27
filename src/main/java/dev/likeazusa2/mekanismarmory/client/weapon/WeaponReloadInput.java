@@ -16,12 +16,14 @@ import dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
 import dev.likeazusa2.mekanismarmory.common.network.GunControlPayload;
+import dev.likeazusa2.mekanismarmory.common.network.OpenSupplyPayload;
 import dev.likeazusa2.mekanismarmory.common.network.SniperControlPayload;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
 import dev.likeazusa2.mekanismarmory.common.weapon.ReloadKeyTiming;
 import java.util.Objects;
 import java.util.UUID;
+import mekanism.common.registries.MekanismItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -64,6 +66,11 @@ public final class WeaponReloadInput {
         boolean pressed = PRESS.sample(down, valid, currentTick);
         // Polling may advance/cancel a gesture, but only a real PRESS callback may start one.
         if (nativeEdge && pressed && !pending) {
+            if ((mc.options.keyShift.isDown() || mc.player.isShiftKeyDown())
+                  && mc.player.getOffhandItem().is(MekanismItems.PORTABLE_QIO_DASHBOARD)) {
+                PacketDistributor.sendToServer(new OpenSupplyPayload(mc.player.getInventory().selected));
+                return;
+            }
             if (mc.player.getMainHandItem().getItem() instanceof MekaPistolItem) {
                 if (PistolClient.reloading(mc.player)) return;
                 PistolClient.beginReload();

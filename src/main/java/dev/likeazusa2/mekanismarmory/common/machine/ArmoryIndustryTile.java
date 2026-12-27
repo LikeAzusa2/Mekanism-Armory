@@ -3,6 +3,7 @@ package dev.likeazusa2.mekanismarmory.common.machine;
 import dev.likeazusa2.mekanismarmory.common.recipe.ArmoryIndustryRecipe;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryData;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryIndustryRecipes;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,7 +18,9 @@ import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.sync.SyncableByteArray;
 import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.container.sync.SyncableItemStack;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
@@ -42,7 +45,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Native Mek machine shell with deferred material consumption and persisted operation plans. */
 public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     public enum Status {
-        IDLE, MISSING_MATERIALS, ENERGY, OUTPUT_BLOCKED, REDSTONE, WORKING;
+        IDLE, MISSING_MATERIALS, ENERGY, OUTPUT_BLOCKED, REDSTONE, WORKING,
+        NO_MAGAZINE, MULTIPLE_MAGAZINES, MAGAZINE_FULL, MAGAZINE_EMPTY, NO_ROUNDS, AMMO_MISMATCH;
 
         public String key() {
             return "gui.mekanismarmory.industry.status." + name().toLowerCase(java.util.Locale.ROOT);
@@ -60,6 +64,9 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     private int syncedRequiredTicks;
     private Status status = Status.IDLE;
     private boolean completing;
+    private ArmoryIndustryRecipe jobRecipe;
+    private final ItemStack[] plannedOutputs = {ItemStack.EMPTY, ItemStack.EMPTY};
+    private int plannedBaseTicks;
 
     protected ArmoryIndustryTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
@@ -93,17 +100,28 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         outputs = new ArrayList<>();
         for (int i = 0; i < machine().inputs; i++) {
             int x = machine() == ArmoryIndustryMachine.PRECISION ? 48 : 28 + 18 * (i % 3);
-            int y = machine() == ArmoryIndustryMachine.PRECISION ? 64 : 54 + 20 * (i / 3);
-            InputInventorySlot slot = InputInventorySlot.at(stack -> acceptsInput(stack), () -> {
+            int y = machine() == ArmoryIndustryMachine.PRECISION ? 60 : 50 + 20 * (i / 3);
+            InputInventorySlot slot = new InputInventorySlot(stack -> true, this::acceptsInput, () -> {
                 listener.onContentsChanged();
                 if (!completing && job != null && !job.validInputs(inputs)) {
                     resetJob();
                 }
-            }, x, y);
+            }, x, y) {
+                @Override
+                public boolean isItemValidForInsertion(ItemStack stack, AutomationType automation) {
+                    // Pipes cannot extract from these slots to resolve a conflict. Leave manual edits and stored stacks intact.
+                    if (automation == AutomationType.EXTERNAL && magazineProgram() && ArmoryMagazineOperations.isMagazine(stack)) {
+                        for (var input : inputs) {
+                            if (ArmoryMagazineOperations.isMagazine(input.getStack())) return false;
+                        }
+                    }
+                    return super.isItemValidForInsertion(stack, automation);
+                }
+            };
             inputs.add(builder.addSlot(slot));
         }
         for (int i = 0; i < machine().outputs; i++) {
-            outputs.add(builder.addSlot(OutputInventorySlot.at(listener, 118 + 20 * i, 64)));
+            outputs.add(builder.addSlot(OutputInventorySlot.at(listener, 118 + 20 * i, 60)));
         }
         energySlot = builder.addSlot(EnergyInventorySlot.fillOrConvert(energy, this::getLevel, listener, 12, 94));
         return builder.build();
@@ -113,19 +131,13 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         if (level == null) {
             return false;
         }
-        if (machine() == ArmoryIndustryMachine.ASSEMBLER && ArmoryMagazineOperations.isMagazine(stack)) {
-            return true;
+        if (machine() == ArmoryIndustryMachine.ASSEMBLER && (ArmoryMagazineOperations.isMagazine(stack) || ArmoryMagazineOperations.isRound(stack))) return true;
+        // Automation probes slots frequently. Alphabetical order is only needed for the picker.
+        for (var holder : level.getRecipeManager().getAllRecipesFor(ArmoryIndustryRecipes.TYPE.get())) {
+            if (holder.value().machine() != machine()) continue;
+            for (var input : holder.value().inputs()) if (input.ingredient().test(stack)) return true;
         }
-        return recipes().stream().anyMatch(holder -> holder.value().inputs().stream().anyMatch(ingredient -> ingredient.ingredient().test(stack)))
-              || machine() == ArmoryIndustryMachine.ASSEMBLER && isRound(stack);
-    }
-
-    private static boolean isRound(ItemStack stack) {
-        return stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems.STAR_PULSE)
-              || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.NORMAL_ROUND)
-              || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.ARMOR_PIERCING_ROUND)
-              || stack.is(dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems.EXPLOSIVE_ROUND)
-              || java.util.Arrays.stream(dev.likeazusa2.mekanismarmory.common.sniper.SniperAmmoType.values()).anyMatch(type -> type.matchesRound(stack));
+        return false;
     }
 
     public List<RecipeHolder<ArmoryIndustryRecipe>> recipes() {
@@ -143,11 +155,11 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     }
 
     public ResourceLocation program() {
-        return program == null ? ResourceLocation.parse(machine().defaultProgram) : program;
+        return program == null ? machine().defaultProgram : program;
     }
 
     public void selectProgram(ResourceLocation value) {
-        if (!programs().contains(value)) {
+        if (!hasProgram(value)) {
             throw new IllegalArgumentException("Unknown program for this industrial machine: " + value);
         }
         if (!program().equals(value)) {
@@ -164,29 +176,49 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         }
     }
 
+    public ArmoryIndustryRecipe recipe(ResourceLocation id) {
+        if (level == null) return null;
+        RecipeHolder<?> holder = level.getRecipeManager().byKey(id).orElse(null);
+        return holder != null && holder.value() instanceof ArmoryIndustryRecipe recipe && recipe.machine() == machine() ? recipe : null;
+    }
+
     public ArmoryIndustryRecipe selectedRecipe() {
-        return recipes().stream().filter(holder -> holder.id().equals(program())).findFirst().map(RecipeHolder::value).orElse(null);
+        return recipe(program());
     }
 
-    private RecipeInput inputView() {
-        return new RecipeInput() {
-            @Override
-            public ItemStack getItem(int slot) {
-                return inputs.get(slot).getStack();
-            }
-
-            @Override
-            public int size() {
-                return inputs.size();
-            }
-        };
+    boolean hasProgram(ResourceLocation id) {
+        return magazineProgram(id) || recipe(id) != null;
     }
 
-    private ArmoryIndustryJob createJob() {
-        if (machine() == ArmoryIndustryMachine.ASSEMBLER
-              && (program().equals(ArmoryMagazineOperations.FILL) || program().equals(ArmoryMagazineOperations.UNLOAD))) {
-            return ArmoryMagazineOperations.plan(program(), inputs);
-        }
+    private boolean magazineProgram(ResourceLocation id) {
+        return machine() == ArmoryIndustryMachine.ASSEMBLER &&
+              (id.equals(ArmoryMagazineOperations.FILL) || id.equals(ArmoryMagazineOperations.UNLOAD));
+    }
+
+    public boolean magazineProgram() {
+        return magazineProgram(program());
+    }
+
+    public ItemStack plannedOutput(int index) {
+        if (level != null && level.isClientSide) return plannedOutputs[index];
+        return job == null || !magazineProgram() ? ItemStack.EMPTY : job.outputs().get(index);
+    }
+
+    public int plannedBaseTicks() {
+        if (level != null && level.isClientSide) return plannedBaseTicks;
+        return job == null || !magazineProgram() ? 0 : job.ticks();
+    }
+
+    private final RecipeInput view = new RecipeInput() {
+        @Override public int size() { return inputs.size(); }
+        @Override public ItemStack getItem(int slot) { return inputs.get(slot).getStack(); }
+    };
+
+    public RecipeInput inputView() {
+        return view;
+    }
+
+    private ArmoryIndustryJob createRecipeJob() {
         ArmoryIndustryRecipe recipe = selectedRecipe();
         if (recipe == null) {
             return null;
@@ -204,6 +236,7 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         while (results.size() < outputs.size()) {
             results.add(ItemStack.EMPTY);
         }
+        jobRecipe = recipe;
         return new ArmoryIndustryJob(program(), recipe.ticks(), materials, results);
     }
 
@@ -211,13 +244,27 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         if (job == null || !job.program().equals(program()) || job.outputs().size() != outputs.size() || !job.validInputs(inputs)) {
             return false;
         }
-        // Manufacturing recipe changes on reload invalidate the old operation. Dynamic fill amount remains frozen.
-        return program().equals(ArmoryMagazineOperations.FILL) || program().equals(ArmoryMagazineOperations.UNLOAD)
-              || job.sameOperation(createJob());
+        // Live inputs can grow during an operation. Only the frozen batch is paid for.
+        if (magazineProgram()) return true;
+        ArmoryIndustryRecipe current = selectedRecipe();
+        if (current == null) return false;
+        if (jobRecipe == current) return true;
+        // On load or a data pack refresh, revalidate against the original reservation, not later surplus.
+        RecipeInput reserved = new RecipeInput() {
+            @Override public int size() { return job.ingredients().size(); }
+            @Override public ItemStack getItem(int slot) { return job.ingredients().get(slot); }
+        };
+        int[] consumed = current.consumption(reserved);
+        if (consumed == null || current.ticks() != job.ticks() || !ItemStack.matches(current.result(), job.outputs().getFirst())) return false;
+        for (int i = 0; i < consumed.length; i++) if (consumed[i] != reserved.getItem(i).getCount()) return false;
+        for (int i = 1; i < job.outputs().size(); i++) if (!job.outputs().get(i).isEmpty()) return false;
+        jobRecipe = current;
+        return true;
     }
 
     private void resetJob() {
         job = null;
+        jobRecipe = null;
         progress = 0;
         syncedRequiredTicks = operationTicks();
         markForSave();
@@ -245,15 +292,22 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
         if (job != null && !validJob()) {
             resetJob();
         }
+        Status waiting = Status.MISSING_MATERIALS;
         if (job == null) {
-            job = createJob();
+            if (magazineProgram()) {
+                var plan = ArmoryMagazineOperations.evaluate(program(), inputs);
+                job = plan.job();
+                waiting = plan.issue();
+            } else if (!view.isEmpty()) {
+                job = createRecipeJob();
+            }
             if (job != null) {
                 markForSave();
             }
         }
         syncedRequiredTicks = operationTicks();
         if (job == null) {
-            status = Status.MISSING_MATERIALS;
+            status = waiting;
         } else if (!canFunction()) {
             status = Status.REDSTONE;
         } else if (!outputFits(job)) {
@@ -344,7 +398,7 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         super.applyImplicitComponents(input);
-        program = migrateSavedProgram(input.getOrDefault(ArmoryIndustryData.PROGRAM, ResourceLocation.parse(machine().defaultProgram)));
+        program = migrateSavedProgram(input.getOrDefault(ArmoryIndustryData.PROGRAM, machine().defaultProgram));
         resetJob();
     }
 
@@ -360,12 +414,16 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableInt.create(() -> programs().indexOf(program()), value -> {
-            List<ResourceLocation> choices = programs();
-            if (value >= 0 && value < choices.size()) {
-                program = choices.get(value);
+        // Stable resource ids also work when a data pack reorders or removes programs.
+        container.track(SyncableByteArray.create(() -> program().toString().getBytes(StandardCharsets.UTF_8),
+              value -> program = ResourceLocation.parse(new String(value, StandardCharsets.UTF_8))));
+        if (machine() == ArmoryIndustryMachine.ASSEMBLER) {
+            container.track(SyncableInt.create(this::plannedBaseTicks, value -> plannedBaseTicks = value));
+            for (int i = 0; i < plannedOutputs.length; i++) {
+                int index = i;
+                container.track(SyncableItemStack.create(() -> plannedOutput(index), value -> plannedOutputs[index] = value));
             }
-        }));
+        }
         container.track(SyncableInt.create(this::progress, value -> progress = value));
         container.track(SyncableInt.create(this::requiredTicks, value -> syncedRequiredTicks = value));
         container.track(SyncableInt.create(() -> status.ordinal(), value -> status = Status.values()[value]));
@@ -397,6 +455,7 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        jobRecipe = null;
         progress = Math.max(0, tag.getInt("industry_progress"));
         job = tag.contains("industry_job") ? ArmoryIndustryJob.load(registries, tag.getCompound("industry_job")) : null;
         if (job == null || !job.program().equals(migrateSavedProgram(job.program()))) {

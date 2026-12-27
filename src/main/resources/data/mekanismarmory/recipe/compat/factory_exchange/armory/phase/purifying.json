@@ -1,0 +1,36 @@
+{
+  "type": "mekanismarmory:factory_exchange",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "BPD",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    },
+    "C": {
+      "tag": "c:circuits/phase"
+    },
+    "B": {
+      "item": "mekanismarmory:alloy_carburized"
+    },
+    "D": {
+      "item": "mekanismarmory:alloy_conductive"
+    },
+    "P": {
+      "item": "mekanism_extras:cosmic_purifying_factory"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:phase_purifying_factory",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism_extras"
+    }
+  ]
+}

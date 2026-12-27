@@ -1,0 +1,81 @@
+{
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:meka_omega_helmet",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.omega_suit.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.omega_suit.description"
+    },
+    "announce_to_chat": false,
+    "frame": "challenge"
+  },
+  "criteria": {
+    "meka_omega_helmet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_omega_helmet"
+            ]
+          }
+        ]
+      }
+    },
+    "meka_omega_bodyarmor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_omega_bodyarmor"
+            ]
+          }
+        ]
+      }
+    },
+    "meka_omega_leggings": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_omega_leggings"
+            ]
+          }
+        ]
+      }
+    },
+    "meka_omega_boots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:meka_omega_boots"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "meka_omega_helmet"
+    ],
+    [
+      "meka_omega_bodyarmor"
+    ],
+    [
+      "meka_omega_leggings"
+    ],
+    [
+      "meka_omega_boots"
+    ]
+  ],
+  "parent": "mekanismarmory:armory/omega"
+}

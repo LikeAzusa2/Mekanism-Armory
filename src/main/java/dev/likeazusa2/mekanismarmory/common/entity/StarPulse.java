@@ -4,6 +4,7 @@ import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
 import dev.likeazusa2.mekanismarmory.common.pistol.PistolScan;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.weapon.WeaponMuzzle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -11,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -131,13 +133,26 @@ public final class StarPulse extends Projectile {
         }
         // Close the flight before invoking external hooks. Re-entrant ticks cannot repeat this hit.
         finish(false);
-        if (EventHooks.onProjectileImpact(this, hit) || !(hit instanceof EntityHitResult contact)) return;
+        if (EventHooks.onProjectileImpact(this, hit)) return;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            impactSound();
+            return;
+        }
+        if (!(hit instanceof EntityHitResult contact)) return;
         Entity part = contact.getEntity();
         if (!(GunCollision.root(part) instanceof LivingEntity target) || !PistolScan.legal(player, target)
               || mark != null && (mark != target || !PistolScan.Filters.of(player).allows(player, target))) return;
         DamageSource source = new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE),
               this, player);
-        if (part.hurt(source, mark == null ? DIRECT_DAMAGE : MARKED_DAMAGE + bonusDamage)) finish(true);
+        if (part.hurt(source, mark == null ? DIRECT_DAMAGE : MARKED_DAMAGE + bonusDamage)) {
+            finish(true);
+            impactSound();
+        }
+    }
+
+    private void impactSound() {
+        level().playSound(null, getX(), getY(), getZ(), ArmorySounds.PISTOL_IMPACT.get(),
+              SoundSource.PLAYERS, .42F, 1F);
     }
 
     private void finish(boolean success) {

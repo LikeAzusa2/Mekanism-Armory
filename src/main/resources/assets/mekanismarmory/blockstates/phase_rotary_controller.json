@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/phase_rotary_controller",
+      "x": 90,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/phase_rotary_controller",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/phase_rotary_controller",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/phase_rotary_controller",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

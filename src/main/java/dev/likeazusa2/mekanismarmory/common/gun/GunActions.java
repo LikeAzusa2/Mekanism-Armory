@@ -8,6 +8,7 @@ import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
 import dev.likeazusa2.mekanismarmory.common.module.RadiationProjectionUnit;
 import dev.likeazusa2.mekanismarmory.common.network.GunNetwork;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryGunItems;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.weapon.MagazineReloadPlan;
 import dev.likeazusa2.mekanismarmory.common.weapon.LoadingKind;
 import dev.likeazusa2.mekanismarmory.common.weapon.WeaponMuzzle;
@@ -438,6 +439,8 @@ public final class GunActions {
                       default -> false;
                   }, 16, 2, RELOAD_TICKS, selectedMagazine == null ? 0 : selectedMagazine.capacity());
             if (plan == null) { sendFailure(player, GunResources.FAILURE_NO_REPLACEMENT); return; }
+            if (selectedMagazine == null && GunMagazineItem.isMagazineFor(loaded, mode)
+                  && plan.isRedundantSwap(GunState.getRounds(loaded))) return;
             ReloadSession session = new ReloadSession(serverLevel, stack, player.getInventory().selected, mode, slot, plan,
                   serverLevel.getGameTime() + plan.duration());
             // Filled shells are captured by the quote callback. A pure swap uses the same fullest/lowest-slot candidate
@@ -448,6 +451,7 @@ public final class GunActions {
                         : filledCapacity[0];
             RELOADS.put(player, session);
             announceReload(player, true, plan.duration());
+            ArmorySounds.play(player, ArmorySounds.RIFLE_MAG_OUT, .51F);
             return;
         }
         Candidate candidate = findCandidate(player.getInventory(), mode);
@@ -462,6 +466,7 @@ public final class GunActions {
               candidate.content, candidate.inventorySlot, oldLoaded, serverLevel.getGameTime() + RELOAD_TICKS);
         RELOADS.put(player, session);
         announceReload(player, true, RELOAD_TICKS);
+        ArmorySounds.play(player, ArmorySounds.RIFLE_VENT, .48F);
     }
 
     /**
@@ -509,7 +514,9 @@ public final class GunActions {
             } else if (now >= session.deadline) {
                 RELOADS.remove(player);
                 //A completed swap and a swap that lost its freeze both end the reload state; only a real swap changes items
-                completeReload(player, session);
+                if (completeReload(player, session)) {
+                    ArmorySounds.play(player, session.plan == null ? ArmorySounds.RIFLE_SEAL : ArmorySounds.RIFLE_MAG_IN, .56F);
+                }
                 announceReload(player, false, 0);
             } else {
                 tickReloadAnnouncement(player, session, now);
@@ -655,6 +662,8 @@ public final class GunActions {
         setCooldown(player, stack, GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits()));
         dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, stack,
               dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId), !mode.isBeam());
+        FiringLatch latch = LATCHES.get(player);
+        if (latch != null) latch.warned = false;
         announceShot(player, mode, endpoints, state.shotId, spec.range());
         if (state.beamImpact != null) {
             try {
@@ -1237,6 +1246,17 @@ public final class GunActions {
         }
         FAILURE_STAMPS.put(player, now);
         sendFailure(player, key);
+        var warning = switch (key) {
+            case GunResources.FAILURE_NO_ENERGY -> ArmorySounds.WEAPON_POWER_LOW;
+            case GunResources.FAILURE_NO_AMMO -> ArmorySounds.WEAPON_EMPTY;
+            case GunResources.FAILURE_NO_CANISTER -> ArmorySounds.WEAPON_EMPTY_CANISTER;
+            default -> null;
+        };
+        FiringLatch latch = LATCHES.get(player);
+        if (warning != null && (latch == null || !latch.warned)) {
+            if (latch != null) latch.warned = true;
+            ArmorySounds.warning(player, warning);
+        }
     }
 
     /**
@@ -1265,6 +1285,7 @@ public final class GunActions {
         private final int gunSlot;
         private final GunMode mode;
         private long lastContact;
+        private boolean warned;
 
         private FiringLatch(ServerLevel level, ItemStack stack, int gunSlot, GunMode mode, long lastContact) {
             this.level = level;

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "mekanismarmory:block/megastructures/antimatter_synthesis_array_focus_coil",
+    "bottom": "mekanismarmory:block/megastructures/antimatter_synthesis_array_focus_coil_pole",
+    "top": "mekanismarmory:block/megastructures/antimatter_synthesis_array_focus_coil_pole"
+  }
+}

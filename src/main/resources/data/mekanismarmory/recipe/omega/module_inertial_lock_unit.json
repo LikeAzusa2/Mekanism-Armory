@@ -14,7 +14,7 @@
       "item": "mekanism:module_base"
     },
     "R": {
-      "item": "mekanism:alloy_reinforced"
+      "item": "mekanismarmory:alloy_carburized"
     },
     "X": {
       "item": "mekanismarmory:dark_matter_seed"
@@ -26,7 +26,7 @@
       "item": "mekanism:ingot_steel"
     },
     "C": {
-      "item": "mekanism:ultimate_control_circuit"
+      "tag": "c:circuits/resonant"
     }
   },
   "result": {

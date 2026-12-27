@@ -1,0 +1,70 @@
+{
+  "variants": {
+    "gas=true,mode=0": {
+      "model": "mekanismarmory:block/distillation_port"
+    },
+    "gas=false,mode=0": {
+      "model": "mekanismarmory:block/distillation_port"
+    },
+    "gas=true,mode=1": {
+      "model": "mekanismarmory:block/distillation_port_fluid_in"
+    },
+    "gas=false,mode=1": {
+      "model": "mekanismarmory:block/distillation_port_fluid_in"
+    },
+    "gas=true,mode=2": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=2": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=3": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=3": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=4": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=4": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=5": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=5": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=6": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=6": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=7": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=7": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=8": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=8": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=9": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=9": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    },
+    "gas=true,mode=10": {
+      "model": "mekanismarmory:block/distillation_port_chemical_out"
+    },
+    "gas=false,mode=10": {
+      "model": "mekanismarmory:block/distillation_port_fluid_out"
+    }
+  }
+}

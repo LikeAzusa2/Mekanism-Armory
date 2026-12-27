@@ -36,6 +36,8 @@ public final class PistolScan {
     private int limit = BASE_SLOTS;
     private int examined;
     private int checks;
+    private int probeAfter;
+    private boolean probing;
 
     public record Filters(boolean hostile, boolean neutral, boolean friendly) {
         public static Filters of(ServerPlayer player) {
@@ -142,8 +144,16 @@ public final class PistolScan {
             }
         }
         int free = firstFree();
-        if (free == limit) return;
+        if (free == limit) {
+            probing = false;
+            return;
+        }
         int budget = MAX_CHECKS - checks;
+        if (budget == 0) return;
+        // Only after exhausting a scan, reserve one ray for the remaining candidates in ID order.
+        // A moving crowd cannot reorder this sweep just by changing its distance from the reticle.
+        boolean overflow = false;
+        Candidate probe = null;
         List<Candidate> best = new ArrayList<>(budget);
         // getEntitiesOfClass visits roots once. Multipart child hitboxes never compete for a second slot.
         for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RANGE))) {
@@ -154,10 +164,17 @@ public final class PistolScan {
             int insert = best.size();
             while (insert > 0 && PRIORITY.compare(c, best.get(insert - 1)) < 0) insert--;
             if (insert < budget) {
-                if (best.size() == budget) best.removeLast();
+                Candidate displaced = best.size() == budget ? best.removeLast() : null;
                 best.add(insert, c);
+                if (displaced == null) continue;
+                c = displaced;
+            }
+            overflow = true;
+            if (probing && c.entity.getId() > probeAfter && (probe == null || c.entity.getId() < probe.entity.getId())) {
+                probe = c;
             }
         }
+        if (probe != null) best.set(budget - 1, probe);
         for (Candidate c : best) {
             if (test(player, c.entity)) {
                 marks[free] = new Mark(c.entity, now);
@@ -165,6 +182,8 @@ public final class PistolScan {
                 if (free == limit) break;
             }
         }
+        probeAfter = probe == null ? Integer.MIN_VALUE : probe.entity.getId();
+        probing = overflow && free < limit;
     }
 
     private boolean test(ServerPlayer player, LivingEntity target) {
@@ -194,5 +213,8 @@ public final class PistolScan {
     }
 
     public void clear(int i) { marks[i] = null; }
-    public void clear() { Arrays.fill(marks, null); }
+    public void clear() {
+        Arrays.fill(marks, null);
+        probing = false;
+    }
 }

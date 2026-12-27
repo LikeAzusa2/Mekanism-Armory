@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "mode=0": {
+      "model": "mekanismarmory:block/phase_rotary_port"
+    },
+    "mode=1": {
+      "model": "mekanismarmory:block/phase_rotary_port_fluid"
+    },
+    "mode=2": {
+      "model": "mekanismarmory:block/phase_rotary_port_chemical"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GSG",
+    " X ",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "mekanism:structural_glass"
+    },
+    "S": {
+      "item": "mekanism:ingot_steel"
+    },
+    "X": {
+      "item": "mekanism:dust_osmium"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:electrolytic_glass",
+    "count": 8
+  }
+}

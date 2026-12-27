@@ -1,0 +1,78 @@
+{
+  "values": [
+    "mekanismarmory:radiant_tier_installer",
+    {
+      "id": "mekanismarmory:radiant_centrifuging_factory",
+      "required": false
+    },
+    "mekanismarmory:radiant_combining_factory",
+    "mekanismarmory:radiant_compressing_factory",
+    "mekanismarmory:radiant_crushing_factory",
+    {
+      "id": "mekanismarmory:radiant_crystallizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_dissolving_factory",
+      "required": false
+    },
+    "mekanismarmory:radiant_enriching_factory",
+    "mekanismarmory:radiant_infusing_factory",
+    "mekanismarmory:radiant_injecting_factory",
+    {
+      "id": "mekanismarmory:radiant_lathing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_liquifying_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_oxidizing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_painting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pigment_extracting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_planting_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pressing_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_pressurised_reacting_factory",
+      "required": false
+    },
+    "mekanismarmory:radiant_purifying_factory",
+    {
+      "id": "mekanismarmory:radiant_recycling_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_replicating_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_rolling_mill_factory",
+      "required": false
+    },
+    "mekanismarmory:radiant_sawing_factory",
+    "mekanismarmory:radiant_smelting_factory",
+    {
+      "id": "mekanismarmory:radiant_stamping_factory",
+      "required": false
+    },
+    {
+      "id": "mekanismarmory:radiant_washing_factory",
+      "required": false
+    }
+  ]
+}

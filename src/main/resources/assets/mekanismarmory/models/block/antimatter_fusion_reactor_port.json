@@ -2,14 +2,10 @@
   "format_version": "26.3",
   "credit": "Made with Blockbench",
   "parent": "minecraft:block/block",
-  "texture_size": [
-    64,
-    64
-  ],
   "textures": {
+    "particle": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port",
     "rim": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port",
-    "port": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port_default",
-    "particle": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port"
+    "port": "mekanismarmory:block/megastructures/antimatter_fusion_reactor_port_default"
   },
   "elements": [
     {
@@ -103,7 +99,7 @@
       }
     },
     {
-      "name": "port_function_glyph",
+      "name": "port_led",
       "from": [
         0,
         0,
@@ -132,6 +128,7 @@
             16
           ],
           "texture": "#port",
+          "cullface": "north",
           "tintindex": 1902
         },
         "east": {
@@ -142,6 +139,7 @@
             16
           ],
           "texture": "#port",
+          "cullface": "east",
           "tintindex": 1902
         },
         "south": {
@@ -152,6 +150,7 @@
             16
           ],
           "texture": "#port",
+          "cullface": "south",
           "tintindex": 1902
         },
         "west": {
@@ -162,6 +161,7 @@
             16
           ],
           "texture": "#port",
+          "cullface": "west",
           "tintindex": 1902
         },
         "up": {
@@ -172,6 +172,7 @@
             16
           ],
           "texture": "#port",
+          "cullface": "up",
           "tintindex": 1902
         },
         "down": {
@@ -182,8 +183,13 @@
             16
           ],
           "texture": "#port",
+          "cullface": "down",
           "tintindex": 1902
         }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     }
   ],

@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:distillation_casing"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:megastructures/distillation_controller",
+      "mekanismarmory:megastructures/distillation_port",
+      "mekanismarmory:megastructures/distillation_condenser"
+    ]
+  }
+}

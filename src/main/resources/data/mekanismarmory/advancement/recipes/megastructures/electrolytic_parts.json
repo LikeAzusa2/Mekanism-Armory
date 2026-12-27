@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mekanismarmory:electrolytic_casing"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mekanismarmory:megastructures/electrolytic_controller",
+      "mekanismarmory:megastructures/electrolytic_port",
+      "mekanismarmory:megastructures/electrolytic_glass"
+    ]
+  }
+}

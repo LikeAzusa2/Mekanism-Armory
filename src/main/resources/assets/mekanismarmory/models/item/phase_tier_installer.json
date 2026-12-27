@@ -1,0 +1,6 @@
+{
+  "parent": "mekanism:item/elite_tier_installer",
+  "textures": {
+    "layer1": "mekanismarmory:item/installer/phase"
+  }
+}
