@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "mekanismarmory:block/energy_cube/singularity",
+      "x": -90
+    },
+    "facing=down": {
+      "model": "mekanismarmory:block/energy_cube/singularity",
+      "x": 90
+    },
+    "facing=north": {
+      "model": "mekanismarmory:block/energy_cube/singularity"
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/energy_cube/singularity",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/energy_cube/singularity",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/energy_cube/singularity",
+      "y": -90
+    }
+  }
+}

@@ -69,8 +69,12 @@ public final class ArmoryPipelines {
             return holder(tier).value();
         }
 
+        Block ultimate() {
+            return ultimate.get();
+        }
+
         public Block previous(PipelineTier tier) {
-            return tier == PipelineTier.RADIANT ? ultimate.get() : block(PipelineTier.values()[tier.ordinal() - 1]);
+            return tier == PipelineTier.RADIANT ? ultimate() : block(PipelineTier.values()[tier.ordinal() - 1]);
         }
     }
 
@@ -110,10 +114,9 @@ public final class ArmoryPipelines {
     }
 
     public static void display(CreativeModeTab.Output output) {
-        for (PipelineTier tier : PipelineTier.values()) {
-            for (Kind kind : Kind.values()) {
-                output.accept(kind.block(tier));
-            }
+        PipelineTier[] tiers = PipelineTier.values();
+        for (Kind kind : Kind.values()) {
+            for (PipelineTier tier : tiers) output.accept(kind.block(tier));
         }
     }
 

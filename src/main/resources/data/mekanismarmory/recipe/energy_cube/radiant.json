@@ -1,0 +1,27 @@
+{
+  "type": "mekanismarmory:storage_upgrade",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "I": {
+      "tag": "c:gems/diamond"
+    },
+    "P": {
+      "item": "mekanism:ultimate_energy_cube"
+    }
+  },
+  "pattern": [
+    "AEA",
+    "IPI",
+    "AEA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:radiant_energy_cube"
+  }
+}

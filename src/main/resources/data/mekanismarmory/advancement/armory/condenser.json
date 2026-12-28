@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "mekanismarmory:dark_matter_condenser_controller",
+      "id": "mekanismarmory:dark_matter_condenser_core",
       "count": 1
     },
     "title": {
@@ -20,7 +20,7 @@
         "items": [
           {
             "items": [
-              "mekanismarmory:dark_matter_condenser_controller"
+              "mekanismarmory:dark_matter_condenser_core"
             ]
           }
         ]

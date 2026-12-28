@@ -1,5 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.weapon;
 
+import dev.likeazusa2.mekanismarmory.common.pack.PackStock;
+import dev.likeazusa2.mekanismarmory.common.pack.PackSupply;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -9,6 +11,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** A quote never moves items. All snapshots and outputs are checked/prepared before the first commit write. */
 public final class MagazineReloadPlan {
+    // Internal quote slots follow the vanilla offhand slot. Never accepted as client-selected slots.
+    private static final int PACK_START = Inventory.SLOT_OFFHAND + 1;
+
     public interface Magazine {
         boolean accepts(ItemStack stack);
         boolean typeMatches(ItemStack stack);
@@ -17,8 +22,24 @@ public final class MagazineReloadPlan {
         void fill(ItemStack stack, int rounds);
     }
 
-    private record Input(int slot, ItemStack reference, ItemStack snapshot, int debit) {
+    private record Input(int slot, ItemStack reference, ItemStack snapshot, int debit, PackStock stock) {
+        static Input freeze(Inventory inventory, int slot, ItemStack value, int debit) {
+            if (slot < PACK_START) return new Input(slot, value, value.copy(), debit, null);
+            ItemStack pack = PackSupply.active(inventory);
+            return new Input(slot - PACK_START, pack, value.copy(), debit, PackStock.of(pack));
+        }
+
+        void write(Inventory inventory, ItemStack value) {
+            if (stock == null) inventory.setItem(slot, value);
+            else {
+                var data = PackStock.of(reference).edit(stock.size());
+                data.set(slot, value);
+                PackStock.save(reference, data);
+            }
+        }
+
         boolean valid(Inventory inventory) {
+            if (stock != null) return reference == PackSupply.active(inventory) && stock == PackStock.of(reference);
             ItemStack live = inventory.getItem(slot);
             return live == reference && ItemStack.matches(live, snapshot);
         }
@@ -63,6 +84,24 @@ public final class MagazineReloadPlan {
         int loadedCapacity = compatible ? magazine.capacity(loaded) : 0;
         boolean loadedMatches = requiredCapacity == 0 || loadedCapacity == requiredCapacity;
         if (compatible && loadedMatches && magazine.typeMatches(loaded) && current == loadedCapacity) return null;
+        if (current == 0 && PackSupply.preferSpare(inventory)) {
+            int bestSlot = -1, bestCount = 0;
+            for (int slot : slots(inventory)) {
+                ItemStack stack = read(inventory, slot);
+                if (!magazine.accepts(stack) || !magazine.typeMatches(stack)
+                      || requiredCapacity != 0 && requiredCapacity != magazine.capacity(stack)) continue;
+                int count = magazine.rounds(stack);
+                if (count == magazine.capacity(stack) && count > bestCount) {
+                    bestSlot = slot;
+                    bestCount = count;
+                }
+            }
+            if (bestSlot >= 0) {
+                ItemStack stack = read(inventory, bestSlot);
+                return new MagazineReloadPlan(gun, loaded, stack, Input.freeze(inventory, bestSlot, stack, 0),
+                      List.of(), LoadingKind.SWAP, bestCount, swapTicks);
+            }
+        }
         // A nonempty magazine can only receive its own ammo. An empty universal magazine may adopt the requested identity.
         if (compatible && loadedMatches && (current == 0 || magazine.typeMatches(loaded))) {
             List<Input> inputs = inputs(inventory, looseRound, loadedCapacity - current);
@@ -77,15 +116,15 @@ public final class MagazineReloadPlan {
         Input best = null;
         Input empty = null;
         int most = 0;
-        for (int slot : slots()) {
-            ItemStack stack = inventory.getItem(slot);
+        for (int slot : slots(inventory)) {
+            ItemStack stack = read(inventory, slot);
             if (!magazine.accepts(stack)) continue;
             if (requiredCapacity != 0 && magazine.capacity(stack) != requiredCapacity) continue;
             int amount = magazine.rounds(stack);
-            if (amount == 0 && empty == null) empty = new Input(slot, stack, stack.copy(), 0);
+            if (amount == 0 && empty == null) empty = Input.freeze(inventory, slot, stack, 0);
             if (magazine.typeMatches(stack) && amount > most) {
                 most = amount;
-                best = new Input(slot, stack, stack.copy(), 0);
+                best = Input.freeze(inventory, slot, stack, 0);
             }
         }
         if (best != null) return new MagazineReloadPlan(gun, loaded, best.snapshot, best, List.of(),
@@ -108,9 +147,9 @@ public final class MagazineReloadPlan {
     public static MagazineReloadPlan quoteSpare(Inventory inventory, ItemStack gun, ItemStack loaded,
           Magazine magazine, int slot, int ticks) {
         if ((slot < 0 || slot >= 36) && slot != Inventory.SLOT_OFFHAND) return null;
-        ItemStack stack = inventory.getItem(slot);
+        ItemStack stack = read(inventory, slot);
         if (!magazine.accepts(stack) || !magazine.typeMatches(stack) || magazine.rounds(stack) == 0) return null;
-        Input spare = new Input(slot, stack, stack.copy(), 0);
+        Input spare = Input.freeze(inventory, slot, stack, 0);
         return new MagazineReloadPlan(gun, loaded, stack, spare, List.of(), LoadingKind.SWAP, magazine.rounds(stack), ticks);
     }
 
@@ -126,8 +165,8 @@ public final class MagazineReloadPlan {
         ItemStack output = result.copy();
         ItemStack returned = oldMagazine.copy();
         setLoaded.accept(output);
-        for (int i = 0; i < rounds.size(); i++) inventory.setItem(rounds.get(i).slot, residual.get(i));
-        if (spare != null) inventory.setItem(spare.slot, returned);
+        for (int i = 0; i < rounds.size(); i++) rounds.get(i).write(inventory, residual.get(i));
+        if (spare != null) spare.write(inventory, returned);
         inventory.setChanged();
     }
 
@@ -142,19 +181,32 @@ public final class MagazineReloadPlan {
 
     private static List<Input> inputs(Inventory inventory, Predicate<ItemStack> round, int needed) {
         List<Input> result = new ArrayList<>();
-        for (int slot : slots()) {
+        for (int slot : slots(inventory)) {
             if (needed <= 0) break;
-            ItemStack stack = inventory.getItem(slot);
+            ItemStack stack = read(inventory, slot);
             if (stack.isEmpty() || !round.test(stack)) continue;
             int debit = Math.min(needed, stack.getCount());
-            result.add(new Input(slot, stack, stack.copy(), debit));
+            result.add(Input.freeze(inventory, slot, stack, debit));
             needed -= debit;
         }
         return result;
     }
 
-    private static int[] slots() {
-        int[] slots = new int[37];
+    public ItemStack replacement() { return result.copy(); }
+
+    public static MagazineReloadPlan packedSwap(Inventory inv, ItemStack gun, ItemStack loaded, int index, int ticks) {
+        ItemStack value = read(inv, index + PACK_START);
+        return new MagazineReloadPlan(gun, loaded, value, Input.freeze(inv, index + PACK_START, value, 0),
+              List.of(), LoadingKind.SWAP, 0, ticks);
+    }
+
+    private static ItemStack read(Inventory inv, int slot) {
+        return slot < PACK_START ? inv.getItem(slot) : PackStock.of(PackSupply.active(inv)).get(slot - PACK_START);
+    }
+
+    private static int[] slots(Inventory inventory) {
+        int[] slots = new int[37 + PackStock.of(PackSupply.active(inventory)).size()];
+        for (int i = 37; i < slots.length; i++) slots[i] = PACK_START + (i - 37);
         for (int i = 0; i < 36; i++) slots[i] = i;
         slots[36] = Inventory.SLOT_OFFHAND;
         return slots;

@@ -1,0 +1,30 @@
+{
+  "type": "mekanismarmory:storage_upgrade",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "D": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "I": {
+      "tag": "c:gems/diamond"
+    },
+    "P": {
+      "item": "mekanismarmory:phase_energy_cube"
+    }
+  },
+  "pattern": [
+    "AEA",
+    "DPI",
+    "AEA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:singularity_energy_cube"
+  }
+}

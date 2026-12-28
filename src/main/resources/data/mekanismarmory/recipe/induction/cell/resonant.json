@@ -1,0 +1,24 @@
+{
+  "type": "mekanism:mek_data",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "mekanismarmory:resonant_energy_cube"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "P": {
+      "item": "mekanismarmory:radiant_induction_cell"
+    }
+  },
+  "pattern": [
+    "EPE",
+    "P#P",
+    "EPE"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:resonant_induction_cell"
+  }
+}

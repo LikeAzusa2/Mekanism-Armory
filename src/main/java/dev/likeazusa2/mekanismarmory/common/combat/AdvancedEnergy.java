@@ -5,6 +5,7 @@ import mekanism.api.AutomationType;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.common.util.StorageUtils;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Energy budget of the Atomic Edge for the Armory combat units.
@@ -46,7 +47,10 @@ public final class AdvancedEnergy {
      * @param weapon Atomic Edge stack
      */
     public static long available(ItemStack weapon) {
-        IEnergyContainer energy = StorageUtils.getEnergyContainer(weapon, 0);
+        return available(weapon, StorageUtils.getEnergyContainer(weapon, 0));
+    }
+
+    private static long available(ItemStack weapon, @Nullable IEnergyContainer energy) {
         if (energy == null) {
             return 0L;
         }
@@ -123,30 +127,20 @@ public final class AdvancedEnergy {
      * @return {@code true} if exactly this amount was extracted, {@code false} if nothing was extracted
      */
     public static boolean tryPay(ItemStack weapon, long cost) {
-        if (cost < 0L) {
-            return false;
-        }
-        if (cost == 0L) {
-            return true;
-        }
-        //A cost that does not fit into the budget of this attack (amplification and pre-legacy reservations included) is
-        //rejected as a whole, so it can never eat into energy another unit of the same attack still needs
-        if (cost > available(weapon)) {
-            return false;
-        }
+        return cost == 0L || prepay(weapon, cost) != null;
+    }
+
+    /** Returns the exact payer of a positive reservation-aware debit, or null without a charge. */
+    @Nullable
+    static IEnergyContainer prepay(ItemStack weapon, long cost) {
+        if (cost <= 0L) return null;
         IEnergyContainer energy = StorageUtils.getEnergyContainer(weapon, 0);
-        if (energy == null) {
-            return false;
-        }
-        long stored = energy.getEnergy();
-        if (stored < 0L || cost > stored) {
-            //A negative stored value or a cost larger than the container can never be paid in full
-            return false;
-        }
-        if (energy.extract(cost, Action.SIMULATE, AutomationType.MANUAL) != cost) {
-            return false;
-        }
-        return energy.extract(cost, Action.EXECUTE, AutomationType.MANUAL) == cost;
+        if (energy == null || cost > available(weapon, energy)
+              || energy.extract(cost, Action.SIMULATE, AutomationType.MANUAL) != cost) return null;
+        long extracted = energy.extract(cost, Action.EXECUTE, AutomationType.MANUAL);
+        if (extracted == cost) return energy;
+        if (extracted > 0L) energy.insert(extracted, Action.EXECUTE, AutomationType.MANUAL);
+        return null;
     }
 
     /**

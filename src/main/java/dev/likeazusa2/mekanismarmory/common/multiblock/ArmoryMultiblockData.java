@@ -49,6 +49,7 @@ public final class ArmoryMultiblockData extends MultiblockData {
     @ContainerSync public BasicEnergyContainer ignitionEnergy;
     @ContainerSync public long generationRemaining, lastExported;
     private boolean controllerChanged;
+    net.minecraft.core.BlockPos shellMaster;
     public boolean rotated;
     private IndustrialFieldHazard hazard;
     private final List<EnergyOutputTarget> energyTargets = new ArrayList<>();
@@ -115,7 +116,7 @@ public final class ArmoryMultiblockData extends MultiblockData {
         if (world instanceof ServerLevel level && operating() && !locations.isEmpty()
               && (kind != MegastructureKind.CORONA || lastEnergy > 0)) {
             if (hazard == null) hazard = new IndustrialFieldHazard(this);
-            hazard.tick(level);
+            hazard.tick(level, kind == MegastructureKind.SYNTHESIS ? -lastEnergy : 0);
         }
         // Also sync an idle controller when the menu was opened on a different shell block.
         packet |= controllerChanged;

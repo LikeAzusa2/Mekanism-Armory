@@ -20,7 +20,7 @@ public final class RenderArmoryMultiblock extends MultiblockTileEntityRenderer<A
         float intensity = Mth.lerp(partial, tile.previousEffect, tile.effect);
         if (intensity <= 0.001F || data.getBounds() == null) return;
         if (data.kind == MegastructureKind.CORONA) {
-            CoronaField.submit(data, intensity);
+            CoronaField.submit(data, tile.getBlockPos(), intensity, tile.coronaIgnition(partial));
             return;
         }
         Vec3 center = Vec3.atCenterOf(data.getMinPos()).add(Vec3.atLowerCornerOf(data.getMaxPos().subtract(data.getMinPos())).scale(0.5));

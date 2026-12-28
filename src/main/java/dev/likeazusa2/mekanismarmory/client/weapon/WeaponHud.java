@@ -1,7 +1,10 @@
 package dev.likeazusa2.mekanismarmory.client.weapon;
 
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.client.gun.GunClientState;
+import dev.likeazusa2.mekanismarmory.client.omega.input.FoldHud;
 import dev.likeazusa2.mekanismarmory.client.omega.input.OmegaAbilityClientState;
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperClientState;
 import dev.likeazusa2.mekanismarmory.common.gun.GunMode;
@@ -20,6 +23,9 @@ import dev.likeazusa2.mekanismarmory.common.sniper.SniperPhase;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
 import dev.likeazusa2.mekanismarmory.common.weapon.LoadingKind;
 import dev.likeazusa2.mekanismarmory.common.weapon.LoadingTimeline;
+import dev.likeazusa2.mekanismarmory.common.pack.*;
+import dev.likeazusa2.mekanismarmory.common.item.MekaPistolItem;
+import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +68,10 @@ public final class WeaponHud {
               || !player.getItemBySlot(EquipmentSlot.HEAD).is(MekanismTags.Items.MEKASUIT_HUD_RENDERER)) {
             return List.of();
         }
+        if (stack == player.getItemBySlot(EquipmentSlot.FEET) && stack.getItem() instanceof OmegaArmorItem) {
+            IHUDElement fold = FoldHud.helmetRow();
+            return fold == null ? List.of() : List.of(fold);
+        }
         //Omega armor HUD: only the worn helmet's own module container contributes the rows, so the four armor pieces never add
         //the same pool rows four times. The native MekaHUD helmet rows are still returned by the original method and the mixin
         //appends these additions to them.
@@ -77,8 +87,26 @@ public final class WeaponHud {
             rifle(result, player, stack);
         } else if (stack.getItem() instanceof MekaSniperItem) {
             sniper(result, player, stack, mc.getTimer().getGameTimeDeltaPartialTick(true));
+        } else if (stack.getItem() instanceof MekaPistolItem && !PackSupply.active(player.getInventory()).isEmpty()) {
+            int n = PistolState.rounds(stack);
+            add(result, Icon.LOAD_ROUNDS, n + "/" + PistolState.CAPACITY, levelColor(n, PistolState.CAPACITY));
         } else {
             return List.of();
+        }
+        Ammo ammo = Ammo.selected(stack);
+        if (ammo != null) {
+            var pack = PackSupply.active(player.getInventory());
+            if (!pack.isEmpty()) {
+                int count = PackStock.of(pack).count(ammo);
+                var power = StorageUtils.getEnergyContainer(pack, 0);
+                boolean phase = PackOption.PHASE.on(pack) && power != null &&
+                      power.getEnergy() >= (((AmmoPack)pack.getItem()).tier == 4 ? 2000 : 1000);
+                var icon = phase ? Icon.READY.texture() : Icon.LOAD_ROUNDS.texture();
+                if (PackOption.WIRELESS.on(pack) && power != null && power.getEnergy() >= 500 &&
+                      pack.has(mekanism.common.registries.MekanismDataComponents.QIO_FREQUENCY))
+                    icon = ResourceLocation.fromNamespaceAndPath("mekanism", "gui/frequency.png");
+                result.add(HUDElement.of(icon, Component.literal(Integer.toString(count)), count > 0 ? HUDColor.REGULAR : HUDColor.WARNING));
+            }
         }
         return result;
     }
@@ -98,7 +126,7 @@ public final class WeaponHud {
         boolean fullSet = coreCapacity > 0.0D;
         List<IHUDElement> result = new ArrayList<>(4);
         //Module pool fed by the Event Horizon unit.
-        if (moduleCapacity > 0.0D) {
+        if (moduleCapacity > 0.0D && ArmoryOmegaModules.flag(player, Kind.EVENT_HORIZON, "shield_hud")) {
             add(result, Icon.MODULE_SHIELD, Component.literal(points(shield.module(), moduleCapacity)),
                   poolColor(shield.module(), moduleCapacity));
         }
@@ -110,12 +138,12 @@ public final class WeaponHud {
         add(result, Icon.CORE, Component.translatable(fullSet
               ? "hud.mekanismarmory.omega_core_set"
               : "hud.mekanismarmory.omega_core_unset"), fullSet ? HUDColor.REGULAR : HUDColor.WARNING);
-        if (!dev.likeazusa2.mekanismarmory.client.pistol.PistolHud.active()) scan(result);
+        if (!dev.likeazusa2.mekanismarmory.client.pistol.PistolHud.active()) scan(result, player);
         return result;
     }
 
     /** Displays up to three nearest scanned targets and the last applied aim correction, if still valid. */
-    private static void scan(List<IHUDElement> result) {
+    private static void scan(List<IHUDElement> result, Player player) {
         List<OmegaScanPayload.Entry> targets = OmegaAbilityClientState.scanTargets();
         for (int i = 0; i < targets.size() && i < 3; i++) {
             OmegaScanPayload.Entry target = targets.get(i);
@@ -123,7 +151,7 @@ public final class WeaponHud {
                   (int) Math.ceil(target.distance()), (int) Math.floor(target.health()), target.armor()), HUDColor.REGULAR);
         }
         float aim = OmegaAbilityClientState.aimDegrees();
-        if (aim > 0.01F) {
+        if (aim > 0.01F && ArmoryOmegaModules.flag(player, Kind.FIRE_CONTROL_SERVO, "servo_hud")) {
             add(result, Icon.READY, Component.translatable("hud.mekanismarmory.omega_aim",
                   String.format(Locale.ROOT, "%.1f", aim)), HUDColor.WARNING);
         }

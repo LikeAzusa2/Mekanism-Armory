@@ -19,8 +19,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import org.jetbrains.annotations.Nullable;
 
 public final class GuiArmoryMultiblock extends GuiMekanismTile<ArmoryMultiblockTile, ArmoryMultiblockMenu> {
+    private @Nullable GuiInnerScreen recipePanel;
+
+    public @Nullable GuiInnerScreen recipePanel() {
+        return recipePanel;
+    }
+
     public GuiArmoryMultiblock(ArmoryMultiblockMenu menu, Inventory inv, Component title) {
         super(menu, inv, title); dynamicSlots = true; imageHeight += ArmoryMultiblockMenu.EXTRA_HEIGHT; inventoryLabelY = imageHeight - 92;
     }
@@ -50,7 +57,7 @@ public final class GuiArmoryMultiblock extends GuiMekanismTile<ArmoryMultiblockT
         }
         int x = secondary ? 48 : corona ? 37 : 28;
         addRenderableWidget(new GuiInnerScreen(this, x, 20, (corona ? 163 : 143) - x, 61, this::statusLines).padding(3).spacing(1).textScale(0.68F));
-        addRenderableWidget(new GuiInnerScreen(this, 7, 85, corona ? 106 : 162, 24, () -> List.of(
+        recipePanel = addRenderableWidget(new GuiInnerScreen(this, 7, 85, corona ? 106 : 162, 24, () -> List.of(
               Component.translatable("multiblock.mekanismarmory.recipe." + tile.kind().id),
               ratedPower(tile.getMultiblock()))).padding(3).spacing(1).textScale(0.62F));
         if (corona) {

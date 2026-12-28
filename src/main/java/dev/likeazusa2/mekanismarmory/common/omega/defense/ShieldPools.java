@@ -3,8 +3,11 @@ package dev.likeazusa2.mekanismarmory.common.omega.defense;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaArmorItem;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaShieldState;
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.Kind;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
+import mekanism.api.gear.IModule;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -42,9 +45,6 @@ final class ShieldPools {
 
     /** {@return the module pool capacity from the enabled Event Horizon Unit, or 0}. */
     static double moduleCapacity(LivingEntity entity) {
-        if (entity == null || OmegaDefense.installedCount(entity, Kind.EVENT_HORIZON) <= 0) {
-            return 0.0D;
-        }
         double capacity = OmegaDefense.number(entity, Kind.EVENT_HORIZON, SHIELD_CAPACITY);
         return capacity > 0.0D && Double.isFinite(capacity) ? capacity : 0.0D;
     }
@@ -54,18 +54,18 @@ final class ShieldPools {
         return entity != null && OmegaArmorItem.fullSet(entity) ? OmegaDefense.CORE_CAPACITY : 0.0D;
     }
 
-    private static double installedModuleCapacity(LivingEntity entity) {
-        var installed = dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.installed(entity, Kind.EVENT_HORIZON);
+    private static double installedModuleCapacity(IModule<OmegaModule> installed) {
         if (installed == null) {
             return 0.0D;
         }
+        if (installed.isEnabled()) return installed.getCustomInstance().number(SHIELD_CAPACITY);
         //The stored balance is clipped to the selected capacity of the units that are still installed, never to the enabled state:
         //switching the unit off only suspends its pool and must keep the stored points for the moment it is switched on again
-        var config = installed.getConfig(dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.SHIELD_CAPACITY);
+        var config = installed.getConfig(OmegaModule.SHIELD_CAPACITY);
         if (config == null) {
             return 0.0D;
         }
-        double selected = dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.numberValue(config);
+        double selected = OmegaModule.numberValue(config);
         int count = Math.max(1, Math.min(Kind.EVENT_HORIZON.maxStackSize(), installed.getInstalledCount()));
         double allowed = switch (count) {
             case 1 -> 500.0D;
@@ -138,19 +138,21 @@ final class ShieldPools {
      * Runs one tick of regeneration and clipping for this wearer.
      *
      * @param entity wearer with an Omega chest piece
+     * @param state stored balances from this tick's chest piece
      *
      * @return the shield state that must be persisted for this tick
      */
-    static OmegaShieldState tick(LivingEntity entity) {
-        OmegaShieldState state = OmegaDefense.shieldState(entity);
-        double moduleCap = moduleCapacity(entity);
-        double coreCap = coreCapacity(entity);
-        OmegaShieldState clipped = clipToCapacity(entity, state);
+    static OmegaShieldState tick(LivingEntity entity, OmegaShieldState state) {
+        var installed = ArmoryOmegaModules.installed(entity, Kind.EVENT_HORIZON);
+        double storedCap = installedModuleCapacity(installed);
+        OmegaShieldState clipped = clip(state, storedCap, OmegaDefense.CORE_CAPACITY);
         if (clipped.recoveryDelay() > 0) {
             //A valid damage was taken less than the delay ago: only count the delay down
             return clipped.withRecoveryDelay(clipped.recoveryDelay() - 1);
         }
         //Module first: the Event Horizon field is refilled before the interior core
+        double moduleCap = installed != null && installed.isEnabled() ? storedCap : 0.0D;
+        double coreCap = coreCapacity(entity);
         double moduleGain = Math.min(1D, Math.max(0D, moduleCap - clipped.module()));
         double coreGain = Math.min(1D - moduleGain, Math.max(0D, coreCap - clipped.core()));
         double gain = moduleGain + coreGain;
@@ -181,7 +183,8 @@ final class ShieldPools {
      * @param state  stored state
      */
     static OmegaShieldState clipToCapacity(LivingEntity entity, OmegaShieldState state) {
-        return clip(state, installedModuleCapacity(entity), OmegaDefense.CORE_CAPACITY);
+        var installed = ArmoryOmegaModules.installed(entity, Kind.EVENT_HORIZON);
+        return clip(state, installedModuleCapacity(installed), OmegaDefense.CORE_CAPACITY);
     }
 
     /** {@return the chest item that carries the pools, or an empty stack}. */

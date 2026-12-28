@@ -1,5 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.gun;
 
+import dev.likeazusa2.mekanismarmory.common.pack.PackStock;
+import dev.likeazusa2.mekanismarmory.common.pack.PackSupply;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.entity.GunProjectile;
 import dev.likeazusa2.mekanismarmory.common.item.GunCanisterItem;
@@ -117,7 +119,7 @@ public final class GunActions {
     /**
      * Next allowed shot time per player and per exact rifle stack identity.
      */
-    private static final Map<ServerPlayer, Map<ItemStack, Long>> COOLDOWNS = new IdentityHashMap<>();
+    private static final Map<ServerPlayer, Map<ItemStack, ShotClock>> COOLDOWNS = new IdentityHashMap<>();
 
     /**
      * Live reload per player instance.
@@ -253,22 +255,24 @@ public final class GunActions {
             sendFailure(player, GunResources.FAILURE_RELOADING);
             return false;
         }
-        GunMode mode = GunState.getMode(stack);
-        if (!GunModules.isModeAvailable(stack, mode)) {
-            //An unavailable mode never falls back to another mode: the shot is simply not fired
-            report(player, serverLevel, GunResources.FAILURE_DISABLED);
-            return false;
-        }
-        GunShotSpec spec = GunShotSpec.forStack(stack, mode);
-        if (spec == null) {
-            report(player, serverLevel, GunResources.FAILURE_DISABLED);
-            return false;
-        }
         long now = serverLevel.getGameTime();
         Long next = cooldownFor(player, stack);
         if (next != null && GunCadence.time(now) < next) {
             //Not due yet; an interval miss is part of normal automatic fire and is not reported as a failure
             return false;
+        }
+        GunMode mode = GunState.getMode(stack);
+        GunShotSpec spec = GunShotSpec.forStack(stack, mode);
+        if (spec == null) {
+            report(player, serverLevel, GunResources.FAILURE_DISABLED);
+            return false;
+        }
+        if (mode == GunMode.RADIATION) {
+            ShotClock clock = clockFor(player, stack);
+            if (clock != null && now < clock.pulseEnd) {
+                // Re-trace each frame, but never repeat a dose or exceed the paid amplifier tier.
+                spec = new GunShotSpec(mode, Math.min(clock.paidDamage, spec.damage()), 0, 0, 0, spec.range(), 0, 0, 1);
+            }
         }
         return executeShot(player, serverLevel, stack, mode, spec, now);
     }
@@ -421,7 +425,6 @@ public final class GunActions {
         STOPPED_HOLDS.put(player, new HoldGate(serverLevel, serverLevel.getGameTime()));
         if (GunResources.usesMagazine(mode)) {
             ItemStack loaded = GunState.getLoaded(stack, GunState.MAGAZINE);
-            int[] filledCapacity = {0};
             MagazineReloadPlan plan = MagazineReloadPlan.quote(player.getInventory(), stack, loaded,
                   new MagazineReloadPlan.Magazine() {
                       public boolean accepts(ItemStack value) { return value.getCount() == 1 && value.getItem() instanceof GunMagazineItem; }
@@ -430,7 +433,6 @@ public final class GunActions {
                       public int capacity(ItemStack value) { return ((GunMagazineItem) value.getItem()).capacity(); }
                       public void fill(ItemStack value, int rounds) {
                           GunState.setAmmunition(value, GunAmmoType.forMode(mode), rounds);
-                          filledCapacity[0] = GunState.maxRounds(value);
                       }
                   }, value -> switch (mode) {
                       case NORMAL -> value.is(ArmoryGunItems.NORMAL_ROUND);
@@ -443,18 +445,30 @@ public final class GunActions {
                   && plan.isRedundantSwap(GunState.getRounds(loaded))) return;
             ReloadSession session = new ReloadSession(serverLevel, stack, player.getInventory().selected, mode, slot, plan,
                   serverLevel.getGameTime() + plan.duration());
-            // Filled shells are captured by the quote callback. A pure swap uses the same fullest/lowest-slot candidate
-            // resolver as the frozen plan, before any inventory mutation can occur on the server thread.
-            session.replacementCapacity = selectedMagazine != null ? selectedMagazine.capacity()
-                  : plan.kind() == LoadingKind.SWAP
-                        ? GunState.maxRounds(java.util.Objects.requireNonNull(findCandidate(player.getInventory(), mode)).content)
-                        : filledCapacity[0];
+            session.replacementCapacity = GunState.maxRounds(plan.replacement());
             RELOADS.put(player, session);
             announceReload(player, true, plan.duration());
             ArmorySounds.play(player, ArmorySounds.RIFLE_MAG_OUT, .51F);
             return;
         }
         Candidate candidate = findCandidate(player.getInventory(), mode);
+        var stock = PackStock.of(PackSupply.active(player.getInventory()));
+        int chosen = -1, most = candidate == null ? 0 : candidate.remaining;
+        for (int i = 0; i < stock.size(); i++) {
+            ItemStack can = stock.get(i);
+            if (can.getItem() instanceof GunCanisterItem tank && tank.acceptedChemical() == requiredChemical(mode)) {
+                int amount = storedChemicalOf(can, tank.acceptedChemical());
+                if (amount > most) { chosen = i; most = amount; }
+            }
+        }
+        if (chosen >= 0) {
+            var plan = MagazineReloadPlan.packedSwap(player.getInventory(), stack, GunState.getLoaded(stack, slot), chosen, RELOAD_TICKS);
+            RELOADS.put(player, new ReloadSession(serverLevel, stack, player.getInventory().selected, mode, slot, plan,
+                  serverLevel.getGameTime() + RELOAD_TICKS));
+            announceReload(player, true, RELOAD_TICKS);
+            ArmorySounds.play(player, ArmorySounds.RIFLE_VENT, .48F);
+            return;
+        }
         if (candidate == null) {
             sendFailure(player, GunResources.FAILURE_NO_REPLACEMENT);
             return;
@@ -515,7 +529,7 @@ public final class GunActions {
                 RELOADS.remove(player);
                 //A completed swap and a swap that lost its freeze both end the reload state; only a real swap changes items
                 if (completeReload(player, session)) {
-                    ArmorySounds.play(player, session.plan == null ? ArmorySounds.RIFLE_SEAL : ArmorySounds.RIFLE_MAG_IN, .56F);
+                    ArmorySounds.play(player, GunResources.usesCanister(session.mode) ? ArmorySounds.RIFLE_SEAL : ArmorySounds.RIFLE_MAG_IN, .56F);
                 }
                 announceReload(player, false, 0);
             } else {
@@ -560,7 +574,7 @@ public final class GunActions {
      */
     private static boolean executeShot(ServerPlayer player, ServerLevel level, ItemStack stack, GunMode mode, GunShotSpec spec,
           long now) {
-        Resource material = Resource.resolve(stack, mode);
+        Resource material = spec.materialCost() == 0 ? null : Resource.resolve(stack, mode);
         IEnergyContainer energy = StorageUtils.getEnergyContainer(stack, 0);
         //A null material is only acceptable when the shot costs no material at all; a material mode without its loaded item is
         //a real failure
@@ -654,12 +668,14 @@ public final class GunActions {
             }
             //A beam that was entered or a projectile that joined the level may already have reached its target: the shot stays paid
             LOGGER.warn("Meka-Rifle shot failed after its effects began for {}", player.getName().getString(), throwable);
+            PackSupply.shot(player, stack, mode);
             dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, stack,
                   dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId), !mode.isBeam());
-            setCooldown(player, stack, GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits()));
+            commitClock(player, stack, now, spec);
             return true;
         }
-        setCooldown(player, stack, GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits()));
+        commitClock(player, stack, now, spec);
+        PackSupply.shot(player, stack, mode);
         dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, stack,
               dev.likeazusa2.mekanismarmory.common.network.OmegaAbilityFeedbackPayload.rifleShot(state.shotId), !mode.isBeam());
         FiringLatch latch = LATCHES.get(player);
@@ -1047,7 +1063,19 @@ public final class GunActions {
      */
     @Nullable
     private static Long cooldownFor(ServerPlayer player, ItemStack stack) {
-        Map<ItemStack, Long> perGun = COOLDOWNS.get(player);
+        ShotClock clock = clockFor(player, stack);
+        return clock == null ? null : clock.next;
+    }
+
+    private static final class ShotClock {
+        long next;
+        long pulseEnd;
+        float paidDamage;
+    }
+
+    @Nullable
+    private static ShotClock clockFor(ServerPlayer player, ItemStack stack) {
+        var perGun = COOLDOWNS.get(player);
         return perGun == null ? null : perGun.get(stack);
     }
 
@@ -1055,8 +1083,15 @@ public final class GunActions {
      * Stores the next allowed shot time of this exact rifle. The entry survives a release, a mode change, a slot change, a
      * reload and a session replacement, because the key is the stack identity and the value is an exact seventeenth-tick deadline.
      */
-    private static void setCooldown(ServerPlayer player, ItemStack stack, long next) {
-        COOLDOWNS.computeIfAbsent(player, ignored -> new IdentityHashMap<>()).put(stack, next);
+    private static void commitClock(ServerPlayer player, ItemStack stack, long now, GunShotSpec spec) {
+        long next = GunCadence.afterShot(GunCadence.time(now), cooldownFor(player, stack), spec.intervalUnits());
+        ShotClock clock = COOLDOWNS.computeIfAbsent(player, ignored -> new IdentityHashMap<>())
+              .computeIfAbsent(stack, ignored -> new ShotClock());
+        clock.next = next;
+        if (spec.mode() == GunMode.RADIATION && spec.materialCost() > 0) {
+            clock.pulseEnd = now + RadiationProjectionUnit.PULSE_TICKS;
+            clock.paidDamage = spec.damage();
+        }
     }
 
     /**

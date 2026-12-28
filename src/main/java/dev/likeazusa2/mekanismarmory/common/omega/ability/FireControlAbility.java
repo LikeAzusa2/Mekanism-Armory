@@ -1,28 +1,25 @@
 package dev.likeazusa2.mekanismarmory.common.omega.ability;
 
 import dev.likeazusa2.mekanismarmory.common.combat.QuantumJudgmentCombat;
+import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
 import dev.likeazusa2.mekanismarmory.common.item.MekaRifleItem;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
+import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule;
 import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.AssistCone;
 import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperActions;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperPhase;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import mekanism.api.energy.IEnergyContainer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  * <h2>Aim correction</h2>
  * {@link #beforeShot(ServerPlayer, ItemStack)} returns a {@link ShotScope} that temporarily rotates the server yaw/pitch
  * toward the best legal target within the configured range, cone and visibility. The rotation is bounded by the configured
- * {@code assist_speed} degrees per tick, and multiple shots in the same tick share that per-tick budget. The actual applied
+ * {@code assist_speed} times the ticks spent aiming or charging. Shots in one tick share that allowance. The actual applied
  * angle is charged at {@value #ENERGY_PER_DEGREE} Joules per degree (rounded up). A shot with no target or no correction
  * pays nothing. The scope restores the exact previous yaw, pitch and interpolation rotations in {@link ShotScope#close()},
  * even on an exception, so no correction ever persists as a free camera or ordinary aim change.
@@ -50,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
  * recoil is only paid after a successful shot. Only aim assistance requires ADS; hipfire may still buy recoil reduction.
  *
  * <h2>Refund</h2>
- * If a scope closes without a successful shot, the aim prepayment is refunded exactly to the current helmet container and no
+ * If a scope closes without a successful shot, the aim prepayment is refunded exactly to the paying helmet container and no
  * correction is left pending.
  */
 public final class FireControlAbility {
@@ -149,32 +146,50 @@ public final class FireControlAbility {
         if (player == null || weapon == null) {
             return scope;
         }
-        ACTIVE.put(player, scope);
-        if (!admissible(player, weapon)) {
+        scope.previous = ACTIVE.put(player, scope);
+        try {
+            prepare(player, weapon, scope);
             return scope;
+        } catch (RuntimeException | Error failure) {
+            scope.close();
+            throw failure;
         }
-        scope.adsEligible = adsEligible(player, weapon);
-        scope.recoilPercent = recoilPercent(player);
-        if (!scope.adsEligible || !aimAssistEnabled(player)) {
-            return scope;
-        }
-        Aim aim = bestAim(player, weapon);
-        if (aim == null) {
-            return scope;
-        }
-        double budget = budgetFor(player);
+    }
+
+    private static void prepare(ServerPlayer player, ItemStack weapon, ShotScope scope) {
+        var installed = ArmoryOmegaModules.installed(player, Kind.FIRE_CONTROL_SERVO);
+        if (installed == null || !installed.isEnabled() || !admissible(player, weapon)) return;
+        OmegaModule module = installed.getCustomInstance();
+        scope.helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (!adsEligible(player, weapon) || !module.flag("aim_assist")) return;
+        double speed = Math.clamp(module.number("assist_speed"), 0.0D, MAX_SPEED);
+        if (speed <= 0.0D) return;
+        AssistBudget allowance = budgetFor(player);
+        // A launch borrows the time already spent aiming, without ever rotating the player's camera.
+        // In particular, a charged sniper has tracked for 30 ticks before its one and only shot.
+        int aimedTicks = weapon.getItem() instanceof MekaSniperItem
+              ? SniperActions.chargeTicks(player) : player.getTicksUsingItem();
+        double budget = Math.min(MAX_CONE, speed * Math.max(1, aimedTicks)) - allowance.spent;
+        if (budget <= 0.0D) return;
+        IEnergyContainer helmet = OmegaEnergy.energy(scope.helmet);
+        if (helmet == null || helmet.getEnergy() <= 0L) return;
+        Aim aim = bestAim(player, module);
+        if (aim == null) return;
         double desired = aim.degrees();
         double applied = Math.min(desired, budget);
         if (applied <= 0.0D) {
-            return scope;
+            return;
         }
         long cost = ceilDegrees(applied);
-        if (cost <= 0L || !dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy.pay(player, EquipmentSlot.HEAD, cost, false)) {
-            return scope;
+        if (cost <= 0L || player.getItemBySlot(EquipmentSlot.HEAD) != scope.helmet
+              || !OmegaEnergy.pay(player, EquipmentSlot.HEAD, cost, false)) {
+            return;
         }
         scope.prepaidAim = cost;
         scope.appliedDegrees = applied;
-        consumeBudget(player, applied);
+        scope.payer = helmet;
+        scope.allowance = allowance;
+        allowance.spent += applied;
         //Rotate the server yaw/pitch toward the target by the applied fraction of the desired rotation.
         double fraction = applied / desired;
         double radians = Math.toRadians(desired);
@@ -183,7 +198,6 @@ public final class FireControlAbility {
         double yaw = Math.toDegrees(Math.atan2(direction.z, direction.x)) - 90;
         double pitch = -Math.toDegrees(Math.asin(Math.clamp(direction.y, -1D, 1D)));
         scope.applyRotation(yaw, pitch);
-        return scope;
     }
 
     /**
@@ -217,12 +231,12 @@ public final class FireControlAbility {
             return;
         }
         scope.committed = true;
-        int percent = scope.recoilPercent;
-        if (!hasRecoil || percent <= 0) {
-            return;
-        }
+        // Launch callbacks can swap the helmet or disable the servo after the aim was sampled.
+        if (!hasRecoil || scope.helmet == null || player.getItemBySlot(EquipmentSlot.HEAD) != scope.helmet) return;
+        int percent = recoilPercent(player);
+        if (percent <= 0) return;
         long cost = ENERGY_PER_RECOIL_PERCENT * percent;
-        if (dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy.pay(player, EquipmentSlot.HEAD, cost, false)) {
+        if (OmegaEnergy.pay(player, EquipmentSlot.HEAD, cost, false)) {
             //Finite, cosmetic-only feedback: a recoil impulse scaled by the selected percent and the applied aim correction.
             //The client uses this only for the recoil renderer, never as a camera or ordinary aim correction.
             float impulse = Math.min(0.5F, percent / 100.0F);
@@ -280,79 +294,54 @@ public final class FireControlAbility {
     // ------------------------------------------------------------------ target selection
 
     @Nullable
-    private static Aim bestAim(ServerPlayer player, ItemStack weapon) {
-        if (!(player.level() instanceof ServerLevel level)) {
-            return null;
-        }
-        int range = assistRange(player);
-        double cone = assistCone(player);
-        if (range <= 0 || cone <= 0.0D) {
-            return null;
-        }
-        boolean players = ArmoryOmegaModules.flag(player, Kind.FIRE_CONTROL_SERVO, "target_players");
-        boolean hostile = ArmoryOmegaModules.flag(player, Kind.FIRE_CONTROL_SERVO, "target_hostile");
-        boolean neutral = ArmoryOmegaModules.flag(player, Kind.FIRE_CONTROL_SERVO, "target_neutral");
-        boolean friendly = ArmoryOmegaModules.flag(player, Kind.FIRE_CONTROL_SERVO, "target_friendly");
+    private static Aim bestAim(ServerPlayer player, OmegaModule module) {
+        ServerLevel level = player.serverLevel();
+        int range = Math.clamp((int) module.number("assist_range"), 0, MAX_RANGE);
+        double cone = Math.clamp(module.number("assist_cone"), 0.0D, MAX_CONE);
+        if (range <= 0 || cone <= 0.0D) return null;
+        var filters = OmegaTargeting.of(module);
+        if (!filters.any()) return null;
         Vec3 eye = player.getEyePosition();
-        Vec3 look = lookDirection(player);
-        if (look.lengthSqr() < 1.0E-9D) {
-            return null;
-        }
-        Vec3 direction = look.normalize();
-        double cosCone = Math.cos(Math.toRadians(cone));
-        double queryRadius = range + 1.0D;
-        AABB search = new AABB(eye.x - queryRadius, eye.y - queryRadius, eye.z - queryRadius,
-              eye.x + queryRadius, eye.y + queryRadius, eye.z + queryRadius);
-        Aim best = null;
-        for (Entity candidate : level.getEntities(player, search, entity -> entity instanceof LivingEntity)) {
-            if (!(candidate instanceof LivingEntity living) || living == player) {
-                continue;
-            }
-            if (!QuantumJudgmentCombat.isLegalTarget(player, living)) {
-                continue;
-            }
-            QuantumJudgmentCombat.TargetCategory category = QuantumJudgmentCombat.classify(living);
-            if (living instanceof Player ? !players : !allowed(category, hostile, neutral, friendly)) {
-                continue;
-            }
+        Vec3 direction = lookDirection(player).normalize();
+        AABB search = new AABB(eye, eye).inflate(range + 1.0D);
+        double bestCosine = Math.cos(Math.toRadians(cone));
+        Vec3 best = null;
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, search)) {
+            if (living == player || living.getBoundingBox().getSize() <= 0.0D) continue;
             AABB box = living.getBoundingBox();
-            if (box.getSize() <= 0.0D) {
-                continue;
-            }
-            Vec3 contact = nearestPoint(box, eye);
-            double distance = contact.distanceTo(eye);
-            if (!Double.isFinite(distance) || distance > range) {
-                continue;
-            }
-            Vec3 toTarget = contact.subtract(eye);
-            if (toTarget.lengthSqr() < 1.0E-9D) {
-                continue;
-            }
-            double cosAngle = direction.dot(toTarget.normalize());
-            if (cosAngle < cosCone) {
-                continue;
-            }
-            if (!visible(level, player, eye, contact)) {
-                continue;
-            }
-            Aim aim = Aim.toward(player, toTarget);
-            if (aim == null) {
-                continue;
-            }
-            if (best == null || aim.degrees() < best.degrees()) {
-                best = aim;
+            // Aim through the width of the body, not tangentially along its closest corner.
+            // Preserve deliberate head/torso height when the reticle is already on the target.
+            Vec3 center = box.getCenter();
+            double depth = center.subtract(eye).dot(direction);
+            if (depth <= 0 || depth > range + box.getSize()) continue;
+            double inset = Math.min(0.06, box.getYsize() * 0.25);
+            double y = Math.clamp(eye.y + direction.y * depth, box.minY + inset, box.maxY - inset);
+            // Only probe alternate heights for a competitive but occluded point.
+            for (int sample = 0; sample < 3; sample++) {
+                Vec3 contact = switch (sample) {
+                    case 0 -> new Vec3(center.x, y, center.z);
+                    case 1 -> living.getEyePosition();
+                    default -> center;
+                };
+                Vec3 delta = contact.subtract(eye);
+                double d2 = delta.lengthSqr();
+                if (!Double.isFinite(d2) || d2 < 1.0E-9D || d2 > range * range) break;
+                Vec3 toward = delta.scale(1.0D / Math.sqrt(d2));
+                double cosine = direction.dot(toward);
+                if (cosine < bestCosine || best != null && cosine == bestCosine) {
+                    if (sample == 0) break;
+                    continue;
+                }
+                if (sample == 0 && (!filters.includes(living) || !QuantumJudgmentCombat.isLegalTarget(player, living))) break;
+                if (!GunCollision.visibleContact(player, eye, contact)) continue;
+                // Do not pull a shot off an already centered target.
+                if (cosine >= 1.0D - 1.0E-14D) return null;
+                bestCosine = cosine;
+                best = toward;
+                break;
             }
         }
-        return best;
-    }
-
-    private static boolean allowed(QuantumJudgmentCombat.TargetCategory category, boolean hostile, boolean neutral,
-          boolean friendly) {
-        return switch (category) {
-            case HOSTILE -> hostile;
-            case NEUTRAL -> neutral;
-            case FRIENDLY -> friendly;
-        };
+        return best == null ? null : new Aim(best, Math.toDegrees(Math.acos(bestCosine)));
     }
 
     private static Vec3 lookDirection(ServerPlayer player) {
@@ -363,41 +352,16 @@ public final class FireControlAbility {
         return new Vec3(-Math.sin(yaw) * horizontal, -Math.sin(pitch), Math.cos(yaw) * horizontal);
     }
 
-    private static Vec3 nearestPoint(AABB box, Vec3 point) {
-        return new Vec3(clamp(point.x, box.minX, box.maxX), clamp(point.y, box.minY, box.maxY),
-              clamp(point.z, box.minZ, box.maxZ));
-    }
-
-    private static double clamp(double value, double min, double max) {
-        return value < min ? min : Math.min(value, max);
-    }
-
-    private static boolean visible(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 contact) {
-        if (eye.distanceToSqr(contact) <= 1.0E-9D) {
-            return true;
-        }
-        BlockHitResult hit = level.clip(new ClipContext(eye, contact, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-              player));
-        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(contact) <= 1.0E-6D;
-    }
-
-    // ------------------------------------------------------------------ per-tick budget
-
-    private static double budgetFor(ServerPlayer player) {
+    // Track usage, not the old speed setting. Live changes affect the next shot without
+    // granting a fresh angular allowance in the same server tick.
+    private static AssistBudget budgetFor(ServerPlayer player) {
         long now = now(player);
         AssistBudget budget = BUDGETS.get(player);
         if (budget == null || budget.tick != now) {
-            budget = new AssistBudget(now, assistSpeed(player));
+            budget = new AssistBudget(now);
             BUDGETS.put(player, budget);
         }
-        return budget.remaining;
-    }
-
-    private static void consumeBudget(ServerPlayer player, double degrees) {
-        AssistBudget budget = BUDGETS.get(player);
-        if (budget != null) {
-            budget.remaining = Math.max(0.0D, budget.remaining - degrees);
-        }
+        return budget;
     }
 
     private static boolean playable(ServerPlayer player) {
@@ -412,26 +376,14 @@ public final class FireControlAbility {
     private static final class AssistBudget {
 
         private final long tick;
-        private double remaining;
+        private double spent;
 
-        private AssistBudget(long tick, double remaining) {
+        private AssistBudget(long tick) {
             this.tick = tick;
-            this.remaining = remaining;
         }
     }
 
-    /** A desired rotation toward one target, expressed as yaw/pitch deltas and the total angular distance. */
     private record Aim(Vec3 direction, double degrees) {
-
-        @Nullable
-        static Aim toward(ServerPlayer player, Vec3 toTarget) {
-            Vec3 direction = toTarget.normalize();
-            double degrees = Math.toDegrees(Math.acos(Math.clamp(lookDirection(player).dot(direction), -1D, 1D)));
-            if (!Double.isFinite(degrees) || degrees <= 0.0D) {
-                return null;
-            }
-            return new Aim(direction, degrees);
-        }
     }
 
     /**
@@ -451,8 +403,10 @@ public final class FireControlAbility {
         private boolean rotated;
         private boolean committed;
         private boolean closed;
-        private boolean adsEligible;
-        private int recoilPercent;
+        private ShotScope previous;
+        private IEnergyContainer payer;
+        private ItemStack helmet;
+        private AssistBudget allowance;
         private long prepaidAim;
         private double appliedDegrees;
 
@@ -523,28 +477,14 @@ public final class FireControlAbility {
                 player.setYHeadRot(savedHeadYaw);
                 player.yHeadRotO = savedHeadYawO;
             }
-            if (!committed && prepaidAim > 0L && player != null) {
-                //No successful shot: refund the aim prepayment exactly to the current helmet container.
-                refundAim(player, prepaidAim);
-                AssistBudget budget = BUDGETS.get(player);
-                if (budget != null && budget.tick == now(player)) {
-                    budget.remaining = Math.min(assistSpeed(player), budget.remaining + appliedDegrees);
-                }
-            }
             if (player != null && ACTIVE.get(player) == this) {
-                ACTIVE.remove(player);
+                if (previous == null) ACTIVE.remove(player);
+                else ACTIVE.put(player, previous);
             }
-        }
-
-        private static void refundAim(ServerPlayer player, long amount) {
-            mekanism.api.energy.IEnergyContainer container =
-                  mekanism.common.util.StorageUtils.getEnergyContainer(player.getItemBySlot(EquipmentSlot.HEAD), 0);
-            if (container == null) {
-                return;
+            if (!committed && prepaidAim > 0L && payer != null) {
+                allowance.spent = Math.max(0.0D, allowance.spent - appliedDegrees);
+                OmegaEnergy.refund(payer, prepaidAim);
             }
-            long stored = container.getEnergy();
-            long room = Math.max(0L, container.getMaxEnergy() - stored);
-            container.setEnergy(stored + Math.min(amount, room));
         }
     }
 }

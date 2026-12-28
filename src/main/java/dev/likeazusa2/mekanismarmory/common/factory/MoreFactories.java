@@ -9,7 +9,10 @@ import com.jerry.mekmm.common.content.blocktype.MoreMachineFactory;
 import com.jerry.mekmm.common.content.blocktype.MoreMachineFactoryType;
 import com.jerry.mekmm.common.tile.factory.*;
 import dev.likeazusa2.mekanismarmory.common.factory.ArmoryFactories.Rank;
+import java.util.List;
 import mekanism.api.math.MathUtils;
+import mekanism.api.text.EnumColor;
+import mekanism.common.MekanismLang;
 import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.attachments.containers.chemical.ChemicalTanksBuilder;
 import mekanism.common.attachments.containers.fluid.FluidTanksBuilder;
@@ -28,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -92,10 +96,16 @@ final class MoreFactories {
 
     private MoreFactories(BlockDeferredRegister blocks,TileEntityTypeDeferredRegister tiles,FactoryExtension spec,Enum<?> type,Maker maker) {
         var block = blocks.<BlockTile<?,?>,ItemBlockTooltip<BlockTile<?,?>>>register(spec.rank().prefix+spec.suffix(),
-              ()->create(spec,type), (b,properties)->new ItemBlockTooltip<>(b,spec.groupedInputs()
+              ()->create(spec,type), (b,properties)->new ItemBlockTooltip<>(b, true, spec.groupedInputs()
                     ? properties.component(mekanism.common.registries.MekanismDataComponents.SORTING,true) : properties) {
                   @Override public Component getName(ItemStack stack) {
                       return Component.translatable(getDescriptionId(stack)).withColor(spec.rank().color);
+                  }
+
+                  @Override
+                  protected void addTypeDetails(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                      tooltip.add(MekanismLang.FACTORY_TYPE.translateColored(EnumColor.INDIGO, EnumColor.GRAY, type));
+                      super.addTypeDetails(stack, context, tooltip, flag);
                   }
               });
         FactoryExtension.BLOCKS.put(spec,block);

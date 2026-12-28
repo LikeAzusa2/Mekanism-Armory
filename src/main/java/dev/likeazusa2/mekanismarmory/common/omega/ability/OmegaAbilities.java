@@ -149,7 +149,7 @@ public final class OmegaAbilities {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        //Per-player maps are weak; nothing global to clear beyond letting them be collected.
+        TacticalScanAbility.clearAll();
     }
 
     private static void forget(@Nullable ServerPlayer player) {

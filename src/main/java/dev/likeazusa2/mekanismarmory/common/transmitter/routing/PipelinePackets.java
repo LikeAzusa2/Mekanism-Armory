@@ -51,7 +51,9 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
     private static final class Client {
         static void accept(PipelinePackets packet) {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            if (packet.action.equals("picker")) {
+            if (packet.action.equals("linker")) {
+                mc.setScreen(new dev.likeazusa2.mekanismarmory.client.machine.GuiWirelessLinker(packet.data));
+            } else if (packet.action.equals("picker")) {
                 if (mc.screen instanceof dev.likeazusa2.mekanismarmory.client.machine.GuiAlloyFactory factory)
                     factory.channels(packet.pos,packet.data);
                 else if(mc.screen instanceof dev.likeazusa2.mekanismarmory.client.machine.GuiPipeline screen
@@ -88,7 +90,7 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         PacketDistributor.sendToServer(new PipelinePackets(pos,Direction.UP,"picker",query));
     }
 
-    public static void directory(BlockPos pos,long token,String kind,String name,int page,int request,String prefix) {
+    public static void directory(BlockPos pos,long token,String kind,String name,int page,int request,String prefix,int overview,Boolean pin,String label) {
         var data=new CompoundTag();
         data.putLong("token",token);
         data.putString("kind",kind);
@@ -96,6 +98,9 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         data.putInt("page",page);
         data.putInt("request",request);
         data.putString("prefix",prefix);
+        data.putInt("overview",overview);
+        if (pin!=null) data.putBoolean("pin",pin);
+        if (label!=null) data.putString("label",label);
         PacketDistributor.sendToServer(new PipelinePackets(pos,Direction.UP,"directory",data));
     }
 
@@ -225,6 +230,10 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
     }
 
     private void handle(ServerPlayer player) {
+        if (action.equals("linkEdit")) {
+            WirelessLinker.edit(player, data);
+            return;
+        }
         if (action.equals("factory")) {
             factory(player);
             return;
@@ -272,8 +281,19 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
                 if (Wireless.tier(tile)==0 || session.refresh==now || data.getString("kind").length()>32
                       || data.getString("name").length()>24 || data.getString("prefix").length()>24) return;
                 OPEN.put(player,new Session(session.tile,session.token,now));
-                var directory=WirelessDirectory.page(world.getServer(),player.getUUID(),data.getString("kind"),
-                      data.getString("name"),data.getInt("page"),data.getString("prefix"));
+                var server=world.getServer();
+                var owner=player.getUUID();
+                String kind=data.getString("kind"), name=data.getString("name");
+                if (data.contains("label")) WirelessDirectory.label(server,owner,kind,name,data.getString("label"));
+                if (data.contains("pin")) WirelessDirectory.pin(server,owner,kind,name,data.getBoolean("pin"));
+                var directory=WirelessDirectory.page(server,owner,"","",data.getInt("overview"),data.getString("prefix"));
+                var rows=directory.getList("rows",Tag.TAG_COMPOUND);
+                if (name.isEmpty() && !rows.isEmpty()) {
+                    var first=rows.getCompound(0);
+                    kind=first.getString("kind");
+                    name=first.getString("name");
+                }
+                if (!name.isEmpty()) directory.put("selected",WirelessDirectory.page(server,owner,kind,name,data.getInt("page")));
                 directory.putLong("token",session.token);
                 directory.putInt("request",data.getInt("request"));
                 PacketDistributor.sendToPlayer(player,new PipelinePackets(pos,side,"directory",directory));

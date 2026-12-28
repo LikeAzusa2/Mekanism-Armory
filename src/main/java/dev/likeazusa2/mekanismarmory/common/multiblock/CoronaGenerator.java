@@ -48,10 +48,10 @@ public final class CoronaGenerator {
         BORDER = List.copyOf(border);
     }
 
-    private static @Nullable StructurePart role(int x, int y, int z) {
+    /** Local template lookup, also used once when baking the exposed bridge strips. */
+    public static @Nullable StructurePart role(int x, int y, int z) {
         int a = Math.abs(x), h = Math.abs(y - CENTER_Y), d = Math.abs(z);
         if (y < 2 && a <= 8 && a + d <= 10) {
-            if (y == 1 && z == -HALF_DEPTH && x == 0) return StructurePart.CONTROLLER;
             if (y == 1 && d == HALF_DEPTH && (a == 3 || a == 5)) return StructurePart.PORT;
             return StructurePart.CASING;
         }
@@ -93,6 +93,11 @@ public final class CoronaGenerator {
     }
 
     public record Plan(BlockPos base, Direction front, List<Cell> cells, List<BlockPos> clearance) {
+        public boolean matches(Cell cell, BlockState state) {
+            return cell.matches(state) || cell.role == StructurePart.CASING
+                  && state.is(ArmoryMegastructures.family(MegastructureKind.CORONA).get(StructurePart.CONTROLLER).block.get())
+                  && cell.pos.equals(base.above().relative(front, 4)) && state.getValue(BlockStateProperties.FACING) == front;
+        }
         public boolean rotated() { return front.getAxis() == Direction.Axis.X; }
         public BlockPos min() { return base.offset(rotated() ? -HALF_DEPTH : -RADIUS, 0, rotated() ? -RADIUS : -HALF_DEPTH); }
         public BlockPos max() { return base.offset(rotated() ? HALF_DEPTH : RADIUS, HEIGHT - 1, rotated() ? RADIUS : HALF_DEPTH); }
@@ -156,7 +161,7 @@ public final class CoronaGenerator {
         var cells = new ArrayList<Cell>(TEMPLATE.size());
         for (Cell cell : TEMPLATE) {
             cells.add(new Cell(place(base, front, cell.pos), cell.role,
-                  cell.role == StructurePart.CONTROLLER ? front : null, cell.mode));
+                  null, cell.mode));
         }
         var clearance = new ArrayList<BlockPos>(CLEARANCE.size());
         for (BlockPos p : CLEARANCE) clearance.add(place(base, front, p));

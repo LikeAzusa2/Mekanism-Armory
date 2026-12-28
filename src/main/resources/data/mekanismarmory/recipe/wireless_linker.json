@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  E",
+    "OCO",
+    " PA"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "O": {
+      "item": "mekanism:ingot_osmium"
+    },
+    "C": {
+      "item": "mekanism:configuration_card"
+    },
+    "P": {
+      "item": "mekanismarmory:phase_control_circuit"
+    },
+    "A": {
+      "item": "mekanism:alloy_atomic"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:wireless_linker",
+    "count": 1
+  }
+}

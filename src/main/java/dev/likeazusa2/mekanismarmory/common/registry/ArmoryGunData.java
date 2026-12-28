@@ -1,5 +1,8 @@
 package dev.likeazusa2.mekanismarmory.common.registry;
 
+import dev.likeazusa2.mekanismarmory.common.pack.PackStock;
+import com.mojang.serialization.Codec;
+import net.minecraft.network.codec.ByteBufCodecs;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.gun.GunMode;
 import dev.likeazusa2.mekanismarmory.common.gun.GunAmmoType;
@@ -30,6 +33,14 @@ public final class ArmoryGunData {
      * Deferred register of the gun data components, registered from the mod constructor.
      */
     public static final DataComponentDeferredRegister DATA_COMPONENTS = new DataComponentDeferredRegister(MekanismArmory.MOD_ID);
+
+    public static final MekanismDeferredHolder<DataComponentType<?>, DataComponentType<PackStock>> PACK_STOCK =
+          DATA_COMPONENTS.simple("pack_stock", b -> b.persistent(ItemContainerContents.CODEC.comapFlatMap(PackStock::decode, PackStock::items))
+                .networkSynchronized(PackStock.STREAM_CODEC).cacheEncoding());
+    public static final MekanismDeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PACK_DISABLED =
+          DATA_COMPONENTS.simple("pack_disabled", b -> b.persistent(Codec.intRange(0, 511)).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final MekanismDeferredHolder<DataComponentType<?>, DataComponentType<Long>> PACK_TARGETS =
+          DATA_COMPONENTS.simple("pack_targets", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
 
     /**
      * Persisted and synchronized firing mode of a rifle. Missing means {@link GunMode#LASER}.

@@ -2,8 +2,8 @@ package dev.likeazusa2.mekanismarmory.common.omega.defense;
 
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaArmorItem;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
-import java.util.EnumMap;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,14 +21,28 @@ import net.minecraft.world.entity.LivingEntity;
  * nonlethal result leaves both the reservation and the wearer's energy untouched.
  */
 final class DefensePlan {
-    private final EnumMap<EquipmentSlot, Long> balances = new EnumMap<>(EquipmentSlot.class);
-    private final EnumMap<EquipmentSlot, Long> reserved = new EnumMap<>(EquipmentSlot.class);
+    // The origin always pays first. Build the four possible orders once, outside the hit path.
+    private static final EnumMap<EquipmentSlot, List<EquipmentSlot>> SHARED = new EnumMap<>(EquipmentSlot.class);
+    private static final EnumMap<EquipmentSlot, List<EquipmentSlot>> SINGLE = new EnumMap<>(EquipmentSlot.class);
+    private static final int SLOT_COUNT = EquipmentSlot.values().length;
+    static {
+        for (EquipmentSlot origin : OmegaEnergy.ORDER) {
+            List<EquipmentSlot> slots = new ArrayList<>(OmegaEnergy.ORDER);
+            slots.remove(origin);
+            slots.addFirst(origin);
+            SHARED.put(origin, List.copyOf(slots));
+            SINGLE.put(origin, List.of(origin));
+        }
+    }
+
+    private final long[] balances = new long[SLOT_COUNT];
+    private final long[] reserved = new long[SLOT_COUNT];
     private final boolean shared;
 
     private DefensePlan(LivingEntity entity) {
         shared = entity != null && OmegaArmorItem.fullSet(entity);
         for (EquipmentSlot slot : OmegaArmorItem.ARMOR_SLOTS) {
-            balances.put(slot, entity == null ? 0L : OmegaEnergy.available(entity, slot, false));
+            balances[slot.ordinal()] = OmegaEnergy.available(entity, slot, false);
         }
     }
 
@@ -42,27 +56,22 @@ final class DefensePlan {
 
     void refresh(LivingEntity entity) {
         for (EquipmentSlot slot : OmegaArmorItem.ARMOR_SLOTS) {
-            balances.computeIfPresent(slot, (ignored, planned) -> Math.min(planned, OmegaEnergy.available(entity, slot, false)));
+            balances[slot.ordinal()] = Math.min(balances[slot.ordinal()], OmegaEnergy.available(entity, slot, false));
         }
     }
 
     private List<EquipmentSlot> chain(EquipmentSlot origin) {
-        List<EquipmentSlot> slots = new ArrayList<>(4);
-        slots.add(origin);
-        if (shared) {
-            for (EquipmentSlot slot : OmegaEnergy.ORDER) {
-                if (slot != origin) {
-                    slots.add(slot);
-                }
-            }
-        }
-        return slots;
+        return (shared ? SHARED : SINGLE).get(origin);
+    }
+
+    private long free(EquipmentSlot slot) {
+        return Math.max(0L, balances[slot.ordinal()] - reserved[slot.ordinal()]);
     }
 
     private long available(EquipmentSlot origin) {
         long total = 0L;
         for (EquipmentSlot slot : chain(origin)) {
-            long value = Math.max(0L, balances.getOrDefault(slot, 0L) - reserved.getOrDefault(slot, 0L));
+            long value = free(slot);
             total = value > Long.MAX_VALUE - total ? Long.MAX_VALUE : total + value;
         }
         return total;
@@ -90,10 +99,10 @@ final class DefensePlan {
         }
         long remaining = cost;
         for (EquipmentSlot slot : chain(origin)) {
-            long free = Math.max(0L, balances.getOrDefault(slot, 0L) - reserved.getOrDefault(slot, 0L));
+            long free = free(slot);
             long take = Math.min(free, remaining);
             if (take > 0L) {
-                reserved.merge(slot, take, Long::sum);
+                reserved[slot.ordinal()] += take;
                 remaining -= take;
             }
             if (remaining <= 0L) {
@@ -110,9 +119,8 @@ final class DefensePlan {
     void charge(EquipmentSlot origin, long cost) {
         long remaining = cost;
         for (EquipmentSlot slot : chain(origin)) {
-            long before = balances.getOrDefault(slot, 0L);
-            long used = Math.min(before, remaining);
-            balances.put(slot, before - used);
+            long used = Math.min(free(slot), remaining);
+            balances[slot.ordinal()] -= used;
             remaining -= used;
             if (remaining <= 0L) {
                 break;
@@ -137,44 +145,46 @@ final class DefensePlan {
         if (cost <= 0L) {
             return true;
         }
-        if (available(origin) < cost) {
-            return false;
+        if (free(origin) >= cost) {
+            if (!OmegaEnergy.pay(entity, origin, cost, false)) return false;
+            balances[origin.ordinal()] -= cost;
+            return true;
         }
+        if (!shared || available(origin) < cost) return false;
         long remaining = cost;
-        List<EquipmentSlot> taken = new ArrayList<>(4);
-        long[] amounts = new long[4];
-        int index = 0;
+        long[] taken = new long[SLOT_COUNT];
         for (EquipmentSlot slot : chain(origin)) {
-            long free = Math.max(0L, balances.getOrDefault(slot, 0L) - reserved.getOrDefault(slot, 0L));
-            long take = Math.min(free, remaining);
-            if (take <= 0L) {
-                continue;
-            }
-            if (!OmegaEnergy.pay(entity, slot, take, false)) {
-                refund(entity, taken, amounts, index);
-                return false;
-            }
-            taken.add(slot);
-            amounts[index++] = take;
-            balances.put(slot, balances.getOrDefault(slot, 0L) - take);
+            long take = Math.min(free(slot), remaining);
+            if (take <= 0L) continue;
+            if (!OmegaEnergy.pay(entity, slot, take, false)) break;
+            taken[slot.ordinal()] = take;
+            balances[slot.ordinal()] -= take;
             remaining -= take;
-            if (remaining <= 0L) {
-                return true;
+            if (remaining == 0L) return true;
+        }
+        for (EquipmentSlot slot : chain(origin)) {
+            long amount = taken[slot.ordinal()];
+            if (amount > 0L) {
+                OmegaEnergy.refund(entity, slot, false, amount);
+                balances[slot.ordinal()] += amount;
             }
         }
-        refund(entity, taken, amounts, index);
         return false;
     }
 
-    private void refund(LivingEntity entity, List<EquipmentSlot> slots, long[] amounts, int count) {
-        for (int i = 0; i < count; i++) {
-            EquipmentSlot slot = slots.get(i);
-            OmegaEnergy.refund(entity, slot, false, amounts[i]);
-            balances.put(slot, balances.getOrDefault(slot, 0L) + amounts[i]);
-        }
+    Absorption quote(EquipmentSlot slot, double wanted, long price) {
+        return Absorption.quote(wanted, price, available(slot));
     }
 
-    double affordablePoints(EquipmentSlot slot, double wanted, long price) {
-        return wanted > 0.0D && price > 0L ? Math.min(wanted, (double) available(slot) / (double) price) : 0.0D;
+    record Absorption(double points, long cost) {
+        private static final Absorption NONE = new Absorption(0, 0);
+
+        static Absorption quote(double wanted, long price, long available) {
+            if (!(wanted > 0D) || price <= 0L || available <= 0L) return NONE;
+            // Cap in whole Joules before converting back to points. Repricing the affordable
+            // fraction with ceil((budget / price) * price) can incorrectly require budget + 1.
+            long cost = Math.min(available, (long) Math.ceil(wanted * price));
+            return new Absorption(Math.min(wanted, (double) cost / price), cost);
+        }
     }
 }

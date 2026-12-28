@@ -52,7 +52,7 @@ public final class FireControlHud {
         var installed = ArmoryOmegaModules.installed(player, OmegaModule.Kind.FIRE_CONTROL_SERVO);
         if (installed == null || !installed.isEnabled()) return;
         var servo = installed.getCustomInstance();
-        if (!servo.flag("aim_assist") || servo.number("assist_range") <= 0 || servo.number("assist_speed") <= 0
+        if (!servo.flag("servo_hud") || !servo.flag("aim_assist") || servo.number("assist_range") <= 0 || servo.number("assist_speed") <= 0
               || !(servo.flag("target_hostile") || servo.flag("target_neutral") || servo.flag("target_friendly")
               || servo.flag("target_players"))) return;
         float radius = (float) (gui.guiHeight() * .5 * focalScale * Math.tan(Math.toRadians(servo.number("assist_cone"))));

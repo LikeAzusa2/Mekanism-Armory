@@ -18,8 +18,11 @@ public record FactoryExtension(Rank rank, String process) {
 
     public static FactoryExtension of(Block block) { return TYPES.get(block); }
     public static java.util.Set<FactoryExtension> all() {return java.util.Collections.unmodifiableSet(BLOCKS.keySet());}
-    public static void display(Rank rank,CreativeModeTab.Output out) {
-        BLOCKS.forEach((type,entry)->{ if(type.rank==rank) out.accept(entry); });
+    public static void display(CreativeModeTab.Output out) {
+        Rank[] ranks = Rank.values();
+        BLOCKS.keySet().stream().map(FactoryExtension::process).distinct().forEachOrdered(process -> {
+            for (Rank rank : ranks) out.accept(BLOCKS.get(new FactoryExtension(rank, process)));
+        });
     }
     public String suffix() { return "_" + process + "_factory"; }
     public Block block() { return BLOCKS.get(this).value(); }

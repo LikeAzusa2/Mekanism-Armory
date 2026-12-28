@@ -1,0 +1,27 @@
+{
+  "type": "mekanismarmory:storage_upgrade",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    },
+    "C": {
+      "item": "mekanismarmory:resonant_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:radiant_bin"
+    },
+    "_": {
+      "tag": "mekanism:stone_crafting_materials"
+    }
+  },
+  "pattern": [
+    "_C_",
+    "APA",
+    "___"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:resonant_bin"
+  }
+}

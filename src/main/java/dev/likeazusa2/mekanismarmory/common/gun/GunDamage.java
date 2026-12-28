@@ -1207,7 +1207,7 @@ public final class GunDamage {
         return fireRadiation(shooter, origin, direction, doseMillisieverts, 0.0F, range, listener);
     }
 
-    /** Fires one radiation ray with optional laser-amplifier damage on that same first collision. */
+    /** Resolves one radiation beam tick with direct laser damage and an optional dose on the same first collision. */
     public static Vec3 fireRadiation(ServerPlayer shooter, Vec3 origin, Vec3 direction, int doseMillisieverts,
           float amplifiedDamage, double range, @Nullable Consumer<BeamImpact> listener) {
         double maxDistance = Math.max(0.0D, range);

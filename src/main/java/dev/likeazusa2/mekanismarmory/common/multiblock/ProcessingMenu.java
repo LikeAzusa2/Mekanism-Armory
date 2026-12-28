@@ -3,6 +3,7 @@ package dev.likeazusa2.mekanismarmory.common.multiblock;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -12,6 +13,12 @@ public abstract class ProcessingMenu<T extends ProcessingController> extends Mek
     public static final int TOGGLE_MUTE = 16;
     protected final @Nullable T controller;
     private boolean clientMuted;
+    private @Nullable BlockPos access;
+
+    public final ProcessingMenu<T> fromCasing(BlockPos pos) {
+        access = pos.immutable();
+        return this;
+    }
 
     protected ProcessingMenu(ContainerTypeRegistryObject<?> type, int id, Inventory inventory, @Nullable T controller) {
         super(type, id, inventory);
@@ -23,7 +30,9 @@ public abstract class ProcessingMenu<T extends ProcessingController> extends Mek
 
     @Override public final boolean stillValid(Player player) {
         return controller == null || !controller.isRemoved() && player.level() == controller.getLevel()
-              && player.distanceToSqr(controller.getBlockPos().getCenter()) <= 64;
+              && (access == null ? player.distanceToSqr(controller.getBlockPos().getCenter()) <= 64
+              : player.distanceToSqr(access.getCenter()) <= 64 && controller.covers(access)
+              && player.level().getBlockState(access).getBlock() instanceof ProcessingCasing);
     }
 
     @Override public final boolean canPlayerAccess(Player player) { return player == inv.player && stillValid(player); }

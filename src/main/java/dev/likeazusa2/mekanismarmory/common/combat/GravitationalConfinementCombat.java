@@ -10,7 +10,7 @@ import dev.likeazusa2.mekanismarmory.common.registry.ArmoryModules;
 import io.netty.buffer.ByteBuf;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -72,7 +72,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * still completes its tick, and the next tick without a successful payment ends the licence.
  *
  * <p>The supported paths are the cancellable {@link EntityTeleportEvent} family (ender entity, ender pearl, chorus fruit,
- * teleport and spread-players commands). A direct position write by another mod is not intercepted and is not claimed to be.
+ * teleport and spread-players commands) and Armory's own Vector Fold. Direct position writes by other mods are not intercepted.
  */
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID)
 public final class GravitationalConfinementCombat {
@@ -206,12 +206,12 @@ public final class GravitationalConfinementCombat {
         }
         ResourceLocation dimension = level.dimension().location();
         long now = settlementTick(level.getServer());
-        WeaponRecord record = WEAPONS.computeIfAbsent(weapon, stack -> new WeaponRecord());
+        WeaponRecord record = WEAPONS.computeIfAbsent(weapon, WeaponRecord::new);
         if (!attacker.getUUID().equals(record.attacker) || !dimension.equals(record.dimension)) {
             //The same stack object changed hands or dimension: no target of the previous holder may follow it
             record.rebind(attacker.getUUID(), dimension);
         }
-        record.targets.put(target.getUUID(), new Engagement(dimension, now));
+        record.engage(target.getUUID(), now);
     }
 
     // -------------------------------------------------------------------------------------------------------------
@@ -259,7 +259,6 @@ public final class GravitationalConfinementCombat {
             Map.Entry<ItemStack, WeaponRecord> weaponEntry = weaponIterator.next();
             ItemStack weapon = weaponEntry.getKey();
             WeaponRecord record = weaponEntry.getValue();
-            record.prune(now);
             if (record.isEmpty()) {
                 weaponIterator.remove();
                 continue;
@@ -271,6 +270,7 @@ public final class GravitationalConfinementCombat {
                 continue;
             }
             particles = settle(wielder, weapon, record, now, particles);
+            if (record.isEmpty()) weaponIterator.remove();
         }
     }
 
@@ -293,40 +293,42 @@ public final class GravitationalConfinementCombat {
         }
         double rangeSquared = (double) range * range;
         //A fixed processing order makes the budget deterministic: the same targets always get the same payments
-        List<UUID> order = new ArrayList<>(record.targets.keySet());
-        Collections.sort(order);
-        for (UUID id : order) {
+        for (UUID id : record.paymentOrder()) {
             Engagement engagement = record.targets.get(id);
             if (engagement == null || engagement.isExpired(now)) {
-                record.targets.remove(id);
+                record.remove(id);
                 continue;
             }
             LivingEntity target = resolveTarget(wielder.level, engagement, id);
             if (target == null || target == holder || !isEligible(target)) {
-                record.targets.remove(id);
+                record.remove(id);
                 continue;
             }
             if (!holder.isAlive() || holder.isRemoved() || holder.level() != target.level()) {
                 continue;
             }
             if (!isHostile(holder, target)) {
-                record.targets.remove(id);
+                record.remove(id);
                 continue;
             }
-            if (holder.distanceToSqr(target) > rangeSquared) {
+            double distanceSquared = holder.distanceToSqr(target);
+            if (distanceSquared > rangeSquared) {
                 //Out of range: remembered, so walking back inside the radius resumes the pull without a new hit
                 continue;
             }
+            boolean canPull = acceleration > 0.0D && distanceSquared > MINIMUM_PULL_DISTANCE_SQUARED;
+            // A pull-only target at the holder has no direction. Keep the engagement for later,
+            // but don't consume its fee or the limited particle budget while nothing can happen.
+            if (!canPull && !preventTeleport) continue;
             if (!AdvancedEnergy.tryPay(weapon, price)) {
                 //This target gets neither pull nor lock; the next target still gets its independent chance
                 continue;
             }
-            Vec3 towards = holder.position().subtract(target.position());
-            LICENCES.computeIfAbsent(id, key -> new ArrayList<>()).add(new Licence(new WeakReference<>(weapon), now,
+            LICENCES.computeIfAbsent(id, key -> new ArrayList<>(1)).add(new Licence(record.weapon, now,
                   holder.getUUID(), id, wielder.level.dimension().location(), count, range,
                   price, acceleration, preventTeleport, holder.level().getServer()));
-            if (acceleration > 0.0D && towards.lengthSqr() > MINIMUM_PULL_DISTANCE_SQUARED) {
-                pull(target, towards, acceleration);
+            if (canPull) {
+                pull(target, holder.position().subtract(target.position()), acceleration);
             }
             if (particles < 12) {
                 particles++;
@@ -410,8 +412,9 @@ public final class GravitationalConfinementCombat {
         if (target == null || target.isRemoved() || !target.isAlive() || target.isDeadOrDying()) {
             return false;
         }
+        if (!(target.level() instanceof ServerLevel level)) return false;
         List<Licence> licences = LICENCES.get(target.getUUID());
-        if (licences == null || licences.isEmpty() || !(target.level() instanceof ServerLevel level)) {
+        if (licences == null || licences.isEmpty()) {
             return false;
         }
         MinecraftServer server = level.getServer();
@@ -502,7 +505,7 @@ public final class GravitationalConfinementCombat {
     /**
      * Drops every engagement of a target that dies. A cancelled death is not a death, so a totem keeps the confinement.
      */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide() || event.isCanceled()) {
             return;
@@ -515,7 +518,7 @@ public final class GravitationalConfinementCombat {
      */
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getLevel().isClientSide()) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity)) {
             return;
         }
         forget(event.getEntity().getUUID());
@@ -540,7 +543,7 @@ public final class GravitationalConfinementCombat {
         }
         for (Iterator<Map.Entry<ItemStack, WeaponRecord>> iterator = WEAPONS.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<ItemStack, WeaponRecord> entry = iterator.next();
-            entry.getValue().targets.remove(id);
+            entry.getValue().remove(id);
             if (entry.getValue().isEmpty()) {
                 iterator.remove();
             }
@@ -822,17 +825,37 @@ public final class GravitationalConfinementCombat {
     private static final class WeaponRecord {
 
         private final Map<UUID, Engagement> targets = new HashMap<>();
+        private final WeakReference<ItemStack> weapon;
+        private UUID[] order;
         private UUID attacker = new UUID(0L, 0L);
         private ResourceLocation dimension = ResourceLocation.fromNamespaceAndPath("minecraft", "overworld");
+
+        private WeaponRecord(ItemStack weapon) {
+            this.weapon = new WeakReference<>(weapon);
+        }
 
         private void rebind(UUID attacker, ResourceLocation dimension) {
             this.attacker = attacker;
             this.dimension = dimension;
             this.targets.clear();
+            order = null;
         }
 
-        private void prune(long now) {
-            targets.values().removeIf(engagement -> engagement.isExpired(now));
+        private void engage(UUID id, long tick) {
+            if (targets.put(id, new Engagement(dimension, tick)) == null) order = null;
+        }
+
+        private void remove(UUID id) {
+            if (targets.remove(id) != null) order = null;
+        }
+
+        // A stable UUID order decides who gets the last Joules. Refreshes do not change it.
+        private UUID[] paymentOrder() {
+            if (order == null) {
+                order = targets.keySet().toArray(UUID[]::new);
+                Arrays.sort(order);
+            }
+            return order;
         }
 
         private boolean isEmpty() {

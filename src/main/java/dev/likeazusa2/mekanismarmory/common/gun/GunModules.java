@@ -234,7 +234,18 @@ public final class GunModules {
      * @param mode  mode to test
      */
     public static boolean isModeAvailable(ItemStack stack, GunMode mode) {
-        return mode != null && availableModes(stack).contains(mode);
+        if (mode == null) return false;
+        // This is also called by the HUD and the trigger every tick. Read only the requested
+        // unit. Keep the full, ordered list for actual wheel/cycle requests.
+        return switch (mode) {
+            case LASER -> true;
+            case RADIATION -> radiationDoseMillisieverts(stack) > 0;
+            case NORMAL, ARMOR_PIERCING, EXPLOSIVE -> kineticTier(stack) > 0;
+            case ACID -> {
+                var module = acidModule(stack);
+                yield module != null && module.getCustomInstance().hasConfiguredEffect(module.getInstalledCount());
+            }
+        };
     }
 
     /**
@@ -246,21 +257,14 @@ public final class GunModules {
      * @param stack rifle stack
      */
     public static List<GunMode> availableModes(ItemStack stack) {
-        List<GunMode> modes = new ArrayList<>(GunMode.values().length);
-        for (GunMode mode : GunMode.values()) {
-            if (isModeAvailableInternal(stack, mode)) {
+        GunMode[] values = GunMode.values();
+        List<GunMode> modes = new ArrayList<>(values.length);
+        boolean kinetic = kineticTier(stack) > 0;
+        for (GunMode mode : values) {
+            if (KineticFiringUnit.isKineticMode(mode) ? kinetic : isModeAvailable(stack, mode)) {
                 modes.add(mode);
             }
         }
         return modes;
-    }
-
-    private static boolean isModeAvailableInternal(ItemStack stack, GunMode mode) {
-        return switch (mode) {
-            case LASER -> true;
-            case RADIATION -> radiationDoseMillisieverts(stack) > 0;
-            case NORMAL, ARMOR_PIERCING, EXPLOSIVE -> kineticTier(stack) > 0;
-            case ACID -> acidDamage(stack) > 0 || acidArmorReduction(stack) > 0 || acidBurnDamage(stack) > 0;
-        };
     }
 }

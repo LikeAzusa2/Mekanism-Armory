@@ -6,9 +6,10 @@ import mekanism.common.lib.math.voxel.VoxelCuboid;
 import mekanism.common.lib.multiblock.CuboidStructureValidator;
 import mekanism.common.lib.multiblock.FormationProtocol.CasingType;
 import mekanism.common.lib.multiblock.FormationProtocol.FormationResult;
+import mekanism.common.lib.multiblock.Structure.Axis;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -20,14 +21,50 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
     private LunarArray.Plan lunar;
     private CoronaGenerator.Plan corona;
 
-    // Mekanism prefers the master-capable controller. Only the opposite side of the base spans 18 blocks.
+    // Sparse frames have no designated starting tile. Mekanism already indexes occupied
+    // planes during the graph merge, including narrow planes outside the solid base.
+    private int extent(Axis axis, boolean max) {
+        var minor = structure.getMinorAxisMap(axis);
+        var major = structure.getMajorAxisMap(axis);
+        if (minor.isEmpty()) return max ? major.lastIntKey() : major.firstIntKey();
+        if (major.isEmpty()) return max ? minor.lastIntKey() : minor.firstIntKey();
+        return max ? Math.max(minor.lastIntKey(), major.lastIntKey()) : Math.min(minor.firstIntKey(), major.firstIntKey());
+    }
+
+    private BlockPos base() {
+        return new BlockPos((extent(Axis.X, false) + extent(Axis.X, true)) >> 1, extent(Axis.Y, false),
+              (extent(Axis.Z, false) + extent(Axis.Z, true)) >> 1);
+    }
+
+    private boolean hasRole(BlockPos pos, StructurePart role) {
+        return structure.getTile(pos) instanceof ArmoryMultiblockTile tile && ArmoryMegastructures.part(tile.getBlockState()).role == role;
+    }
+
     private LunarArray.Plan findArray() {
-        if (!(structure.getController() instanceof ArmoryMultiblockTile root) || !root.canBeMaster()) return null;
-        for (var front : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-            BlockPos base = root.getBlockPos().relative(front.getOpposite(), 9);
-            if (structure.contains(base.relative(front.getOpposite(), 9))) return LunarArray.plan(base, front);
+        BlockPos base = base();
+        for (var front : Direction.Plane.HORIZONTAL) {
+            var terminal = base.relative(front, 9);
+            if (hasRole(terminal, StructurePart.CONTROLLER)) return LunarArray.plan(base, front);
+            for (int i = -3; i <= 3; i++) {
+                if (i != 0 && hasRole(terminal.relative(front.getClockWise(), i), StructurePart.PORT)) {
+                    return LunarArray.plan(base, front);
+                }
+            }
         }
-        return null;
+        return LunarArray.plan(base, Direction.SOUTH);
+    }
+
+    private CoronaGenerator.Plan findCorona() {
+        var base = base();
+        var front = extent(Axis.X, true) - extent(Axis.X, false) == 8 ? Direction.EAST : Direction.SOUTH;
+        // Preserve the front of existing builds. A symmetric casing-only base needs no facing.
+        for (var side : java.util.List.of(front, front.getOpposite())) {
+            var pos = base.above().relative(side, 4);
+            if (hasRole(pos, StructurePart.CONTROLLER)) return CoronaGenerator.plan(base, side);
+            if (structure.getTile(pos.relative(side.getClockWise(), 5)) instanceof ArmoryMultiblockTile port
+                  && port.isPort() && port.mode() == ArmoryPortMode.PRIMARY_INPUT) front = side;
+        }
+        return CoronaGenerator.plan(base, front);
     }
 
     @Override
@@ -36,7 +73,7 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
         if (corona != null) {
             for (var cell : corona.cells()) {
                 var state = mekanism.common.util.WorldUtils.getBlockState(world, chunks, cell.pos()).orElse(null);
-                if (state == null || !cell.matches(state)) return FormationResult.FAIL;
+                if (state == null || !corona.matches(cell, state)) return FormationResult.FAIL;
                 var result = validateFrame(protocol, cell.pos(), state, getCasingType(state), false);
                 if (!result.isFormed()) return result;
             }
@@ -52,7 +89,7 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
         }
         for (var cell : lunar.cells()) {
             var state = mekanism.common.util.WorldUtils.getBlockState(world, chunks, cell.pos()).orElse(null);
-            if (state == null || !cell.matches(state)) return FormationResult.FAIL;
+            if (state == null || !lunar.matches(cell, state)) return FormationResult.FAIL;
             if (cell.role() == StructurePart.CORE) {
                 protocol.internalLocations.add(cell.pos());
             } else {
@@ -83,7 +120,7 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
         if (kind == MegastructureKind.SYNTHESIS && !structure.isValid()) return false;
         boolean validShape = checkShape();
         // Watch a complete shell even if its interior fails. Forget the bounds when the shell changes.
-        if (structure.getController() instanceof ArmoryMultiblockTile root && root.canBeMaster()) {
+        if (structure.getController() instanceof ArmoryMultiblockTile root) {
             root.watchInterior(validShape ? new InteriorUpdates.Watch(root, cuboid.getMinPos(), cuboid.getMaxPos(),
                   lunar == null ? null : lunar.base(), corona == null ? null : corona.center()) : null);
         }
@@ -92,11 +129,8 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
 
     private boolean checkShape() {
         if (kind == MegastructureKind.CORONA) {
-            if (structure.size() != CoronaGenerator.frameSize()
-                  || !(structure.getController() instanceof ArmoryMultiblockTile root) || !root.canBeMaster()) return false;
-            var front = root.getBlockState().getValue(BlockStateProperties.FACING);
-            if (!front.getAxis().isHorizontal()) return false;
-            corona = CoronaGenerator.plan(CoronaGenerator.base(root.getBlockPos(), front), front);
+            if (structure.size() != CoronaGenerator.frameSize()) return false;
+            corona = findCorona();
             rotated = corona.rotated();
             cuboid = new VoxelCuboid(corona.min(), corona.max());
             return true;
@@ -140,11 +174,27 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
     }
     @Override
     public FormationResult postcheck(ArmoryMultiblockData data, Long2ObjectMap<ChunkAccess> chunks) {
-        // The sparse templates already require their single terminal at the designated position.
-        if (lunar == null && corona == null) {
-            long controllers = data.locations.stream().filter(pos -> world.getBlockState(pos).is(
-                  ArmoryMegastructures.family(kind).get(StructurePart.CONTROLLER).block.get())).count();
-            if (controllers != 1) return FormationResult.fail(Component.translatable("multiblock.mekanismarmory.error.controller"));
+        // Select exactly one existing casing for Mekanism's master tick and client effects.
+        // A legacy terminal keeps its ownership, including the cached inventory.
+        if (corona != null) {
+            data.shellMaster = corona.base().above().relative(corona.front(), 4);
+        } else if (lunar != null) {
+            data.shellMaster = lunar.base().relative(lunar.front(), 9);
+        } else {
+            data.shellMaster = cuboid.getMinPos();
+            boolean legacy = false;
+            for (var pos : data.locations) {
+                if (hasRole(pos, StructurePart.CONTROLLER)) {
+                    if (legacy) return FormationResult.fail(net.minecraft.network.chat.Component.translatable("multiblock.mekanismarmory.error.controller"));
+                    data.shellMaster = pos;
+                    legacy = true;
+                }
+                if (!legacy && hasRole(pos, StructurePart.CASING) && pos.getY() == cuboid.getMinPos().getY() + 1
+                      && (pos.getX() * 2 == cuboid.getMinPos().getX() + cuboid.getMaxPos().getX()
+                      || pos.getZ() * 2 == cuboid.getMinPos().getZ() + cuboid.getMaxPos().getZ())) {
+                    data.shellMaster = pos;
+                }
+            }
         }
         data.rotated = rotated;
         data.focusCoils = focusCoils;

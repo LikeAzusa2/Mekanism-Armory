@@ -55,18 +55,15 @@ final class PhaseLayer {
             return amount;
         }
         double desired = amount * fraction;
-        double saved = plan.affordablePoints(EquipmentSlot.LEGS, desired, OmegaDefense.PHASE_ENERGY_PER_POINT);
-        if (!(saved > 0.0D)) {
-            return amount;
-        }
-        long cost = (long) Math.ceil(saved * (double) OmegaDefense.PHASE_ENERGY_PER_POINT);
+        var quote = plan.quote(EquipmentSlot.LEGS, desired, OmegaDefense.PHASE_ENERGY_PER_POINT);
+        long cost = quote.cost();
         if (cost <= 0L) {
             return amount;
         }
         if (!plan.pay(entity, EquipmentSlot.LEGS, cost)) {
             return amount;
         }
-        return (float) Math.max(0.0D, amount - saved);
+        return (float) Math.max(0.0D, amount - quote.points());
     }
 
     /** {@return the residual after the phase layer, drawing exactly what it could afford from the shared budget}. */
@@ -79,16 +76,13 @@ final class PhaseLayer {
             return amount;
         }
         double desired = amount * fraction;
-        double saved = plan.affordablePoints(EquipmentSlot.LEGS, desired, OmegaDefense.PHASE_ENERGY_PER_POINT);
-        if (!(saved > 0.0D)) {
-            return amount;
-        }
-        long cost = (long) Math.ceil(saved * (double) OmegaDefense.PHASE_ENERGY_PER_POINT);
+        var quote = plan.quote(EquipmentSlot.LEGS, desired, OmegaDefense.PHASE_ENERGY_PER_POINT);
+        long cost = quote.cost();
         if (cost <= 0L) {
             return amount;
         }
         plan.charge(EquipmentSlot.LEGS, cost);
-        return (float) Math.max(0.0D, amount - saved);
+        return (float) Math.max(0.0D, amount - quote.points());
     }
 
     /**

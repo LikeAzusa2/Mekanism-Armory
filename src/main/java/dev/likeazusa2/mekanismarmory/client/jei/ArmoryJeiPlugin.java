@@ -40,6 +40,7 @@ import mezz.jei.api.gui.handlers.IGuiClickableArea;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
+import mezz.jei.api.recipe.IFocusFactory;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -48,7 +49,9 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.runtime.IRecipesGui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -118,7 +121,7 @@ public final class ArmoryJeiPlugin implements IModPlugin {
               new UpgradeCategory<>(helper, PIPELINE_UPGRADE, PipelineUpgradeView.CODEC, PipelineUpgradeView.UPGRADES.getFirst()));
         for (MegastructureKind kind : MegastructureKind.values()) {
             registration.addRecipeCategories(new MultiblockRecipeCategory(helper, MULTIBLOCKS.get(kind), kind,
-                  new ItemStack(ArmoryMegastructures.family(kind).get(dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CONTROLLER).block)));
+                  new ItemStack(ArmoryMegastructures.family(kind).get(dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CASING).block)));
         }
     }
 
@@ -127,8 +130,8 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         if (!MekanismJEI.shouldLoad()) {
             return;
         }
-        registration.addItemStackInfo(new ItemStack(PhaseRotary.CONTROLLER.get()), Component.translatable("rotary.armory.guide"));
-        registration.addItemStackInfo(new ItemStack(Electrolysis.CONTROLLER.get()),
+        registration.addItemStackInfo(new ItemStack(PhaseRotary.CASING.get()), Component.translatable("rotary.armory.guide"));
+        registration.addItemStackInfo(new ItemStack(Electrolysis.CASING.get()),
               Component.translatable("jei.mekanismarmory.info.electrolytic_array"));
         List<IndustryRecipeView> recipes = new ArrayList<>();
         var level = Minecraft.getInstance().level;
@@ -204,8 +207,9 @@ public final class ArmoryJeiPlugin implements IModPlugin {
             registration.addItemStackInfo(new ItemStack(block), Component.translatable("description.mekanismarmory." + path));
         }
         for (var part : ArmoryMegastructures.PARTS) {
+            if (part.role == StructurePart.CONTROLLER) continue;
             Component partDescription = Component.translatable("multiblock.mekanismarmory.description." + part.id);
-            if (part.role == StructurePart.CONTROLLER) {
+            if (part.role == StructurePart.CASING) {
                 registration.addItemStackInfo(new ItemStack(part.block), partDescription,
                       Component.translatable("jei.mekanismarmory.structure." + part.family.kind.id));
             } else {
@@ -242,12 +246,13 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ArmoryIndustryRegistration.AMMUNITION_ASSEMBLER), ASSEMBLY);
         registration.addRecipeCatalyst(ArmoryGunItems.ACID_CANISTER.asStack(), CANISTER_FILLING);
         registration.addRecipeCatalyst(ArmoryGunItems.RADIATION_CANISTER.asStack(), CANISTER_FILLING);
-        registration.addRecipeCatalyst(PhaseRotary.CONTROLLER.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.CONDENSENTRATING),
+        registration.addRecipeCatalyst(PhaseRotary.CASING.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.CONDENSENTRATING),
               MekanismJEI.genericRecipeType(RecipeViewerRecipeType.DECONDENSENTRATING));
-        registration.addRecipeCatalyst(Electrolysis.CONTROLLER.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.SEPARATING));
+        registration.addRecipeCatalyst(Electrolysis.CASING.get().asItem(), MekanismJEI.genericRecipeType(RecipeViewerRecipeType.SEPARATING));
         FactoryCatalyst.ALL.forEach(factory -> factory.registerCatalyst(registration));
         if(net.neoforged.fml.ModList.get().isLoaded("mekmm"))MoreCatalysts.register(registration);
         for (var part : ArmoryMegastructures.PARTS) {
+            if (part.role == StructurePart.CONTROLLER) continue;
             registration.addRecipeCatalyst(new ItemStack(part.block), MULTIBLOCKS.get(part.family.kind));
         }
     }
@@ -279,12 +284,30 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         registration.addGuiContainerHandler(GuiArmoryMultiblock.class, new IGuiContainerHandler<GuiArmoryMultiblock>() {
             @Override
             public Collection<IGuiClickableArea> getGuiClickableAreas(GuiArmoryMultiblock screen, double mouseX, double mouseY) {
-                if (screen.getWindowHovering(mouseX + screen.getGuiLeft(), mouseY + screen.getGuiTop()) != null) {
+                var panel = screen.recipePanel();
+                // Follow the actual recipe readout. Corona reserves its right side for cooldown.
+                if (panel == null || !panel.visible || mouseX < panel.getRelativeX() || mouseX >= panel.getRelativeRight()
+                      || mouseY < panel.getRelativeY() || mouseY >= panel.getRelativeBottom()
+                      || screen.getWindowHovering(mouseX + screen.getGuiLeft(), mouseY + screen.getGuiTop()) != null) {
                     return List.of();
                 }
-                return List.of(IGuiClickableArea.createBasic(7, 112, 156, 8, MULTIBLOCKS.get(screen.getMenu().getTileEntity().kind())));
+                var kind = screen.getMenu().getTileEntity().kind();
+                var bounds = new Rect2i(panel.getRelativeX(), panel.getRelativeY(), panel.getWidth(), panel.getHeight());
+                // Vanilla places the tooltip 12 px to the right of the cursor, with a 4 px border.
+                boolean showHint = kind != MegastructureKind.CORONA
+                      || mouseX + 16 + Minecraft.getInstance().font.width(MultiblockRecipeArea.HINT) <= panel.getRelativeRight();
+                return List.of(new MultiblockRecipeArea(bounds, MULTIBLOCKS.get(kind), showHint));
             }
         });
+    }
+
+    private record MultiblockRecipeArea(Rect2i getArea, RecipeType<?> type, boolean isTooltipEnabled) implements IGuiClickableArea {
+        private static final Component HINT = Component.translatable("jei.tooltip.show.recipes");
+
+        @Override
+        public void onClick(IFocusFactory focusFactory, IRecipesGui recipesGui) {
+            recipesGui.showTypes(List.of(type));
+        }
     }
 
     private record MagazineSubtype(boolean sniper) implements ISubtypeInterpreter<ItemStack> {

@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " C ",
+    "MCK",
     "PKT",
     " W "
   ],
@@ -21,6 +21,9 @@
     },
     "W": {
       "item": "mekanism:basic_universal_cable"
+    },
+    "M": {
+      "item": "mekanism:rotary_condensentrator"
     }
   },
   "result": {

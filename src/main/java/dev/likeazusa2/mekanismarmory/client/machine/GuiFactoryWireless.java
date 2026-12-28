@@ -26,14 +26,19 @@ final class GuiFactoryWireless extends GuiWindow {
     private final FactoryControl control;
     private final View view;
     private final ChannelPicker picker=new ChannelPicker();
-    private final Port port;
-    private final String current;
+    private Port port;
+    private String current;
+    private MekanismButton channel, disconnect;
+    private final java.util.Map<Port,MekanismButton> selectors=new java.util.EnumMap<>(Port.class);
     private final MekanismButton[] rows=new MekanismButton[5];
     private MekanismButton action,prev,next,createDefault;
     private GuiTextField query;
     private boolean waiting;
     private long markerToken;
-    private Component notice;
+    private Component notice, liveText;
+    private final List<Port> ports;
+
+
 
     static GuiFactoryWireless home(GuiAlloyFactory screen,FactoryControl ctrl,Port selected) {
         if(selected==null) {
@@ -47,7 +52,7 @@ final class GuiFactoryWireless extends GuiWindow {
 
     private static int height(FactoryControl c,View view) {
         return switch(view) {
-            case HOME -> 98+20*(int)Arrays.stream(Port.values()).filter(c.radio::supports).count();
+            case HOME -> Math.max(178,32+20*(int)Arrays.stream(Port.values()).filter(c.radio::supports).count());
             case PICK -> 204;
             case MEMBERS -> 197;
             case CONFIRM -> 107;
@@ -60,6 +65,7 @@ final class GuiFactoryWireless extends GuiWindow {
         this.view=view;
         this.port=port;
         control=ctrl;
+        ports = Arrays.stream(Port.values()).filter(control.radio::supports).toList();
         current=screen.settings.getString(port.key);
         screen.wireless=this;
         switch(view) {
@@ -71,7 +77,7 @@ final class GuiFactoryWireless extends GuiWindow {
             }
             case CONFIRM -> {
                 panel(21,32,()->List.of(label(port),Component.literal(current+" → ").append(value.isEmpty()?text("disconnect"):Component.literal(value))));
-                panel(56,19,()->List.of(notice==null?text("one_port"):notice));
+                panel(56,19,()->List.of(notice==null?RadioDrawing.text("port",label(port)):notice));
                 button(7,80,110,text("cancel"),this::back);
                 action=button(121,80,116,text("confirm"),()->submit(value));
             }
@@ -130,37 +136,47 @@ final class GuiFactoryWireless extends GuiWindow {
         });
     }
 
+    private void select(Port nextPort) {
+        port=nextPort;
+        current=screen.settings.getString(port.key);
+        picker.refresh(0);
+        liveText=notice=null;
+        var name=current.isEmpty()?text("select"):Component.literal(current);
+        channel.setMessage(clipped(name,99));
+        channel.setTooltip(Tooltip.create(name));
+        action.active=false;
+        action.setMessage(ChannelBrowser.text("query"));
+        action.setTooltip((Tooltip)null);
+        disconnect.active=!current.isEmpty();
+    }
+
     private void overview() {
-        panel(20,30,()->{
-            var live=picker.data.getCompound("live");
-            var route=label(port).copy().append(port.sends()?" → ":" ← ").append(current.isEmpty()?text("none"):Component.literal(current));
-            Component state=notice!=null?notice:current.isEmpty()?text("pick_tip"):picker.data.isEmpty()?
-                  ChannelBrowser.text("query"):ChannelPicker.live(live,port.kind().id);
-            return List.of(route,state);
-        });
-        int y=53;
-        for(Port p:Port.values()) {
-            if(!control.radio.supports(p))continue;
-            String name=screen.settings.getString(p.key);
-            var select=button(7,y,84,label(p).copy().withColor(p==port?0x75F5B5:0xFFFFFF),()->show(View.HOME,p,""));
-            select.setTooltip(Tooltip.create(text("focus_port")));
-            addChild(new GuiInnerScreen(screen,relativeX+93,relativeY+y,92,18,()->List.of(name.isEmpty()?text("none"):Component.literal(name))).padding(4));
-            button(187,y,50,text(name.isEmpty()?"select":"change"),()->show(View.PICK,p,""));
+        int h=height(control,view)-27;
+        addChild(new GuiInnerScreen(screen,relativeX+7,relativeY+20,108,h,List::of));
+        addChild(new GuiInnerScreen(screen,relativeX+118,relativeY+20,119,h,List::of));
+        int y=24;
+        for (Port p : ports) {
+            var b=button(10,y,102,Component.empty(),()->{ if(p!=port)select(p); });
+            b.setButtonBackground(mekanism.client.gui.element.GuiElement.ButtonBackground.NONE);
+            var name=screen.settings.getString(p.key);
+            b.setTooltip(Tooltip.create(label(p).copy().append(" · ").append(name.isEmpty()?text("none"):Component.literal(name))));
+            selectors.put(p,b);
             y+=20;
         }
-        action=button(7,y,230,ChannelBrowser.text("query"),()->{
+        channel=button(123,41,109,Component.empty(),()->show(View.PICK,port,""));
+        action=button(123,104,109,ChannelBrowser.text("query"),()->{
             var suggested=picker.suggestion();
             if(!current.isEmpty())show(View.MEMBERS,port,current);
             else if(suggested!=null)submit(suggested.getString("name"));
             else if(picker.data.getInt("count")==0)submit(defaultChannel().getString());
             else show(View.PICK,port,"");
         });
-        action.active=false;
-        button(7,y+20,113,text("channels"),()->show(View.PICK,port,""));
-        button(124,y+20,113,text("advanced"),()->{
+        disconnect=button(123,125,109,text("disconnect"),()->chooseName(""));
+        button(123,146,109,text("advanced"),()->{
             close();
             screen.addWindow(new GuiFactoryPanel(screen,control,screen.settings));
         });
+        select(port);
     }
 
     private void listing(boolean members) {
@@ -253,13 +269,15 @@ final class GuiFactoryWireless extends GuiWindow {
             PipeMarker.session(markerToken);
         }
         if(view==View.HOME) {
+            liveText=ChannelPicker.live(data.getCompound("live"),port.kind().id);
             action.active=true;
             var suggestion=picker.suggestion();
-            if(!current.isEmpty())action.setMessage(text("details",current));
+            if(!current.isEmpty())action.setMessage(ChannelBrowser.text("segments"));
             else if(suggestion!=null)action.setMessage(text("join",suggestion.getString("name"),ChannelPicker.peer(suggestion)));
             else if(picker.data.getInt("count")==0)action.setMessage(text("suggest_new",defaultChannel()));
             else action.setMessage(text("pick_for",label(port)));
             action.setTooltip(Tooltip.create(action.getMessage()));
+            action.setMessage(clipped(action.getMessage(),101));
         } else updateRows();
     }
 
@@ -287,17 +305,58 @@ final class GuiFactoryWireless extends GuiWindow {
                 var message=Component.literal((PipeMarker.matches(dim,pos,port.kind().id,picker.details)?"+ ":"")+
                       ChannelBrowser.dimension(dim)+"  "+pos.toShortString()+"  ").append(ChannelBrowser.text(item.getBoolean("online")?
                       "online":item.getBoolean("disabled")?"radio_disabled":"offline")).append("  "+ChannelBrowser.speed(port.kind().id,item.getDouble("rate")));
-                b.setMessage(message);
+                b.setMessage(clipped(message,220));
                 b.setTooltip(Tooltip.create(message.copy().append("\n").append(ChannelBrowser.text("marker_tip"))));
             } else {
-                b.setMessage(ChannelPicker.title(item));
+                b.setMessage(clipped(ChannelPicker.title(item),220));
                 b.setTooltip(Tooltip.create(ChannelPicker.title(item).copy().append("  ").append(ChannelPicker.peer(item))));
             }
         }
     }
 
+    private Component clipped(Component text,int width) {
+        var font=net.minecraft.client.Minecraft.getInstance().font;
+        if(font.width(text)<=width)return text;
+        return Component.literal(font.plainSubstrByWidth(text.getString(),width-font.width("…"))+"…");
+    }
+
+    private void drawOverview(GuiGraphics g) {
+        var mc=net.minecraft.client.Minecraft.getInstance();
+        int x=relativeX, y=relativeY;
+        int color=port.sends()?RadioDrawing.IN:RadioDrawing.OUT;
+        g.drawString(mc.font,clipped(label(port),104),x+125,y+28,RadioDrawing.ON,false);
+        var live=picker.data.getCompound("live");
+        RadioDrawing.icon(g,"frequency",x+125,y+64,16);
+        RadioDrawing.arrow(g,x+146,y+72,59,!port.sends(),current.isEmpty()?RadioDrawing.OFF:color,
+              !current.isEmpty() && live.getDouble("rate")>0?mc.level.getGameTime():-1);
+        g.fill(x+211,y+64,x+227,y+80,0xFFB2B2B2);
+        RadioDrawing.icon(g,portIcon(port),x+211,y+64,16);
+        var status=notice!=null?notice:current.isEmpty()?text("none"):liveText==null?ChannelBrowser.text("query"):liveText;
+        g.drawString(mc.font,clipped(status,105),x+125,y+88,RadioDrawing.ON,false);
+        int row=y+23;
+        for (Port p : ports) {
+            RadioDrawing.row(g,x+10,row,102,20,p==port,selectors.get(p).isHoveredOrFocused());
+            g.fill(x+14,row+2,x+30,row+18,0xFFB2B2B2);
+            RadioDrawing.icon(g,portIcon(p),x+14,row+2,16);
+            g.drawString(mc.font,clipped(label(p),62),x+33,row+6,p==port?RadioDrawing.ON:0xFFFFFFFF,false);
+            RadioDrawing.arrow(g,x+97,row+10,11,!p.sends(),screen.settings.getString(p.key).isEmpty()?
+                  RadioDrawing.OFF:p.sends()?RadioDrawing.IN:RadioDrawing.OUT,-1);
+            row+=20;
+        }
+    }
+
+    private static String portIcon(Port p) {
+        return switch(p) {
+            case POWER -> "energy";
+            case CHEMICAL,GAS_OUTPUT -> "chemicals";
+            case FLUID,FLUID_OUTPUT -> "fluids";
+            default -> "items";
+        };
+    }
+
     @Override public void renderForeground(GuiGraphics g,int mx,int my) {
         super.renderForeground(g,mx,my);
+        if(view==View.HOME)drawOverview(g);
         drawTitleText(g,switch(view) {
             case HOME -> controlText("radio");
             case CONFIRM -> text("confirm");

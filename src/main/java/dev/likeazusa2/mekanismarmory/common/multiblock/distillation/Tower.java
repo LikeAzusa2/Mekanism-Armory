@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.multiblock.distillation;
 
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingController;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCache;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.DistillationRoutes.Product;
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.DistillationRoutes.Route;
@@ -48,7 +49,7 @@ public final class Tower extends ProcessingController {
     public FluidStack lower = FluidStack.EMPTY, upper = FluidStack.EMPTY;
 
     public Tower(BlockPos pos, BlockState state) {
-        super(Distillation.TILE.get(), pos, state, ArmorySounds.DISTILLATION);
+        super(Distillation.TILE.get(), pos, state, ArmorySounds.DISTILLATION, ProcessingCache.Family.TOWER);
         defaults();
     }
 
@@ -124,6 +125,8 @@ public final class Tower extends ProcessingController {
     public void changed(BlockPos pos) {
         if (shape != null && shape.contains(pos)) dirty = true;
     }
+    @Override public boolean covers(BlockPos pos) { return valid() && shape.contains(pos); }
+
     public boolean owns(BlockPos pos) { return shape != null && shape.ports().contains(pos); }
     boolean bound(BlockPos pos, TowerPort port) { return ports.get(pos) == port && valid(); }
 
@@ -168,9 +171,10 @@ public final class Tower extends ProcessingController {
     void tick() {
         if (dirty || (shape == null ? --retry <= 0 : !valid())) {
             detach();
-            dirty = false;
             retry = 20;
             shape = TowerShape.find(level, worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+            if (shape != null && !bindInventory(shape.min(), shape.min().offset(6, shape.layers() + 1, 6))) shape = null;
+            dirty = false;
             if (shape != null) {
                 origin = shape.min();
                 layers = shape.layers();
@@ -182,6 +186,7 @@ public final class Tower extends ProcessingController {
         active = 0;
         if (shape != null) refresh();
         if (shape != null && enabled != 0 && energy >= JOULES && amount > 0) process(shape.weight() * WORK_PER_TRAY);
+        if (active != 0) pulseField();
         if (lastVisual == -1 || --syncDelay <= 0) {
             syncDelay = 5;
             // Quantize liquid levels to avoid syncing on every individual mB.
@@ -249,8 +254,28 @@ public final class Tower extends ProcessingController {
         }
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    @Override protected void writeTanks(ProcessingCache target, CompoundTag settings) {
+        target.getFluidTanks(null).getFirst().setStack(input.copyWithAmount(amount));
+        settings.remove("Amount");
+        settings.remove("Outputs");
+        for (int i = 0; i < SLOTS; i++) {
+            target.getFluidTanks(null).get(i + 1).setStack(products[i].fluid().copyWithAmount(stored[i]));
+            target.getChemicalTanks(null).get(i).setStack(products[i].chemical().copyWithAmount(stored[i]));
+        }
+    }
+
+    @Override protected void readTanks(ProcessingCache source, CompoundTag settings, HolderLookup.Provider lookup) {
+        var feed = source.getFluidTanks(null).getFirst().getFluid();
+        settings.putInt("Amount", feed.getAmount());
+        int[] outputs = new int[SLOTS];
+        for (int i = 0; i < SLOTS; i++) {
+            outputs[i] = source.getFluidTanks(null).get(i + 1).getFluidAmount()
+                  + Math.toIntExact(source.getChemicalTanks(null).get(i).getStored());
+        }
+        settings.putIntArray("Outputs", outputs);
+    }
+
+    @Override protected void writeProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         tag.putInt("Enabled", enabled);
         tag.putInt("Cursor", cursor);
         tag.putInt("Energy", energy);
@@ -266,8 +291,7 @@ public final class Tower extends ProcessingController {
         tag.put("Products", selections);
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    @Override protected void readProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         if (tag.contains("Visual")) {
             visual = tag.getInt("Visual");
             layers = tag.getInt("Layers");

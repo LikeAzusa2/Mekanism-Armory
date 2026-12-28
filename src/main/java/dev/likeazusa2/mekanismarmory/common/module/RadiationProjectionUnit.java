@@ -19,8 +19,8 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Radiation Projection Unit: turns the rifle's radiation mode into a beam that applies Mekanism entity radiation. When a
- * Laser Amplification Unit is enabled, that separate unit may add direct laser damage to the same first collision.
+ * Radiation Projection Unit: turns the rifle's radiation mode into a continuous laser with a periodic Mekanism radiation dose. When a
+ * Laser Amplification Unit is enabled, that separate unit adds bonus laser damage to the same first collision.
  *
  * <p>The selected dose is the actual dose of one shot: 0/10/20/40 mSv, bounded by the installed count to 0..10, 0..20 and
  * 0..40 with the cap as default. Every 10 mSv costs 100,000 J and 1 mB of spent nuclear waste, so the shot price is
@@ -49,7 +49,9 @@ public class RadiationProjectionUnit implements ICustomModule<RadiationProjectio
     /**
      * Ticks between two radiation shots.
      */
-    public static final int SHOT_INTERVAL_TICKS = 10;
+    public static final int SHOT_INTERVAL_TICKS = 1;
+    /** One dose and fuel payment sustain ten server ticks of direct irradiation. */
+    public static final int PULSE_TICKS = 10;
 
     /**
      * Maximum beam reach in blocks.

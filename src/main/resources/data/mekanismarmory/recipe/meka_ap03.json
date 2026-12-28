@@ -1,0 +1,33 @@
+{
+  "type": "mekanismarmory:pack_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "AXA",
+    "CPC",
+    "HEH"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    },
+    "C": {
+      "item": "mekanismarmory:resonant_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:meka_ap02"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "H": {
+      "item": "mekanism:hdpe_sheet"
+    },
+    "X": {
+      "item": "mekanismarmory:precision_processor"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_ap03",
+    "count": 1
+  }
+}

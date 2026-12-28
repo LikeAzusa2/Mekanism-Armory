@@ -1,0 +1,6 @@
+{
+  "parent": "mekanismarmory:item/meka_ap_base",
+  "textures": {
+    "pack": "mekanismarmory:item/meka_ap04"
+  }
+}

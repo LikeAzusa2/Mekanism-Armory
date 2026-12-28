@@ -233,6 +233,10 @@ public final class PipelineVisuals {
     }
 
     private static void highlight(RenderLevelStageEvent event) {
+        if (Minecraft.getInstance().screen instanceof GuiPipeline gui) {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) gui.capture(event);
+            return;
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || selected == null || world == null
               || !SPEC.isLoaded() || !HIGHLIGHT.getAsBoolean()) return;
         Minecraft mc = Minecraft.getInstance();

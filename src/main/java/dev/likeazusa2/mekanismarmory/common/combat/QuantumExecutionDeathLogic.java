@@ -127,6 +127,19 @@ public final class QuantumExecutionDeathLogic {
         if (!(attacker.level() instanceof ServerLevel level) || target.level() != level) {
             return Outcome.REJECTED;
         }
+        return attempt(attacker, target, source, policy);
+    }
+
+    /** Environmental verdict. No player credit, weapon effects or fabricated player damage. */
+    public static Outcome executeLunarField(ServerLevel level, LivingEntity target) {
+        if (target.level() != level || target.isRemoved() || target.isSpectator()
+              || target instanceof Player player && player.isCreative()) {
+            return Outcome.REJECTED;
+        }
+        return attempt(null, target, level.damageSources().genericKill(), DeathPolicy.FORCE_DEATH);
+    }
+
+    private static Outcome attempt(@Nullable ServerPlayer attacker, LivingEntity target, DamageSource source, DeathPolicy policy) {
         if (target instanceof Player player) {
             //A verdict never touches a player instance that is not a live server player of this level
             if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.isRemoved() || !player.isAlive()) {
@@ -209,7 +222,7 @@ public final class QuantumExecutionDeathLogic {
         return source != null && find(target, source) != null;
     }
 
-    /** Only quantum's legacy policy may override a native death-event veto. */
+    /** Only a scoped force-death policy may override a native death-event veto. */
     public static boolean overridesDeathVeto(LivingEntity target, DamageSource source) {
         Attempt attempt = source == null ? null : find(target, source);
         return attempt != null && attempt.policy == DeathPolicy.FORCE_DEATH;
@@ -288,7 +301,7 @@ public final class QuantumExecutionDeathLogic {
      */
     public static void recordDeathCredit(LivingEntity target, DamageSource source) {
         Attempt attempt = find(target, source);
-        if (attempt == null || attempt.creditRecorded || target.isRemoved() || attempt.attacker.isRemoved()) {
+        if (attempt == null || attempt.creditRecorded || target.isRemoved() || (attempt.attacker != null && attempt.attacker.isRemoved())) {
             return;
         }
         if (!isFinitePositive(attempt.previousHealth)) {
@@ -298,6 +311,7 @@ public final class QuantumExecutionDeathLogic {
         //The native combat entry feeds the death message; the native kill credit, score and loot luck read the credit timer
         //below, so the same 100 tick value a real player hit stores has to be written explicitly
         target.getCombatTracker().recordDamage(source, attempt.previousHealth);
+        if (attempt.attacker == null) return;
         target.setLastHurtByMob(attempt.attacker);
         target.setLastHurtByPlayer(attempt.attacker);
         //The native setter stores tickCount, while a real hit stores the fixed native credit duration. Loot luck, kill score
@@ -532,6 +546,7 @@ public final class QuantumExecutionDeathLogic {
 
         private final LivingEntity target;
         private final DamageSource source;
+        @Nullable
         private final ServerPlayer attacker;
         private final float previousHealth;
         private final DeathPolicy policy;
@@ -540,7 +555,7 @@ public final class QuantumExecutionDeathLogic {
         private boolean confirmed;
         private boolean creditRecorded;
 
-        private Attempt(LivingEntity target, DamageSource source, ServerPlayer attacker, float previousHealth, DeathPolicy policy,
+        private Attempt(LivingEntity target, DamageSource source, @Nullable ServerPlayer attacker, float previousHealth, DeathPolicy policy,
               @Nullable Attempt previous) {
             this.target = target;
             this.source = source;

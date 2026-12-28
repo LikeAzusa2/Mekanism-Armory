@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -135,7 +137,8 @@ public final class OmegaAbilityClientState {
         if (age < 0L || age >= SCAN_TICKS) {
             return List.of();
         }
-        return scanTargets;
+        return !scanTargets.isEmpty() && ArmoryOmegaModules.flag(Minecraft.getInstance().player, Kind.TACTICAL_ANALYSIS, "scan_hud")
+              ? scanTargets : List.of();
     }
 
     /**

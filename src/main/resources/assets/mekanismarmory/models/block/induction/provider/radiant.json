@@ -1,0 +1,10 @@
+{
+  "render_type": "minecraft:cutout",
+  "parent": "mekanism:block/induction/provider/base",
+  "textures": {
+    "particle": "mekanism:block/ultimate_induction_provider_armory_radiant",
+    "all": "mekanism:block/ultimate_induction_provider_armory_radiant",
+    "glow": "mekanism:block/induction_provider_glow",
+    "led": "mekanism:block/ultimate_induction_provider_led_armory_radiant"
+  }
+}

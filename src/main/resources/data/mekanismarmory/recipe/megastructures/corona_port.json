@@ -2,6 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
+    "AEA",
     "TWP",
     "KCK"
   ],
@@ -16,14 +17,20 @@
       "item": "mekanism:ultimate_universal_cable"
     },
     "C": {
-      "tag": "c:circuits/radiant"
+      "tag": "c:circuits/phase"
     },
     "P": {
-      "item": "mekanism:induction_port"
+      "item": "mekanism:ultimate_induction_provider"
+    },
+    "A": {
+      "item": "mekanism:pellet_antimatter"
+    },
+    "E": {
+      "item": "mekanism:ultimate_induction_cell"
     }
   },
   "result": {
     "id": "mekanismarmory:corona_port",
-    "count": 2
+    "count": 8
   }
 }

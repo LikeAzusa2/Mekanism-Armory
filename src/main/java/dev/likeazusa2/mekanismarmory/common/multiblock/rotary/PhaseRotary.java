@@ -3,7 +3,10 @@ package dev.likeazusa2.mekanismarmory.common.multiblock.rotary;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import mekanism.common.capabilities.Capabilities;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,14 +35,14 @@ public final class PhaseRotary {
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MekanismArmory.MOD_ID);
     private static final ContainerTypeDeferredRegister MENUS = new ContainerTypeDeferredRegister(MekanismArmory.MOD_ID);
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 2);
-    public static final DeferredBlock<Block> CASING = part("phase_rotary_casing", Block::new);
-    public static final DeferredBlock<Block> CONTROLLER = part("phase_rotary_controller", Controller::new);
+    public static final DeferredBlock<Block> CASING = part("phase_rotary_casing", props -> new Shell(props, false));
+    public static final DeferredBlock<Block> CONTROLLER = part("phase_rotary_controller", props -> new Shell(props, true));
     public static final DeferredBlock<Block> PORT = part("phase_rotary_port", Port::new);
     public static final DeferredBlock<Block> GLASS = part("phase_rotary_glass", Window::new);
     public static final DeferredBlock<Block> RADIANT = part("radiant_rotary_coil", Block::new);
     public static final DeferredBlock<Block> RESONANT = part("resonant_rotary_coil", Block::new);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Rotor>> TILE = TILES.register("phase_rotary_controller",
-          () -> BlockEntityType.Builder.of(Rotor::new, CONTROLLER.get()).build(null));
+          () -> BlockEntityType.Builder.of(Rotor::new, CONTROLLER.get(), CASING.get()).build(null));
     public static final ContainerTypeRegistryObject<RotorMenu> MENU = MENUS.register("phase_rotary_controller",
           (int id, net.minecraft.world.entity.player.Inventory inventory) -> new RotorMenu(id, inventory, null));
 
@@ -50,7 +53,7 @@ public final class PhaseRotary {
     }
 
     public static void display(net.minecraft.world.item.CreativeModeTab.Output output) {
-        ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+        ITEMS.getEntries().stream().filter(item -> item.get() != CONTROLLER.get().asItem()).forEach(item -> output.accept(item.get()));
     }
 
     public static void register(IEventBus bus) {
@@ -89,26 +92,41 @@ public final class PhaseRotary {
         }
     }
 
-    private static final class Controller extends Block implements EntityBlock {
-        Controller(Properties properties) {
-            super(properties);
-            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.NORTH));
+    private static final class Shell extends ProcessingCasing {
+        Shell(Properties properties, boolean legacy) { super(properties, legacy); }
+
+        @Override protected boolean fits(ServerLevel level, BlockPos pos, Direction front) {
+            var first = pos.relative(front.getOpposite()).above();
+            if (!level.hasChunkAt(first)) return false;
+            var coil = level.getBlockState(first);
+            if (!coil.is(RADIANT.get()) && !coil.is(RESONANT.get()) || !level.isEmptyBlock(pos.above())) return false;
+            return RotorShape.find(level, pos, front) != null;
         }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(BlockStateProperties.HORIZONTAL_FACING);
-        }
+
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-            return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+            return defaultBlockState().getValue(BOUND) ? defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,
+                  context.getHorizontalDirection().getOpposite()) : defaultBlockState();
         }
-        @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Rotor(pos, state); }
+        @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return state.getValue(BOUND) ? new Rotor(pos, state) : null;
+        }
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
             if (type != TILE.get()) return null;
             if (level.isClientSide) return (world, pos, block, tile) -> ((Rotor) tile).tickAudio();
             return (world, pos, block, tile) -> ((Rotor) tile).tick();
         }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof Rotor rotor) {
-                server.openMenu(new SimpleMenuProvider((id, inv, user) -> new RotorMenu(id, inv, rotor), getName()));
+            if (player instanceof ServerPlayer server) {
+                var index = ((InteriorUpdates.Access) level).armory$interiorUpdates();
+                var owner = index.rotorShell(pos);
+                if (owner != null) {
+                    server.openMenu(new SimpleMenuProvider((id, inv, user) -> new RotorMenu(id, inv, owner).fromCasing(pos),
+                          CONTROLLER.get().getName()));
+                } else if (state.is(CONTROLLER.get()) && level.getBlockEntity(pos) instanceof Rotor old) {
+                    server.openMenu(new SimpleMenuProvider((id, inv, user) -> new RotorMenu(id, inv, old), getName()));
+                } else {
+                    index.recheck(pos);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

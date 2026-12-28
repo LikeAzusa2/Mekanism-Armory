@@ -25,15 +25,8 @@ import net.minecraft.util.StringRepresentable;
  * Chain Fission Unit: after a number of fully charged primary melee hits on the same target, detonates a spherical fission
  * shock centred on that target.
  *
- * <p>The installed unit count selects the whole discrete shape of the effect: 4, 3 and 1 required hits, a maximum radius of
- * 4, 6 and 8 blocks, and a maximum blast that removes 6%, 9% and 12% of each victim's shared combat baseline maximum health.
- * The native module tweaker configs select the requested blast damage percentage and the requested blast radius. Both
- * requested values are absolute values that are bounded by the installed count: one unit can request at most 6% and four
- * blocks, two units 9% and six blocks, three units 12% and eight blocks. The selected value is the actual effect. The damage
- * control is sparse (0%, 3%, 6%, 9%, 12%) so every selectable label stays short enough for the fixed native enum track; the
- * radius control keeps its original four choices. Neither selection can ever exceed the strength the installed count
- * allows, because the bounded config and the runtime clamp both cap it. The required hit count is still a pure function of
- * the installed count.
+ * <p>One, two and three units require four, three and one fully charged hits and allow radii up to four,
+ * six and eight blocks. Every tier defaults to 60% of the boosted primary hit before mitigation.
  *
  * <p>The price of one detonation is
  * {@code ceil(damageRatio * (baseCost + 4000 * totalTierRawDamage))}, where {@code damageRatio} is the selected damage
@@ -43,7 +36,7 @@ import net.minecraft.util.StringRepresentable;
  * applied to an already normalized dynamic part a second time. Selecting a 0% blast damage neither advances the streak, nor
  * detonates, nor charges.
  *
- * <p>Every value here is a pure function of the installed count, the configured controls and the victims' baselines. The
+ * <p>Every value here is a pure function of the installed count, the configured controls and the triggering hit. The
  * hit counter, the payment and the native damage live in {@link dev.likeazusa2.mekanismarmory.common.combat.ChainFissionCombat}.
  *
  * <p>Three native boolean target filters are appended after the enabled switch, the damage selection and the radius
@@ -68,7 +61,7 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
 
     /**
      * Native Module Tweaker config selecting the requested blast damage percentage. This is an installed-count config, so the
-     * sparse selectable values grow with the installed count: 0%, 3%, 6% for one unit, 0%..9% for two and 0%..12% for three.
+     * selectable values include the proportional equivalents of all legacy settings.
      */
     public static final ResourceLocation FISSION_DAMAGE = MekanismArmory.id("fission_damage");
 
@@ -153,7 +146,7 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
     /**
      * Default blast damage fraction for 1, 2 and 3 installed units at the default full tier. Also the installed-count cap.
      */
-    private static final double[] DAMAGE_FRACTION = {0.06D, 0.09D, 0.12D};
+    private static final double[] DAMAGE_FRACTION = {0.60D, 0.60D, 0.60D};
 
     /**
      * Requested blast damage selection bound to the installed module instance, already clamped to the installed count.
@@ -246,7 +239,19 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
      */
     public static Codec<ModuleEnumConfig<FissionDamage>> fissionDamageConfigCodec(int installedCount) {
         int count = clampCount(installedCount);
-        return ModuleEnumConfig.codec(FissionDamage.CODEC, FissionDamage.class, fissionDamageChoiceCount(count));
+        // Saved names from the health-based version represent a share of the old tier maximum.
+        Codec<FissionDamage> saved = Codec.STRING.comapFlatMap(name -> {
+            FissionDamage value = switch (name) {
+                case "three" -> count == 1 ? FissionDamage.THIRTY : count == 2 ? FissionDamage.TWENTY : FissionDamage.FIFTEEN;
+                case "six" -> count == 1 ? FissionDamage.SIXTY : count == 2 ? FissionDamage.FORTY : FissionDamage.THIRTY;
+                case "nine" -> count == 2 ? FissionDamage.SIXTY : count == 3 ? FissionDamage.FORTY_FIVE : null;
+                case "twelve" -> count == 3 ? FissionDamage.SIXTY : null;
+                default -> FissionDamage.CODEC.byName(name);
+            };
+            return value == null ? com.mojang.serialization.DataResult.error(() -> "Invalid fission damage " + name)
+                  : com.mojang.serialization.DataResult.success(value);
+        }, FissionDamage::getSerializedName);
+        return ModuleEnumConfig.codec(saved, FissionDamage.class, fissionDamageChoiceCount(count));
     }
 
     /**
@@ -365,21 +370,21 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
     /**
      * {@return the configured blast damage against one victim, using the damage control configured on this module instance}
      *
-     * @param initialMaxHealth victim's shared combat baseline maximum health
+     * @param primaryDamage boosted primary hit before mitigation
      * @param installedCount   number of installed units
      */
-    public double getConfiguredRawDamage(double initialMaxHealth, int installedCount) {
-        return configuredRawDamage(initialMaxHealth, installedCount, fissionDamage);
+    public double getConfiguredRawDamage(double primaryDamage, int installedCount) {
+        return configuredRawDamage(primaryDamage, installedCount, fissionDamage);
     }
 
     /**
      * {@return the actual blast damage against one victim, using every control configured on this module instance}
      *
-     * @param initialMaxHealth victim's shared combat baseline maximum health
+     * @param primaryDamage boosted primary hit before mitigation
      * @param installedCount   number of installed units
      */
-    public double getConfiguredDamage(double initialMaxHealth, int installedCount) {
-        return configuredRawDamage(initialMaxHealth, installedCount, fissionDamage);
+    public double getConfiguredDamage(double primaryDamage, int installedCount) {
+        return configuredRawDamage(primaryDamage, installedCount, fissionDamage);
     }
 
     /**
@@ -440,7 +445,7 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
      *
      * @param installedCount number of installed units
      *
-     * @return fraction of a victim's baseline maximum health, or {@code 0} if the count is outside
+     * @return fraction of the boosted primary hit, or {@code 0} if the count is outside
      * {@code 1..}{@link #MAX_STACK_SIZE}
      */
     public static double damageFraction(int installedCount) {
@@ -468,16 +473,16 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
      * Gets the default-tier planned blast damage against one victim. This is the historical value the dynamic part of the
      * price is derived from.
      *
-     * @param initialMaxHealth victim's shared combat baseline maximum health
+     * @param primaryDamage boosted primary hit before mitigation
      * @param installedCount   number of installed units
      *
      * @return raw planned damage, never negative
      */
-    public static double rawDamage(double initialMaxHealth, int installedCount) {
-        if (!Double.isFinite(initialMaxHealth) || initialMaxHealth <= 0.0D) {
+    public static double rawDamage(double primaryDamage, int installedCount) {
+        if (!Double.isFinite(primaryDamage) || primaryDamage <= 0.0D) {
             return 0.0D;
         }
-        return initialMaxHealth * damageFraction(installedCount);
+        return primaryDamage * damageFraction(installedCount);
     }
 
     /**
@@ -514,11 +519,7 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
      * @param installedCount number of installed units
      */
     public static FissionDamage defaultFissionDamage(int installedCount) {
-        return switch (clampCount(installedCount)) {
-            case 1 -> FissionDamage.SIX;
-            case 2 -> FissionDamage.NINE;
-            default -> FissionDamage.TWELVE;
-        };
+        return FissionDamage.SIXTY;
     }
 
     /**
@@ -593,11 +594,11 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
         return clampFissionDamage(installedCount, selected);
     }
 
-    private static double configuredRawDamage(double initialMaxHealth, int installedCount, FissionDamage selected) {
-        if (!Double.isFinite(initialMaxHealth) || initialMaxHealth <= 0.0D) {
+    private static double configuredRawDamage(double primaryDamage, int installedCount, FissionDamage selected) {
+        if (!Double.isFinite(primaryDamage) || primaryDamage <= 0.0D) {
             return 0.0D;
         }
-        return initialMaxHealth * clampedDamage(installedCount, selected).getFraction();
+        return primaryDamage * clampedDamage(installedCount, selected).getFraction();
     }
 
     private static long configuredEnergyCost(int installedCount, double totalRawDamage, double totalTierRawDamage,
@@ -639,13 +640,15 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
      */
     public enum FissionDamage implements IHasTextComponent, StringRepresentable {
         ZERO(0),
-        THREE(300),
-        SIX(600),
-        NINE(900),
-        TWELVE(1_200);
+        FIFTEEN(1_500),
+        TWENTY(2_000),
+        THIRTY(3_000),
+        FORTY(4_000),
+        FORTY_FIVE(4_500),
+        SIXTY(6_000);
 
         public static final FissionDamage[] VALUES = values();
-        public static final Codec<FissionDamage> CODEC = StringRepresentable.fromEnum(FissionDamage::values);
+        public static final StringRepresentable.EnumCodec<FissionDamage> CODEC = StringRepresentable.fromEnum(FissionDamage::values);
         public static final IntFunction<FissionDamage> BY_ID = ByIdMap.continuous(FissionDamage::ordinal, VALUES,
               ByIdMap.OutOfBoundsStrategy.CLAMP);
         public static final StreamCodec<ByteBuf, FissionDamage> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, FissionDamage::ordinal);
@@ -675,7 +678,7 @@ public class ChainFissionUnit implements ICustomModule<ChainFissionUnit> {
         }
 
         /**
-         * {@return the damage fraction of a victim's baseline maximum health, for example 0.015}
+         * {@return the damage fraction of the boosted primary hit, for example 0.015}
          */
         public double getFraction() {
             return basisPoints / 10_000.0D;

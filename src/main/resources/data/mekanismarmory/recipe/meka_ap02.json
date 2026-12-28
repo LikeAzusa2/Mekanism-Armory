@@ -1,0 +1,30 @@
+{
+  "type": "mekanismarmory:pack_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ACA",
+    "HPH",
+    "AEA"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    },
+    "C": {
+      "item": "mekanismarmory:radiant_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:meka_ap01"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "H": {
+      "item": "mekanism:hdpe_sheet"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_ap02",
+    "count": 1
+  }
+}

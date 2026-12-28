@@ -31,12 +31,61 @@ public final class WirelessDirectory extends SavedData {
     private static final class Index<K,V> {
         final Map<K,V> entries;
         List<K> keys;
+        List<K> pinnedOrder;
 
         Index(Comparator<K> order) { entries=new TreeMap<>(order); }
 
         List<K> ordered() {
-            if (keys==null) keys=List.copyOf(entries.keySet());
+            if (keys==null) {
+                keys=List.copyOf(entries.keySet());
+                pinnedOrder=null;
+            }
             return keys;
+        }
+    }
+
+    private final Set<Binding> favorites=new HashSet<>();
+    private final Map<Binding,String> labels=new HashMap<>();
+
+    // Display names never change the key used by offline endpoints or routing rules.
+    static void label(MinecraftServer server,UUID owner,String kind,String name,String value) {
+        var directory=get(server);
+        var index=directory.players.get(owner);
+        var key=new Channel(name,kind);
+        if (index==null || !index.entries.containsKey(key) || value.length()>24 ||
+              !value.chars().allMatch(c->c>=32 && c!=127 && c!=167)) return;
+        var binding=new Binding(owner,key);
+        String label=value.strip();
+        if (label.isEmpty() || label.equals(name)) directory.labels.remove(binding);
+        else directory.labels.put(binding,label);
+        directory.setDirty();
+    }
+
+    // Keep the sorted index for binary prefix lookup. Build the pinned order only
+    // when membership changes, never on each visible-page refresh.
+    private List<Channel> channels(UUID owner,Index<Channel,?> index,String prefix) {
+        var keys=index.ordered();
+        if (!prefix.isEmpty()) return keys.subList(bound(keys,prefix,false),bound(keys,prefix,true));
+        if (index.pinnedOrder==null) {
+            var pinned=new ArrayList<Channel>();
+            var others=new ArrayList<Channel>();
+            for (var key:keys) (favorites.contains(new Binding(owner,key))?pinned:others).add(key);
+            pinned.addAll(others);
+            index.pinnedOrder=pinned;
+        }
+        return index.pinnedOrder;
+    }
+
+    public static void pin(MinecraftServer server,UUID owner,String kind,String name,boolean value) {
+        var directory=get(server);
+        var index=directory.players.get(owner);
+        var key=new Channel(name,kind);
+        if (index==null || !index.entries.containsKey(key)) return;
+        var binding=new Binding(owner,key);
+        if (value?directory.favorites.add(binding):directory.favorites.remove(binding)) {
+            index.pinnedOrder=null;
+            directory.byKind.get(owner).get(kind).pinnedOrder=null;
+            directory.setDirty();
         }
     }
 
@@ -158,6 +207,19 @@ public final class WirelessDirectory extends SavedData {
             list.add(row);
         }));
         tag.put("bindings",list);
+        var pinned=new ListTag();
+        var preferences=new HashSet<>(favorites);
+        preferences.addAll(labels.keySet());
+        for (var b:preferences) {
+            var row=new CompoundTag();
+            row.putUUID("owner",b.owner);
+            row.putString("kind",b.channel.kind);
+            row.putString("name",b.channel.name);
+            row.putBoolean("pin",favorites.contains(b));
+            if (labels.containsKey(b)) row.putString("label",labels.get(b));
+            pinned.add(row);
+        }
+        tag.put("favorites",pinned);
         return tag;
     }
 
@@ -168,6 +230,12 @@ public final class WirelessDirectory extends SavedData {
             var dim=ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(row.getString("dim")));
             var channel=new Channel(row.getString("name"),row.getString("kind"));
             directory.put(GlobalPos.of(dim,BlockPos.of(row.getLong("pos"))),new Binding(row.getUUID("owner"),channel));
+        }
+        for (var e:tag.getList("favorites",Tag.TAG_COMPOUND)) {
+            var row=(CompoundTag)e;
+            var binding=new Binding(row.getUUID("owner"),new Channel(row.getString("name"),row.getString("kind")));
+            if (row.getBoolean("pin")) directory.favorites.add(binding);
+            if (row.contains("label")) directory.labels.put(binding,row.getString("label"));
         }
         return directory;
     }
@@ -186,13 +254,16 @@ public final class WirelessDirectory extends SavedData {
         var channels=get(server).players.get(owner);
         if (channels==null) return data;
         if (name.isEmpty()) {
-            var ordered=channels.ordered();
-            if (!prefix.isEmpty()) ordered=ordered.subList(bound(ordered,prefix,false),bound(ordered,prefix,true));
+            var directory=get(server);
+            var ordered=directory.channels(owner,channels,prefix);
             for (var key:slice(ordered,page,data)) {
                 var row=new CompoundTag();
                 row.putString("name",key.name);
                 row.putString("kind",key.kind);
                 row.putInt("size",channels.entries.get(key).entries.size());
+                var binding=new Binding(owner,key);
+                if (directory.favorites.contains(binding)) row.putBoolean("pinned",true);
+                if (directory.labels.containsKey(binding)) row.putString("label",directory.labels.get(binding));
                 rows.add(row);
             }
         } else {
@@ -219,13 +290,13 @@ public final class WirelessDirectory extends SavedData {
         var types=get(level.getServer()).byKind.get(owner);
         var index=types==null?null:types.get(kind);
         if(index==null)return data;
-        var keys=index.ordered();
+        var keys=get(level.getServer()).channels(owner,index,prefix);
         var local=GlobalPos.of(level.dimension(),origin);
         if(!current.isEmpty()) {
             var members=index.entries.get(new Channel(current,kind));
             if(members!=null)data.put("live",inspect(level,owner,local,kind,current,tier,sending,members));
         }
-        if(!prefix.isEmpty())keys=keys.subList(bound(keys,prefix,false),bound(keys,prefix,true));
+
         for(var key:slice(keys,page,data)) {
             var row=key.name.equals(current)&&data.contains("live")?data.getCompound("live").copy():
                   inspect(level,owner,local,kind,key.name,tier,sending,index.entries.get(key));

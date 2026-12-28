@@ -39,7 +39,7 @@ public final class LunarArray {
         row(0, 7, "......BBB...B...BBB......");
         row(0, 8, ".......BBBBBBBBBBB.......");
         // All six sockets accept casing or a universal port. Uppercase P is pre-equipped by the builder.
-        row(0, 9, ".........PpPTPpP.........");
+        row(0, 9, ".........PpPBPpP.........");
         row(1, -7, ".......S.........S.......");
         row(1, -2, "...........BBB...........");
         row(1, -1, "..........BBBBB..........");
@@ -139,7 +139,6 @@ public final class LunarArray {
             if (pattern.charAt(i) == '.') continue;
             StructurePart role = switch (pattern.charAt(i)) {
                 case 'B', 'p' -> StructurePart.CASING;
-                case 'T' -> StructurePart.CONTROLLER;
                 case 'P' -> StructurePart.PORT;
                 case 'K' -> StructurePart.CORE;
                 case 'S' -> StructurePart.SUPPORT;
@@ -169,6 +168,11 @@ public final class LunarArray {
     }
 
     public record Plan(BlockPos base, Direction front, List<Cell> cells) {
+        public boolean matches(Cell cell, BlockState state) {
+            return cell.matches(state) || cell.role == StructurePart.CASING
+                  && state.is(ArmoryMegastructures.family(MegastructureKind.CONDENSER).get(StructurePart.CONTROLLER).block.get())
+                  && cell.pos.equals(base.relative(front, 9));
+        }
         public BlockPos min() { return base.offset(-RADIUS, 0, -RADIUS); }
         public BlockPos max() { return base.offset(RADIUS, HEIGHT - 1, RADIUS); }
     }
@@ -181,7 +185,6 @@ public final class LunarArray {
             int x = local.pos.getX(), z = local.pos.getZ();
             BlockPos pos = base.relative(east, x).relative(front, z).above(local.pos.getY());
             Direction facing = switch (local.role) {
-                case CONTROLLER -> front;
                 case ARRAY_EMITTER -> z == 0 ? (x > 0 ? east.getOpposite() : east) : (z > 0 ? front.getOpposite() : front);
                 default -> null;
             };

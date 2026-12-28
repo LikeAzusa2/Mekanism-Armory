@@ -64,6 +64,11 @@ public final class OmegaEnergy {
      * @param defense whether this is a shared defense payment (shares only on a full set)
      */
     public static long available(LivingEntity entity, EquipmentSlot slot, boolean defense) {
+        if (!validOrigin(entity, slot)) return 0L;
+        if (!defense) {
+            IEnergyContainer container = energy(entity.getItemBySlot(slot));
+            return container == null ? 0L : Math.max(0L, container.getEnergy());
+        }
         long total = 0L;
         for (ItemStack stack : shareChain(entity, slot, defense)) {
             IEnergyContainer container = energy(stack);
@@ -112,67 +117,55 @@ public final class OmegaEnergy {
         if (!validOrigin(entity, slot)) {
             return false;
         }
-        List<IEnergyContainer> containers = new ArrayList<>(4);
-        long total = 0L;
-        for (ItemStack stack : shareChain(entity, slot, defense)) {
-            IEnergyContainer container = energy(stack);
-            if (container == null) {
-                continue;
-            }
-            long stored = container.getEnergy();
-            if (stored > 0L) {
-                containers.add(container);
-                total = total > Long.MAX_VALUE - stored ? Long.MAX_VALUE : total + stored;
-            }
-        }
-        if (total < cost) {
-            //The real containers cannot deliver the full cost: extract nothing
+        // Abilities and individual DefensePlan debits never share. A full origin can
+        // also pay by itself, without building two temporary lists for every trigger.
+        IEnergyContainer origin = energy(entity.getItemBySlot(slot));
+        if (!defense || origin != null && origin.getEnergy() >= cost) {
+            if (origin == null || origin.extract(cost, Action.SIMULATE, AutomationType.MANUAL) != cost) return false;
+            long paid = origin.extract(cost, Action.EXECUTE, AutomationType.MANUAL);
+            if (paid == cost) return true;
+            refund(origin, paid);
             return false;
         }
-        //Simulate the whole plan against the live containers before touching any of them
+        if (!OmegaArmorItem.fullSet(entity)) return false;
+        // Freeze both the payer and the simulated amount. A short extraction from a
+        // later piece cannot redirect a previous piece's refund to an empty origin.
+        IEnergyContainer[] sources = new IEnergyContainer[ORDER.size()];
+        long[] planned = new long[sources.length];
+        int count = 0;
         long remaining = cost;
-        for (IEnergyContainer container : containers) {
-            if (remaining <= 0L) {
-                break;
-            }
-            long want = Math.min(remaining, container.getEnergy());
-            if (want <= 0L) {
-                continue;
-            }
-            if (container.extract(want, Action.SIMULATE, AutomationType.MANUAL) != want) {
-                return false;
-            }
+        for (int i = -1; i < ORDER.size() && remaining > 0L; i++) {
+            if (i >= 0 && ORDER.get(i) == slot) continue;
+            IEnergyContainer source = i < 0 ? origin : energy(entity.getItemBySlot(ORDER.get(i)));
+            if (source == null) continue;
+            long want = Math.min(remaining, source.getEnergy());
+            if (want <= 0L) continue;
+            if (source.extract(want, Action.SIMULATE, AutomationType.MANUAL) != want) return false;
+            sources[count] = source;
+            planned[count++] = want;
             remaining -= want;
         }
-        if (remaining > 0L) {
-            return false;
+        if (remaining > 0L) return false;
+        int completed = 0;
+        try {
+            for (; completed < count; completed++) {
+                long paid = sources[completed].extract(planned[completed], Action.EXECUTE, AutomationType.MANUAL);
+                if (paid != planned[completed]) {
+                    refund(sources[completed], paid);
+                    return false;
+                }
+            }
+            return true;
+        } finally {
+            if (completed < count) {
+                for (int i = completed - 1; i >= 0; i--) refund(sources[i], planned[i]);
+            }
         }
-        //Execute the same plan; a container that changed under us aborts the whole payment and gets its part back
-        remaining = cost;
-        long withdrawn = 0L;
-        for (IEnergyContainer container : containers) {
-            if (remaining <= 0L) {
-                break;
-            }
-            long want = Math.min(remaining, container.getEnergy());
-            if (want <= 0L) {
-                continue;
-            }
-            long extracted = container.extract(want, Action.EXECUTE, AutomationType.MANUAL);
-            if (extracted < 0L) {
-                //A nonsensical negative extraction is treated as nothing taken and aborts the payment
-                refund(containers, withdrawn);
-                return false;
-            }
-            withdrawn += extracted;
-            if (extracted != want) {
-                //Unexpected short extraction: never keep a partial charge, put back exactly what was really taken
-                refund(containers, withdrawn);
-                return false;
-            }
-            remaining -= extracted;
-        }
-        return remaining <= 0L;
+    }
+
+    /** Undo a debit on its original container, preserving changes made during callbacks. */
+    public static void refund(IEnergyContainer payer, long amount) {
+        if (amount > 0L) payer.insert(amount, Action.EXECUTE, AutomationType.MANUAL);
     }
 
     /**
@@ -184,7 +177,10 @@ public final class OmegaEnergy {
      * @param amount     amount to give back, in Joules
      */
     public static void refund(LivingEntity entity, EquipmentSlot slot, boolean defense, long amount) {
-        if (amount <= 0L) {
+        if (amount <= 0L || !validOrigin(entity, slot)) return;
+        if (!defense) {
+            IEnergyContainer origin = energy(entity.getItemBySlot(slot));
+            if (origin != null) origin.insert(amount, Action.EXECUTE, AutomationType.MANUAL);
             return;
         }
         List<IEnergyContainer> containers = new ArrayList<>(4);

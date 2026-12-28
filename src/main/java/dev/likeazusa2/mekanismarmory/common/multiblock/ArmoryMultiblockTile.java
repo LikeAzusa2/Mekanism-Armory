@@ -38,6 +38,11 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
     private byte coronaRoute;
     public int coronaRoute() { return coronaRoute; }
     public float previousEffect, effect;
+    private float previousIgnition, visualIgnition;
+
+    public float coronaIgnition(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, previousIgnition, visualIgnition) / ArmoryMultiblockData.CORONA_IGNITION_TICKS;
+    }
     private LunarSounds lunarSounds;
     private IndustrialSounds industrialSounds;
     private InteriorUpdates.Watch interior;
@@ -104,19 +109,30 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
     public ArmoryPortMode mode() { return PORT_MODES[portMode]; }
     @Override protected void onUpdateClient() {
         super.onUpdateClient();
-        if (!canBeMaster()) return;
+        if (!isMaster() && industrialSounds == null && lunarSounds == null) return;
         previousEffect = effect;
         boolean lunar = isLunarArray();
-        boolean active = getMultiblock().operating();
+        boolean active = isMaster() && getMultiblock().operating();
         // The array first energizes the emitters, then forms the horizon and its lensed disk.
         float step = lunar ? 1F / 44 : 0.08F;
         float target = active ? 1F : 0F;
         var data = getMultiblock();
-        if (active && data.kind == MegastructureKind.CORONA && data.lastEnergy > 0) {
-            target = Math.clamp(0.35F + 0.65F * data.lastEnergy / ArmoryMultiblockData.CORONA_RATE, 0.35F, 1F);
+        if (data.kind == MegastructureKind.CORONA) {
+            // The server normally confirms five ticks at once. Play those ticks continuously, never
+            // predicting unpaid progress. Joining an already running machine should not replay ignition.
+            previousIgnition = visualIgnition;
+            int paid = data.ignitionTicks;
+            if (paid - visualIgnition > 10 || paid < visualIgnition && (active || effect == 0)) {
+                previousIgnition = visualIgnition = paid;
+            } else if (active && paid > visualIgnition) {
+                visualIgnition = Math.min(paid, visualIgnition + 1);
+            }
+            if (active && data.lastEnergy > 0) {
+                target = Math.clamp(0.35F + 0.65F * data.lastEnergy / ArmoryMultiblockData.CORONA_RATE, 0.35F, 1F);
+            }
         }
         effect += Math.clamp(target - effect, lunar ? -1F / 26 : -0.08F, step);
-        boolean audible = getMultiblock().isFormed() && !getMultiblock().muted;
+        boolean audible = isMaster() && getMultiblock().isFormed() && !getMultiblock().muted;
         if (!lunar && audible) {
             if (industrialSounds == null) industrialSounds = new IndustrialSounds(this, active);
             industrialSounds.update(active);
@@ -139,14 +155,19 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
               && data.getBounds().height() == LunarArray.HEIGHT;
     }
 
-    // Only the controller owns a sound attribute. A port's output flag is unrelated to production.
+    // Only the master may play the machine loop. A port's output flag is unrelated to production.
     @Override protected boolean canPlaySound() {
-        return canBeMaster() && !getMultiblock().muted && getMultiblock().operating() && !isLunarArray();
+        return isMaster() && !getMultiblock().muted && getMultiblock().operating() && !isLunarArray();
     }
 
     @Override public ArmoryMultiblockData createMultiblock() { return new ArmoryMultiblockData(this, kind()); }
     @Override public MultiblockManager<ArmoryMultiblockData> getManager() { return ArmoryMegastructures.family(kind()).manager; }
-    @Override public boolean canBeMaster() { return ArmoryMegastructures.part(getBlockState()).role == StructurePart.CONTROLLER; }
+    @Override public boolean canBeMaster() {
+        var role = ArmoryMegastructures.part(getBlockState()).role;
+        if (role != StructurePart.CASING && role != StructurePart.CONTROLLER) return false;
+        var master = getMultiblock().shellMaster;
+        return master == null ? role == StructurePart.CONTROLLER : worldPosition.equals(master);
+    }
     @Override public boolean persists(ContainerType<?, ?, ?> type) {
         return type != ContainerType.ENERGY && type != ContainerType.CHEMICAL && super.persists(type);
     }
@@ -231,7 +252,7 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
         return tag;
     }
     @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-        boolean sharedController = canBeMaster() && kind() == MegastructureKind.CONDENSER;
+        boolean sharedController = ArmoryMegastructures.part(getBlockState()).role == StructurePart.CONTROLLER && kind() == MegastructureKind.CONDENSER;
         boolean lunar = sharedController && isLunarArray();
         super.handleUpdateTag(tag, provider);
         boolean redraw = sharedController && lunar != isLunarArray();

@@ -16,7 +16,6 @@ import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.gear.IModule;
-import mekanism.common.util.StorageUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -44,8 +43,7 @@ import org.slf4j.LoggerFactory;
  * <p>The unit counts fully charged, damage-applying primary melee hits per (attacker, weapon stack object, target,
  * dimension) tuple. When the installed tier's required hit count is reached (four, three or one), it detonates one spherical
  * fission shock centred on the struck target: every legal living victim of an enabled target category inside the tier radius
- * loses a fraction of <em>its own</em> shared combat baseline maximum health (see
- * {@link CombatTargetState#initialMaxHealth(LivingEntity)}), and the whole price of the blast is paid once.
+ * takes the same share of the triggering weapon hit before each victim's own mitigation.
  *
  * <p>The three native target filters of the unit select the <em>recipients of the blast only</em>. They never select who may
  * originate or advance a streak: an ordinary primary melee hit of an excluded category - a cow with hostile-only filters - is
@@ -59,7 +57,7 @@ import org.slf4j.LoggerFactory;
  * PvP) are hard requirements that enabling a category never widens.
  *
  * <h2>Single entry point</h2>
- * {@link #onMeleeHit(Player, LivingEntity, ItemStack)} is the only way this class can be reached. The shared advanced combat
+ * {@link #onMeleeHit(Player, LivingEntity, ItemStack, double)} is the only way this class can be reached. The shared advanced combat
  * dispatcher calls it once per accepted primary hit, after the legacy units settled, so this class registers no attack or
  * damage listener of its own: a sweep victim, a projectile, an offhand hit, a mob attack and the unit's own follow-up damage
  * can never advance a counter or start a second blast.
@@ -77,7 +75,7 @@ import org.slf4j.LoggerFactory;
  * <h2>Payment and effect</h2>
  * The complete plan (candidate list and unscaled damage sum) is computed before any energy is touched, from the enabled
  * target categories only. The full price is then
- * prepaid with {@link AdvancedEnergy#tryPay(ItemStack, long)}: prepaying keeps a damage event re-entered by the blast from
+ * prepaid with {@link AdvancedEnergy#prepay(ItemStack, long)}: prepaying keeps a damage event re-entered by the blast from
  * spending energy that was already budgeted for this blast, and the attack amplification reservation of the same attack stays
  * untouched. Each victim is then struck through {@link AdvancedCombatEvents#hurtSecondary(LivingEntity, DamageSource, float)},
  * which keeps the native armour, resistance, protection, shield, absorption, totem, cancellation and death handling in place and
@@ -131,10 +129,11 @@ public final class ChainFissionCombat {
      * advanced twice by one attack and the follow-up blast cannot recurse into the unit.
      *
      * @param attacker player whose main-hand Atomic Edge caused the hit
-     * @param target   living target of the primary hit and centre of the blast
+     * @param target   centre of the blast, even when the primary hit was lethal
      * @param weapon   exact main-hand stack of the attack
      */
-    public static void onMeleeHit(Player attacker, LivingEntity target, ItemStack weapon) {
+    public static void onMeleeHit(Player attacker, LivingEntity target, ItemStack weapon, double primaryDamage) {
+        if (!(primaryDamage > 0) || !Double.isFinite(primaryDamage) || primaryDamage > Float.MAX_VALUE) return;
         if (attacker == null || target == null || weapon == null) {
             return;
         }
@@ -150,7 +149,9 @@ public final class ChainFissionCombat {
         if (!attacker.isAlive() || attacker.isDeadOrDying()) {
             return;
         }
-        if (target.isRemoved() || !target.isAlive() || target.isDeadOrDying()) {
+        // The dispatcher has already confirmed damage. A lethal hit still counts, but isLegalVictim
+        // excludes the dying target from both the blast damage and its price.
+        if (target.isRemoved()) {
             return;
         }
         //Enabled module only: a disabled unit is behaviourally identical to a stack without it, neither advancing nor paying
@@ -195,29 +196,25 @@ public final class ChainFissionCombat {
             return;
         }
 
-        List<PlannedVictim> plan = plan(level, attacker, target, radius, installedCount, custom);
+        // Do not walk the surrounding entities for a weapon with no spendable energy.
+        long available = AdvancedEnergy.available(weapon);
+        if (available <= 0L) return;
+        // Keep the same impact point even if a damage callback moves the struck entity.
+        Vec3 origin = target.getBoundingBox().getCenter();
+        List<PlannedVictim> plan = plan(level, attacker, origin, radius, custom);
         if (plan.isEmpty()) {
             //Nothing legal in range: no target, no price and the saturated streak stays for the next hit
             return;
         }
         double radiusSquared = radius * radius;
-        double totalRawDamage = 0.0D;
-        double totalTierRawDamage = 0.0D;
-        double totalDamage = 0.0D;
-        for (PlannedVictim victim : plan) {
-            totalRawDamage += victim.rawDamage();
-            totalTierRawDamage += victim.tierRawDamage();
-            totalDamage += victim.damage();
-        }
-        if (!(totalRawDamage > 0.0D) || !(totalTierRawDamage > 0.0D) || !(totalDamage > 0.0D)) {
-            return;
-        }
-        long price = custom.getConfiguredEnergyCost(installedCount, totalRawDamage, totalTierRawDamage);
+        double damage = primaryDamage * damageFraction;
+        double tierDamage = ChainFissionUnit.rawDamage(primaryDamage, installedCount);
+        long price = custom.getConfiguredEnergyCost(installedCount, damage * plan.size(), tierDamage * plan.size());
         if (price <= 0L) {
             return;
         }
         //Cheap read-only gate first so a saturated streak is kept without touching the energy container at all
-        if (AdvancedEnergy.available(weapon) < price) {
+        if (available < price) {
             return;
         }
         DamageSource source = fissionSource(level, attacker);
@@ -228,45 +225,38 @@ public final class ChainFissionCombat {
         //Prepay the whole blast once, all or nothing. The damage sequence below can therefore re-enter damage events without
         //being able to steal the budget this blast already reserved, and the attack amplification cost of the same attack
         //stays reserved inside AdvancedEnergy.
-        if (!AdvancedEnergy.tryPay(weapon, price)) {
-            //Race with another spender: no blast, no charge and the saturated streak is kept for the next hit
-            return;
-        }
+        IEnergyContainer payer = AdvancedEnergy.prepay(weapon, price);
+        if (payer == null) return;
         boolean applied = false;
-        for (PlannedVictim victim : plan) {
-            LivingEntity entity = victim.entity();
-            //Re-validate the candidate at the moment it is struck. A damage handler of an earlier victim of this same blast can
-            //change teams, the PvP switch, the life state or the position of a later candidate, and a stale plan entry must
-            //never hit it. The planned price was already paid once, so a skipped candidate is not refunded separately. The
-            //category filter is read from the current exact stack module here as well, so a filter that was switched during
-            //this very blast excludes the later victim instead of a stale snapshot of the plan.
-            if (!stillValidVictim(level, attacker, target, entity, radiusSquared)) {
-                continue;
+        try {
+            for (PlannedVictim victim : plan) {
+                LivingEntity entity = victim.entity();
+                // Earlier damage listeners may change teams, filters, positions or the unit itself.
+                if (!stillValidVictim(level, attacker, origin, entity, radiusSquared)) continue;
+                ChainFissionUnit current = currentUnit(weapon);
+                if (current == null || !targetsCategory(current, entity)) continue;
+                var hit = new AdvancedCombatEvents.SecondaryFrame(entity, source);
+                try {
+                    AdvancedCombatEvents.hurtSecondary(hit, (float) damage);
+                } finally {
+                    // A native post is proof of consumption even if a totem restores health or
+                    // a later callback fails. Never infer success from a pair of health snapshots.
+                    if (hit.applied()) {
+                        applied = true;
+                        CombatTargetState.confirmHit(entity, victim.baseline());
+                    }
+                }
             }
-            ChainFissionUnit current = currentUnit(weapon);
-            if (current == null || !targetsCategory(current, entity)) {
-                continue;
-            }
-            //The real return value of hurtSecondary is the only success signal. It reports the LivingDamageEvent.Post of this
-            //very hit, which fires after health and absorption were really consumed and before a totem restores the victim.
-            //A hit that consumed a totem therefore counts as real even though the victim's health and absorption rise
-            //afterwards, which a before/after health comparison would wrongly treat as no effect and refund. A cancelled, fully
-            //blocked or zeroed hit reports false, so it never charges.
-            if (AdvancedCombatEvents.hurtSecondary(entity, source, (float) victim.damage())) {
-                applied = true;
+        } finally {
+            if (applied) {
+                weaponStreaks.remove(key, streak);
+                if (weaponStreaks.isEmpty()) STREAKS.remove(weapon, weaponStreaks);
+            } else {
+                // Preserve the retry and credit only this prepayment on the original container.
+                payer.insert(price, Action.EXECUTE, AutomationType.MANUAL);
             }
         }
-        if (!applied) {
-            //Every strike was cancelled or had no effect: return exactly what this detonation paid, keep the saturated streak
-            //and emit nothing
-            refund(weapon, price);
-            return;
-        }
-        weaponStreaks.remove(key);
-        if (weaponStreaks.isEmpty()) {
-            STREAKS.remove(weapon);
-        }
-        spawnBlast(level, target, radius);
+        if (applied) spawnBlast(level, origin, radius);
     }
 
     /**
@@ -296,11 +286,10 @@ public final class ChainFissionCombat {
      * be, filtered again by the target category filters of this module instance - the struck centre included - and sorted by
      * UUID so the cost and the damage order never depend on iteration order. The category filter runs <em>before</em> the
      * victim's baseline is read, so an excluded entity never becomes a planned victim and never adds to the planned damage the
-     * price is derived from. Each victim's raw damage uses that victim's own shared baseline maximum health.
+     * price is derived from. The baseline is used only for combat state after a confirmed hit.
      */
-    private static List<PlannedVictim> plan(ServerLevel level, Player attacker, LivingEntity centre, double radius,
-          int installedCount, ChainFissionUnit custom) {
-        Vec3 origin = centre.getBoundingBox().getCenter();
+    private static List<PlannedVictim> plan(ServerLevel level, Player attacker, Vec3 origin, double radius,
+          ChainFissionUnit custom) {
         AABB search = new AABB(origin.x - radius, origin.y - radius, origin.z - radius,
               origin.x + radius, origin.y + radius, origin.z + radius);
         double radiusSquared = radius * radius;
@@ -320,18 +309,7 @@ public final class ChainFissionCombat {
         candidates.sort(Comparator.comparing(LivingEntity::getUUID));
         List<PlannedVictim> plan = new ArrayList<>(candidates.size());
         for (LivingEntity candidate : candidates) {
-            double baseline = CombatTargetState.initialMaxHealth(candidate);
-            //The selected absolute damage fraction, already capped by the installed count, is the raw plan amount used for
-            //the actual strike. The shared price normalization separately sums the default-tier raw damage and applies the
-            //selected/tier ratio once, so the default reproduces the historical price exactly while a lower selection lowers
-            //both damage and price proportionally.
-            double rawDamage = custom.getConfiguredRawDamage(baseline, installedCount);
-            double tierRawDamage = ChainFissionUnit.rawDamage(baseline, installedCount);
-            if (!(rawDamage > 0.0D) || !(tierRawDamage > 0.0D)) {
-                continue;
-            }
-            plan.add(new PlannedVictim(candidate, rawDamage, tierRawDamage,
-                  custom.getConfiguredDamage(baseline, installedCount)));
+            plan.add(new PlannedVictim(candidate, CombatTargetState.previewMaxHealth(candidate)));
         }
         return plan;
     }
@@ -342,18 +320,10 @@ public final class ChainFissionCombat {
      * <p>Used for every candidate immediately before its strike, so a damage handler that ran for an earlier victim cannot
      * leave a stale plan entry behind that is dead, unloaded, teleported out of the radius or no longer a legal victim.
      */
-    private static boolean stillValidVictim(ServerLevel level, Player attacker, LivingEntity centre, LivingEntity candidate,
+    private static boolean stillValidVictim(ServerLevel level, Player attacker, Vec3 origin, LivingEntity candidate,
           double radiusSquared) {
-        if (candidate.isRemoved() || !candidate.isAlive() || candidate.isDeadOrDying()) {
-            return false;
-        }
-        if (candidate.level() != level) {
-            return false;
-        }
-        if (!isLegalVictim(level, attacker, candidate)) {
-            return false;
-        }
-        return candidate.getBoundingBox().getCenter().distanceToSqr(centre.getBoundingBox().getCenter()) <= radiusSquared;
+        return candidate.level() == level && isLegalVictim(level, attacker, candidate)
+              && candidate.getBoundingBox().getCenter().distanceToSqr(origin) <= radiusSquared;
     }
 
     /**
@@ -547,28 +517,9 @@ public final class ChainFissionCombat {
     }
 
     /**
-     * Returns the exact amount this detonation prepaid through the native energy container.
-     *
-     * <p>This only gives back energy that was taken moments earlier by this detonation; it never creates energy. The container
-     * is a component of the weapon stack and the weapon still holds the charge that was just extracted, so the insert fits.
-     */
-    private static void refund(ItemStack weapon, long amount) {
-        if (amount <= 0L) {
-            return;
-        }
-        IEnergyContainer energy = StorageUtils.getEnergyContainer(weapon, 0);
-        if (energy == null) {
-            LOGGER.warn("Chain fission could not refund {} J because the weapon has no energy container", amount);
-            return;
-        }
-        energy.insert(amount, Action.EXECUTE, AutomationType.MANUAL);
-    }
-
-    /**
      * Emits the native blast effect at the centre. No explosion entity is created, so terrain is never touched.
      */
-    private static void spawnBlast(ServerLevel level, LivingEntity centre, double radius) {
-        Vec3 origin = centre.getBoundingBox().getCenter();
+    private static void spawnBlast(ServerLevel level, Vec3 origin, double radius) {
         ArmorySounds.at(level, origin, ArmorySounds.EDGE_FISSION, .76F);
         level.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y, origin.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 24,
@@ -576,9 +527,9 @@ public final class ChainFissionCombat {
     }
 
     /**
-     * One legal victim of a detonation and its already computed damage.
+     * One legal victim and its health baseline for combat bookkeeping only.
      */
-    private record PlannedVictim(LivingEntity entity, double rawDamage, double tierRawDamage, double damage) {
+    private record PlannedVictim(LivingEntity entity, double baseline) {
     }
 
     /**

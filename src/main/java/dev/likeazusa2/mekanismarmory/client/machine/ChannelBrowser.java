@@ -18,127 +18,217 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** A read-only page of the configurator. No client-side world lookup for remote rows. */
+/** Two independently paged lists. No client-side world lookup for remote rows. */
 final class ChannelBrowser {
     private static final int GREEN=0xFF75F5B5, GRAY=0xFFACB7BB, WHITE=0xFFE7EFF2;
-    private CompoundTag data;
-    EditBox search;
-    private String prefix="";
-    private String name="",kind="",currentName="",currentKind="";
-    private int page,pages=1,request,wait,overviewPage;
-    private Component header=Component.empty();
+    private CompoundTag data, selected;
+    EditBox search, editor;
+    private String label;
+    private String prefix="", name="", kind="", currentName="", currentKind="";
+    private int page, overviewPage, request, wait;
+    private Boolean pin;
+    private int fault;
 
     static Component text(String key,Object... args) {
         return Component.translatable("gui.mekanismarmory.pipe."+key,args);
     }
 
-    boolean details() {return !name.isEmpty();}
-
     void open(CompoundTag applied,String type) {
         currentName=applied.getBoolean("wireless") ? applied.getString("frequency") : "";
         currentKind=type;
         prefix="";
-        select("","",0);
-    }
-
-    private void select(String type,String frequency,int index) {
-        if (name.isEmpty()) overviewPage=page;
-        name=frequency;
-        kind=type;
-        page=index;
-        request++;
+        search=null;
+        overviewPage=0;
         data=null;
-        wait=0;
+        select(type,currentName);
     }
 
-    void scroll(int step) {
-        if (data!=null && page+step>=0 && page+step<pages) select(kind,name,page+step);
+    private void select(String type,String frequency) {
+        kind=type;
+        name=frequency;
+        editor=null;
+        label=null;
+        selected=null;
+        page=0;
+        request++;
+        wait=0;
+        pin=null;
+        fault=0;
+    }
+
+    void scroll(boolean left,int step) {
+        var source=left?data:selected;
+        int next=(left?overviewPage:page)+step;
+        if (editor!=null || source==null || next<0 || next>=source.getInt("pages")) return;
+        if (left) {
+            overviewPage=next;
+            select("","");
+        } else {
+            page=next;
+            fault=0;
+            request++;
+            wait=0;
+        }
     }
 
     void tick(BlockPos pos,long token) {
-        if (wait--<=0) {
-            PipelinePackets.directory(pos,token,kind,name,page,request,prefix);
-            wait=data==null ? 4 : 19;
+        if (editor==null && wait--<=0) {
+            PipelinePackets.directory(pos,token,kind,name,page,request,prefix,overviewPage,pin,label);
+            wait=pin!=null || label!=null || data==null || selected==null && !name.isEmpty()?4:19;
         }
     }
 
     boolean receive(CompoundTag next) {
-        if (next.getInt("request")!=request || !name.equals(next.getString("name"))
-              || !kind.equals(next.getString("kind")) || next.equals(data)) return false;
-        data=next;
+        if (next.getInt("request")!=request) return false;
+        pin=null;
+        label=null;
         wait=19;
-        page=data.getInt("page");
-        pages=data.getInt("pages");
-        header=name.isEmpty() ? text("private_count",data.getInt("count"))
-              : text("channel_count",name,data.getInt("count"));
+        if (next.equals(data)) return false;
+        data=next;
+        overviewPage=data.getInt("page");
+        selected=data.getCompound("selected");
+        name=selected.getString("name");
+        kind=selected.getString("kind");
+        page=selected.getInt("page");
         return true;
     }
 
     void background(GuiGraphics g,Font font,int left,int top) {
-        GuiUtils.renderBackgroundTexture(g,GuiInnerScreen.SCREEN,32,32,left+8,top+31,230,18,256,256);
-        GuiUtils.renderBackgroundTexture(g,GuiInnerScreen.SCREEN,32,32,left+8,top+52,230,142,256,256);
-        g.drawString(font,fit(font,(data==null?text("query"):header).getString(),name.isEmpty()?107:150),left+13,top+36,GREEN,false);
-        if (data==null || data.getInt("count")==0) g.drawCenteredString(font,
-              text(data==null?"query":name.isEmpty()?(prefix.isEmpty()?"no_channels":"no_match"):"no_members"),left+123,top+117,GRAY);
-        if (!name.isEmpty()) {
-            String type=fit(font,text(kind).getString(),132);
-            g.drawString(font,type,left+214-font.width(type),top+10,0xFF424242,false);
+        for (int x=8;x<=114;x+=106) {
+            int w=x==8?103:124;
+            GuiUtils.renderBackgroundTexture(g,GuiInnerScreen.SCREEN,32,32,left+x,top+52,w,142,256,256);
+            var source=x==8?data:selected;
+            if (source==null || source.getInt("count")==0)
+                g.drawCenteredString(font,fit(font,text(source==null?"query":x==8?
+                      (prefix.isEmpty()?"no_channels":"no_match"):"no_members").getString(),w-10),left+x+w/2,top+119,GRAY);
         }
-        g.drawCenteredString(font,(page+1)+" / "+pages,left+116,top+203,0xFFFFFFFF);
+        GuiUtils.renderBackgroundTexture(g,GuiInnerScreen.SCREEN,32,32,left+114,top+30,103,19,256,256);
+        g.drawString(font,fit(font,name.isEmpty()?text("directory").getString():name,93),left+119,top+35,GREEN,false);
     }
 
     private static String fit(Font font,String value,int width) {
         return font.width(value)<=width ? value : font.plainSubstrByWidth(value,width-font.width("…"))+"…";
     }
 
-    void widgets(int x,int y,Consumer<GuiPipelineButton> add,Runnable back,Runnable rebuild) {
-        boolean overview=name.isEmpty();
-        if (overview && !currentName.isEmpty())
+    void finishLabel(boolean save,Runnable rebuild) {
+        if (save) {
+            label=editor.getValue();
+            request++;
+            wait=0;
+        }
+        editor=null;
+        rebuild.run();
+    }
+
+    void widgets(int x,int y,Consumer<GuiPipelineButton> add,Runnable back,Runnable rebuild,Consumer<String> bind) {
+        if (!currentName.isEmpty())
             add.accept(new GuiPipelineButton(x+156,y+6,61,16,text("current_channel"),() -> {
-                select(currentKind,currentName,0);
+                select(currentKind,currentName);
                 rebuild.run();
             }));
-        if (!overview) {
-            var lines=new GuiPipelineButton(x+169,y+31,69,18,text(PipeMarker.links?"links_on":"links_off"),()->{
-                PipeMarker.toggleLinks();
-                rebuild.run();
-            });
-            lines.setTooltip(Tooltip.create(text("links_tip")));
-            add.accept(lines);
-        }
-        search=null;
-        if (overview) {
-            search=new EditBox(Minecraft.getInstance().font,x+124,y+32,113,16,text("find_channel"));
+        if (search==null) {
+            search=new EditBox(Minecraft.getInstance().font,x+8,y+31,103,17,text("find_channel"));
             search.setMaxLength(24);
             search.setHint(text("find_channel"));
-            search.setValue(prefix);
             search.setResponder(value -> {
-                prefix=value;
-                page=0;
-                request++;
-                wait=2;
+                prefix=value.strip();
+                overviewPage=0;
+                select("","");
+                wait=3;
             });
         }
+        search.setPosition(x+8,y+31);
+        boolean pinned=false, visible=false;
+        String display="";
         if (data!=null) {
             var rows=data.getList("rows",Tag.TAG_COMPOUND);
-            for(int i=0;i<rows.size();i++)add.accept(row(x+11,y+55+27*i,rows.getCompound(i),overview,rebuild));
+            for(int i=0;i<rows.size();i++) {
+                var entry=rows.getCompound(i);
+                if (entry.getString("name").equals(name) && entry.getString("kind").equals(kind)) {
+                    display=entry.getString("label");
+                    pinned=entry.getBoolean("pinned");
+                    visible=true;
+                }
+                add.accept(row(x+11,y+55+27*i,entry,true,rebuild));
+            }
         }
-        add.accept(new GuiPipelineButton(x+8,y+198,51,18,text("back"),() -> {
-            if (overview) back.run();
-            else {select("","",overviewPage);rebuild.run();}
-        }));
-        var prev=new GuiPipelineButton(x+65,y+198,18,18,text("prev"),()->scroll(-1)).icon("button/left",12);
-        prev.active=page>0;
-        add.accept(prev);
-        var next=new GuiPipelineButton(x+149,y+198,18,18,text("next"),()->scroll(1)).icon("button/right",12);
-        next.active=page+1<pages;
-        add.accept(next);
-        var clear=new GuiPipelineButton(x+172,y+198,66,18,text("clear_marker"),() -> {
+        var faults=new java.util.ArrayList<CompoundTag>();
+        if (selected!=null) {
+            var rows=selected.getList("rows",Tag.TAG_COMPOUND);
+            for(int i=0;i<rows.size();i++) {
+                var member=rows.getCompound(i);
+                if (!member.getBoolean("online") || member.contains("reason")) faults.add(member);
+                add.accept(row(x+117,y+55+27*i,member,false,rebuild));
+            }
+        }
+        var warning=new GuiPipelineButton(x+90,y+6,20,16,Component.literal("!"),()->{
+            var entry=faults.get(fault%faults.size());
+            fault=(fault+1)%faults.size();
+            String dim=entry.getString("dim");
+            var pos=BlockPos.of(entry.getLong("pos"));
+            if (!PipeMarker.matches(dim,pos,kind,name)) PipeMarker.toggle(dim,pos,kind,name);
+            rebuild.run();
+        });
+        warning.active=!faults.isEmpty() && editor==null;
+        warning.setTooltip(Tooltip.create(RadioDrawing.text("fault")));
+        add.accept(warning.accent(warning.active?RadioDrawing.IN:0));
+        boolean editing=editor!=null;
+        String initial=display;
+        var rename=new GuiPipelineButton(x+134,y+6,20,16,Component.literal(editing?"✓":"Aa"),()->{
+            if (editor!=null) finishLabel(true,rebuild);
+            else {
+                editor=new EditBox(Minecraft.getInstance().font,x+114,y+31,103,17,RadioDrawing.text("label"));
+                editor.setMaxLength(24);
+                editor.setValue(initial);
+                editor.setHint(Component.literal(name));
+                request++;
+                rebuild.run();
+            }
+        });
+        rename.active=visible;
+        rename.setTooltip(Tooltip.create(RadioDrawing.text(editing?"save_label":"label")));
+        add.accept(rename);
+        boolean disconnect=currentName.equals(name) && currentKind.equals(kind);
+        var join=new GuiPipelineButton(x+112,y+6,20,16,Component.literal(disconnect?"−":"+"),()->bind.accept(disconnect?"":name));
+        join.active=!editing && !name.isEmpty() && currentKind.equals(kind);
+        join.setTooltip(Tooltip.create(ChannelPicker.text(disconnect?"disconnect":"use")));
+        add.accept(join);
+        boolean target=!pinned;
+        var star=new GuiPipelineButton(x+219,y+30,19,19,Component.literal(pinned?"★":"☆"),()->{
+            pin=target;
+            overviewPage=0;
+            request++;
+            wait=0;
+        }).accent(pinned?0xFFFFCE56:0);
+        star.active=visible && !editing;
+        star.setTooltip(Tooltip.create(RadioDrawing.text(pinned?"unpin":"pin")));
+        add.accept(star);
+        add.accept(new GuiPipelineButton(x+8,y+198,41,18,text("back"),back));
+        var lines=new GuiPipelineButton(x+114,y+198,43,18,text(PipeMarker.links?"links_on":"links_off"),()->{
+            PipeMarker.toggleLinks();
+            rebuild.run();
+        });
+        lines.setTooltip(Tooltip.create(text("links_tip")));
+        add.accept(lines);
+        var clear=new GuiPipelineButton(x+159,y+198,19,18,Component.literal("×"),()->{
             PipeMarker.clear();
             rebuild.run();
         });
         clear.active=PipeMarker.active();
+        clear.setTooltip(Tooltip.create(text("clear_marker")));
         add.accept(clear);
+        for (boolean left:new boolean[]{true,false}) {
+            var source=left?data:selected;
+            int index=left?overviewPage:page, total=source==null?1:Math.max(1,source.getInt("pages"));
+            for(int step:new int[]{-1,1}) {
+                boolean prev=step<0;
+                var button=new GuiPipelineButton(x+(left?51:180)+(prev?0:30),y+198,28,18,
+                      Component.literal(prev?"◀":"▶"),()->scroll(left,step));
+                button.active=index+step>=0 && index+step<total;
+                button.setTooltip(Tooltip.create(text(prev?"prev":"next").copy().append("  "+(index+1)+"/"+total)));
+                add.accept(button);
+            }
+        }
     }
 
     static String dimension(String id) {
@@ -170,36 +260,41 @@ final class ChannelBrowser {
         String status=online?"online":row.getBoolean("disabled")?"radio_disabled":"offline";
         String title=overview?row.getString("name"):dimension(dim)+(row.getBoolean("factory")?" · "+text("factory").getString():"");
         String subtitle=overview?text(type).getString():location.toShortString();
+        String compactType=overview?RadioDrawing.text(type).getString():subtitle;
         String info=overview?text("members",row.getInt("size")).getString():text(status).getString();
         String rate=overview?"":speed(type,row.getDouble("rate"));
         ItemStack icon=overview?Kind.valueOf(type.toUpperCase(Locale.ROOT)).block(PipelineTier.SINGULARITY)
               .asItem().getDefaultInstance():ItemStack.EMPTY;
         var tip=Component.literal(title+"  ·  "+info+"\n"+subtitle);
         if (!overview) tip.append("  ·  "+rate+"\n").append(text("marker_tip"));
-        var button=new GuiPipelineButton(x,y,224,26,tip,()->{
-            if (data==null) return;
-            if (overview) select(type,title,0);
+        if (!row.getString("reason").isEmpty()) tip.append(" · ").append(ChannelPicker.text(row.getString("reason")));
+        boolean chosen=overview && type.equals(kind) && title.equals(name);
+        boolean pinned=row.getBoolean("pinned");
+        String display=row.contains("label")?row.getString("label"):title;
+        var button=new GuiPipelineButton(x,y,overview?97:118,26,tip,()->{
+            if (data==null || editor!=null || !overview && selected==null) return;
+            if (overview) select(type,title);
             else PipeMarker.toggle(dim,location,type,name);
             rebuild.run();
         }) {
             @Override public void renderWidget(GuiGraphics g,int mx,int my,float partial) {
                 var font=Minecraft.getInstance().font;
                 boolean marked=!overview && PipeMarker.matches(dim,location,type,name);
-                int color=marked?0xFF65EAFF:overview||online?GREEN:row.getBoolean("disabled")?0xFFFFBD68:GRAY;
-                int l=getX(),t=getY(),right=l+219;
-                if (marked || isHoveredOrFocused()) g.fill(l,t,l+224,t+26,marked?0x704492A2:0x50458370);
-                g.fill(l,t+26,l+224,t+27,0xFF354042);
-                if (overview) g.renderItem(icon,l+3,t+5);
-                else {
-                    g.fill(l+4,t+5,l+7,t+21,color);
-                    if (marked) g.drawString(font,"+",l+10,t+9,color,false);
+                int color=marked?0xFF65EAFF:row.contains("reason")?0xFFFFBD68:overview||online?GREEN:row.getBoolean("disabled")?0xFFFFBD68:GRAY;
+                int l=getX(),t=getY();
+                RadioDrawing.row(g,l,t,width,27,chosen||marked,isHoveredOrFocused());
+                if (overview) {
+                    g.renderItem(icon,l+4,t+5);
+                    g.drawString(font,fit(font,display,pinned?60:72),l+22,t+3,chosen?GREEN:WHITE,false);
+                    g.drawString(font,fit(font,compactType,72),l+22,t+15,GRAY,false);
+                    if (pinned) g.drawString(font,"★",l+85,t+3,0xFFFFCE56,false);
+                } else {
+                    g.fill(l+4,t+4,l+7,t+22,color);
+                    String value=fit(font,rate,69);
+                    g.drawString(font,fit(font,title,Math.max(29,103-font.width(value))),l+10,t+3,WHITE,false);
+                    g.drawString(font,value,l+114-font.width(value),t+3,color,false);
+                    g.drawString(font,fit(font,subtitle,103),l+10,t+15,marked?GREEN:GRAY,false);
                 }
-                int start=l+(overview?23:20);
-                String value=fit(font,rate,91);
-                g.drawString(font,fit(font,title,right-start-font.width(info)-6),start,t+3,WHITE,false);
-                g.drawString(font,fit(font,subtitle,right-start-font.width(value)-4),start,t+15,GRAY,false);
-                g.drawString(font,info,right-font.width(info),t+3,color,false);
-                g.drawString(font,value,right-font.width(value),t+15,color,false);
             }
         };
         button.setTooltip(Tooltip.create(tip));

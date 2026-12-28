@@ -1,0 +1,11 @@
+{
+  "values": [
+    "mekanismarmory:antimatter_fusion_reactor_controller",
+    "mekanismarmory:antimatter_synthesis_array_controller",
+    "mekanismarmory:corona_controller",
+    "mekanismarmory:dark_matter_condenser_controller",
+    "mekanismarmory:distillation_controller",
+    "mekanismarmory:electrolytic_controller",
+    "mekanismarmory:phase_rotary_controller"
+  ]
+}

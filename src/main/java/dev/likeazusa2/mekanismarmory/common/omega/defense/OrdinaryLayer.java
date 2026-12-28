@@ -60,18 +60,15 @@ final class OrdinaryLayer {
                 continue;
             }
             double desired = Math.min(remaining, amount * share * ratio);
-            double saved = plan.affordablePoints(slot, desired, OmegaDefense.ORDINARY_ENERGY_PER_POINT);
-            if (!(saved > 0.0D)) {
-                continue;
-            }
-            long cost = (long) Math.ceil(saved * (double) OmegaDefense.ORDINARY_ENERGY_PER_POINT);
+            var quote = plan.quote(slot, desired, OmegaDefense.ORDINARY_ENERGY_PER_POINT);
+            long cost = quote.cost();
             if (cost <= 0L) {
                 continue;
             }
             if (!plan.pay(entity, slot, cost)) {
                 continue;
             }
-            remaining = (float) Math.max(0.0D, remaining - saved);
+            remaining = (float) Math.max(0.0D, remaining - quote.points());
         }
         return remaining;
     }
@@ -95,16 +92,13 @@ final class OrdinaryLayer {
             if (!(share > 0.0F)) {
                 continue;
             }
-            double saved = plan.affordablePoints(slot, Math.min(remaining, amount * share * ratio), OmegaDefense.ORDINARY_ENERGY_PER_POINT);
-            if (!(saved > 0.0D)) {
-                continue;
-            }
-            long cost = (long) Math.ceil(saved * (double) OmegaDefense.ORDINARY_ENERGY_PER_POINT);
+            var quote = plan.quote(slot, Math.min(remaining, amount * share * ratio), OmegaDefense.ORDINARY_ENERGY_PER_POINT);
+            long cost = quote.cost();
             if (cost <= 0L) {
                 continue;
             }
             plan.charge(slot, cost);
-            remaining = (float) Math.max(0.0D, remaining - saved);
+            remaining = (float) Math.max(0.0D, remaining - quote.points());
         }
         return remaining;
     }

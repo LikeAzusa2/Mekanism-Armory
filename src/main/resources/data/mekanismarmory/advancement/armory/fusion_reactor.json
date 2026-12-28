@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "mekanismarmory:antimatter_fusion_reactor_controller",
+      "id": "mekanismarmory:antimatter_fusion_reactor_core",
       "count": 1
     },
     "title": {
@@ -20,7 +20,7 @@
         "items": [
           {
             "items": [
-              "mekanismarmory:antimatter_fusion_reactor_controller"
+              "mekanismarmory:antimatter_fusion_reactor_core"
             ]
           }
         ]

@@ -23,6 +23,8 @@ public final class ArmoryIndustryClient {
         event.register(ArmoryIndustryRegistration.PRECISION_MENU.get(), GuiArmoryIndustry::new);
         event.register(ArmoryIndustryRegistration.ASSEMBLER_MENU.get(), GuiArmoryIndustry::new);
         event.register(ArmoryIndustryRegistration.FIELD_SUPPLY_MENU.get(), GuiFieldSupply::new);
+        event.register(ArmoryIndustryRegistration.PACK_MENU.get(), dev.likeazusa2.mekanismarmory.client.weapon.GuiAmmoPack::new);
+        event.register(ArmoryIndustryRegistration.PACK_FREQUENCY.get(), dev.likeazusa2.mekanismarmory.client.weapon.GuiPackFrequency::new);
     }
 
     @SubscribeEvent

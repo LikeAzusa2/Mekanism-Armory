@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.multiblock.rotary;
 
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingController;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCache;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.DistillationRoutes.Product;
 import dev.likeazusa2.mekanismarmory.common.multiblock.rotary.RotorRecipes.Plan;
@@ -42,7 +43,7 @@ public final class Rotor extends ProcessingController {
     public FluidStack liquid = FluidStack.EMPTY;
     public ChemicalStack gas = ChemicalStack.EMPTY;
 
-    public Rotor(BlockPos pos, BlockState state) { super(PhaseRotary.TILE.get(), pos, state, ArmorySounds.ROTARY); }
+    public Rotor(BlockPos pos, BlockState state) { super(PhaseRotary.TILE.get(), pos, state, ArmorySounds.ROTARY, ProcessingCache.Family.ROTOR); }
 
     int strong() { return shape == null ? 0 : shape.resonant(); }
     int capacity() { return rings * 16_000 + strong() * 16_000 / 24; }
@@ -122,6 +123,8 @@ public final class Rotor extends ProcessingController {
         else dirty = true;
     }
 
+    @Override public boolean covers(BlockPos pos) { return valid() && shape.contains(pos); }
+
     public boolean owns(BlockPos pos) { return shape != null && shape.ports().contains(pos); }
     boolean bound(BlockPos pos, RotorPort port) { return ports.get(pos) == port && valid(); }
     boolean valid() { return !dirty && !isRemoved() && shape != null && level.hasChunksAt(shape.min(), shape.max()); }
@@ -153,9 +156,10 @@ public final class Rotor extends ProcessingController {
     void tick() {
         if (dirty || (shape == null ? --retry <= 0 : !valid())) {
             detach();
-            dirty = false;
             retry = 20;
             shape = RotorShape.find(level, worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+            if (shape != null && !bindInventory(shape.min(), shape.max().below(7))) shape = null;
+            dirty = false;
             if (shape != null) {
                 rings = shape.rings();
                 watch().watchRotor(this, shape.min(), shape.max(), true);
@@ -168,6 +172,7 @@ public final class Rotor extends ProcessingController {
         if (shape != null) {
             refresh();
             status = process();
+            if (rate > 0) pulseField();
         } else status = 0;
         // Average short input pulses over the sync window so intermittent pipes stay visible.
         work += rate;
@@ -220,8 +225,23 @@ public final class Rotor extends ProcessingController {
         return 8;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    @Override protected void writeTanks(ProcessingCache target, CompoundTag settings) {
+        target.getFluidTanks(null).getFirst().setStack(contents[0].fluid().copyWithAmount(stored[0]));
+        target.getChemicalTanks(null).getFirst().setStack(contents[1].chemical().copyWithAmount(stored[1]));
+        settings.remove("Amount0");
+        settings.remove("Amount1");
+    }
+
+    @Override protected void readTanks(ProcessingCache source, CompoundTag settings, HolderLookup.Provider lookup) {
+        var fluid = source.getFluidTanks(null).getFirst().getFluid();
+        var gas = source.getChemicalTanks(null).getFirst().getStack();
+        settings.putInt("Amount0", fluid.getAmount());
+        settings.putInt("Amount1", Math.toIntExact(gas.getAmount()));
+        if (!fluid.isEmpty()) settings.put("Fluid", fluid.save(lookup));
+        if (!gas.isEmpty()) settings.put("Gas", gas.save(lookup));
+    }
+
+    @Override protected void writeProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         tag.put("Fluid", contents[0].fluid().saveOptional(lookup));
         tag.put("Gas", contents[1].chemical().saveOptional(lookup));
         tag.putInt("Energy", energy);
@@ -233,8 +253,7 @@ public final class Rotor extends ProcessingController {
         }
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    @Override protected void readProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         if (tag.contains("Visual")) {
             visual = tag.getInt("Visual");
             rings = tag.getInt("Rings");

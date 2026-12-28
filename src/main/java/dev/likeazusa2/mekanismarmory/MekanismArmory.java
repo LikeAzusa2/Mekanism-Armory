@@ -43,6 +43,7 @@ public final class MekanismArmory {
         //attached exactly once below and carries the sword and the rifle items together.
         ArmoryGunModules.register();
         ArmoryGunItems.register();
+        dev.likeazusa2.mekanismarmory.common.pack.AmmoPack.register();
         ArmorySniperModules.register();
         ArmorySniperItems.register();
         ArmoryPistolItems.register();
@@ -53,6 +54,8 @@ public final class MekanismArmory {
         ArmoryIndustryRegistration.register(modBus);
         dev.likeazusa2.mekanismarmory.common.factory.ArmoryFactories.register(modBus);
         dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines.register(modBus, container);
+        dev.likeazusa2.mekanismarmory.common.tank.ArmoryTanks.register(modBus);
+        dev.likeazusa2.mekanismarmory.common.storage.ArmoryStorage.register(modBus);
         dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures.register(modBus);
         dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Distillation.register(modBus);
         dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.Electrolysis.register(modBus);

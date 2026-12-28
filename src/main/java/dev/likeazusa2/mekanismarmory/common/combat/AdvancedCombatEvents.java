@@ -16,9 +16,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -140,6 +142,14 @@ public final class AdvancedCombatEvents {
         }
     }
 
+    // Capture the same primary hurt frame after incoming bonuses, before victim-specific mitigation.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void captureFissionDamage(LivingIncomingDamageEvent event) {
+        if (isSecondary() || event.getEntity().level().isClientSide()) return;
+        AttackSnapshot snapshot = match(event.getSource(), event.getEntity());
+        if (snapshot != null) snapshot.fissionBase = event.getContainer().getNewDamage();
+    }
+
     /**
      * Shared settlement stage of a valid primary hit.
      *
@@ -223,7 +233,7 @@ public final class AdvancedCombatEvents {
         CombatTargetState.initialMaxHealth(target);
         PhasePenetrationCombat.settle(snapshot, player, target);
         NuclearDamageCombat.onMeleeHit(player, target, snapshot.weapon);
-        ChainFissionCombat.onMeleeHit(player, target, snapshot.weapon);
+        ChainFissionCombat.onMeleeHit(player, target, snapshot.weapon, snapshot.fissionBase);
         GravitationalConfinementCombat.onMeleeHit(player, target, snapshot.weapon);
         AntimatterExecutionCombat.onMeleeHit(player, target, snapshot.weapon);
     }
@@ -256,13 +266,19 @@ public final class AdvancedCombatEvents {
      * @return whether the native pipeline applied health damage or consumption for this hit
      */
     public static boolean hurtSecondary(LivingEntity target, DamageSource source, float amount) {
-        Deque<SecondaryFrame> frames = SECONDARY_FRAMES.get();
         SecondaryFrame frame = new SecondaryFrame(target, source);
+        hurtSecondary(frame, amount);
+        return frame.applied();
+    }
+
+    // Callers with a prepaid batch also need the native result if a later callback throws.
+    static void hurtSecondary(SecondaryFrame frame, float amount) {
+        Deque<SecondaryFrame> frames = SECONDARY_FRAMES.get();
         frames.push(frame);
         int depth = SECONDARY_DEPTH.get();
         SECONDARY_DEPTH.set(depth + 1);
         try {
-            target.hurt(source, amount);
+            frame.target.hurt(frame.source, amount);
         } finally {
             if (depth == 0) {
                 SECONDARY_DEPTH.remove();
@@ -274,7 +290,6 @@ public final class AdvancedCombatEvents {
                 SECONDARY_FRAMES.remove();
             }
         }
-        return frame.observed && frame.consumed > 0.0D;
     }
 
     /**
@@ -608,7 +623,7 @@ public final class AdvancedCombatEvents {
      * One running {@link #hurtSecondary} call: the exact target and damage source it hurts, whether a native frame is bound
      * to it yet, and whether that frame's own post-damage event already proved a real consumption.
      */
-    private static final class SecondaryFrame {
+    static final class SecondaryFrame {
 
         private final LivingEntity target;
         private final DamageSource source;
@@ -616,9 +631,13 @@ public final class AdvancedCombatEvents {
         private boolean observed;
         private double consumed;
 
-        private SecondaryFrame(LivingEntity target, DamageSource source) {
+        SecondaryFrame(LivingEntity target, DamageSource source) {
             this.target = target;
             this.source = source;
+        }
+
+        boolean applied() {
+            return observed && consumed > 0.0D;
         }
 
         private boolean matches(LivingEntity target, DamageSource source) {
@@ -716,6 +735,7 @@ public final class AdvancedCombatEvents {
         @Nullable
         private DamageSource source;
         private float originalDamage;
+        private float fissionBase;
         private long amplificationReservation;
         private long reservedCost;
         private long temporalCost;
@@ -897,5 +917,17 @@ public final class AdvancedCombatEvents {
         void releaseReservation() {
             reservedCost = 0L;
         }
+    }
+
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living) {
+            CombatTargetState.forget(living);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        CombatTargetState.clear();
     }
 }

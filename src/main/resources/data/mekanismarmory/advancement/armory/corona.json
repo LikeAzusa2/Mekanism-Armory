@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "mekanismarmory:corona_controller",
+      "id": "mekanismarmory:corona_focusing_pole",
       "count": 1
     },
     "title": {
@@ -19,7 +19,7 @@
         "items": [
           {
             "items": [
-              "mekanismarmory:corona_controller"
+              "mekanismarmory:corona_focusing_pole"
             ]
           }
         ]

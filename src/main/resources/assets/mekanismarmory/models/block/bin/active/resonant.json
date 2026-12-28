@@ -1,0 +1,8 @@
+{
+  "parent": "mekanism:block/bin/active/basic",
+  "textures": {
+    "led": "mekanism:block/bin/ultimate_led_armory_resonant",
+    "side": "mekanism:block/bin/ultimate_side_armory_resonant",
+    "back": "mekanism:block/bin/ultimate_back_armory_resonant"
+  }
+}

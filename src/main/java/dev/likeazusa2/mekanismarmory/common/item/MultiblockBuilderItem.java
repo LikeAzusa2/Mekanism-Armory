@@ -29,15 +29,56 @@ public final class MultiblockBuilderItem extends Item {
 
     public MultiblockBuilderItem(Properties properties) { super(properties.stacksTo(1).rarity(Rarity.EPIC)); }
 
-    public static MegastructureKind selected(ItemStack stack) {
+    /** Lunar uses the condenser's blocks and multiblock manager, but has its own saved builder selection. */
+    public enum Mode {
+        FUSION(MegastructureKind.FUSION),
+        SYNTHESIS(MegastructureKind.SYNTHESIS),
+        CONDENSER(MegastructureKind.CONDENSER),
+        CORONA(MegastructureKind.CORONA),
+        LUNAR(MegastructureKind.CONDENSER);
+
+        private final MegastructureKind kind;
+
+        Mode(MegastructureKind kind) {
+            this.kind = kind;
+        }
+
+        private String id() {
+            return this == LUNAR ? "lunar_array" : kind.id;
+        }
+
+        private Component title() {
+            return Component.translatable("multiblock.mekanismarmory.name." + id());
+        }
+
+        private Component selection() {
+            int diameter = LunarArray.RADIUS * 2 + 1;
+            return this == LUNAR ? Component.translatable(TEXT + "selected", title(), diameter, LunarArray.HEIGHT, diameter)
+                  : Component.translatable(TEXT + "selected", title(), kind.sizeX, kind.sizeY, kind.sizeZ);
+        }
+
+        private Mode effective(Player player) {
+            return this == CONDENSER && LunarArray.segment(player.getOffhandItem()) ? LUNAR : this;
+        }
+    }
+
+    public static Mode selectedMode(ItemStack stack) {
         String id = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(MODE);
-        if (id.isEmpty()) return MegastructureKind.FUSION;
-        for (var kind : MegastructureKind.values()) if (kind.id.equals(id)) return kind;
+        if (id.isEmpty()) return Mode.FUSION;
+        for (var mode : Mode.values()) if (mode.id().equals(id)) return mode;
         throw new IllegalArgumentException("Unknown test builder structure: " + id);
     }
 
+    public static MegastructureKind selected(ItemStack stack) {
+        return selectedMode(stack).kind;
+    }
+
     public static void select(ItemStack stack, MegastructureKind kind) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(MODE, kind.id));
+        select(stack, Mode.valueOf(kind.name()));
+    }
+
+    public static void select(ItemStack stack, Mode mode) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(MODE, mode.id()));
     }
 
     @Override public InteractionResult useOn(UseOnContext context) {
@@ -51,11 +92,11 @@ public final class MultiblockBuilderItem extends Item {
         ItemStack stack = context.getItemInHand();
         if (player.isShiftKeyDown()) return cycle(level, player, stack);
         if (!level.isClientSide) {
-            var kind = selected(stack);
-            var result = ArmoryStructureBuilder.build((ServerLevel) level, player, kind,
+            Mode mode = selectedMode(stack).effective(player);
+            var result = ArmoryStructureBuilder.build((ServerLevel) level, player, mode.kind,
                   context.getClickedPos().relative(context.getClickedFace()), player.getDirection(),
-                  LunarArray.segment(player.getOffhandItem()));
-            player.displayClientMessage(Component.translatable(TEXT + result.message(), name(kind),
+                  mode == Mode.LUNAR);
+            player.displayClientMessage(Component.translatable(TEXT + result.message(), mode.title(),
                   result.pos().getX(), result.pos().getY(), result.pos().getZ()), true);
             if (!result.success()) return InteractionResult.FAIL;
             level.playSound(null, result.pos(), ArmorySounds.BUILDER_COMPLETE.get(), SoundSource.BLOCKS, .66F, 1F);
@@ -76,24 +117,19 @@ public final class MultiblockBuilderItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide) {
-            var kinds = MegastructureKind.values();
-            var next = kinds[(selected(stack).ordinal() + 1) % kinds.length];
+            Mode[] modes = Mode.values();
+            Mode next = modes[(selectedMode(stack).ordinal() + 1) % modes.length];
             select(stack, next);
-            boolean lunar = next == MegastructureKind.CONDENSER && LunarArray.segment(player.getOffhandItem());
-            int diameter = 2 * LunarArray.RADIUS + 1;
-            player.displayClientMessage(Component.translatable(TEXT + "selected", name(next), lunar ? diameter : next.sizeX,
-                  lunar ? LunarArray.HEIGHT : next.sizeY, lunar ? diameter : next.sizeZ), true);
+            player.displayClientMessage(next.effective(player).selection(), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static Component name(MegastructureKind kind) { return Component.translatable("multiblock.mekanismarmory.name." + kind.id); }
-
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        var kind = selected(stack);
-        tooltip.add(Component.translatable(TEXT + "selected", name(kind), kind.sizeX, kind.sizeY, kind.sizeZ).withStyle(ChatFormatting.AQUA));
-        if (kind == MegastructureKind.CONDENSER) tooltip.add(Component.translatable(TEXT + "lunar").withStyle(ChatFormatting.GREEN));
+        Mode mode = selectedMode(stack);
+        tooltip.add(mode.selection().copy().withStyle(ChatFormatting.AQUA));
+        if (mode == Mode.CONDENSER) tooltip.add(Component.translatable(TEXT + "lunar").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable(TEXT + "controls").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(TEXT + "creative_only").withStyle(ChatFormatting.LIGHT_PURPLE));
     }

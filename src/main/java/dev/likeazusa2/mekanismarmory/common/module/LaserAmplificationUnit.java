@@ -26,7 +26,7 @@ import net.minecraft.util.StringRepresentable;
  * the installed count (1/2/3) bounds the selectable values to 0..4, 0..12 and 0..24 with the cap as default. The combat
  * pipeline prices a shot as {@code 50,000 J + 12,500 J * bonus} for the ordinary laser, and adds the same bonus damage and
  * surcharge to an otherwise independent radiation-beam quote. A zero bonus, a disabled unit or an absent unit leaves the
- * ordinary laser unchanged and leaves the radiation beam as radiation-only.
+ * ordinary laser unchanged and preserves the base damage and dose of the radiation beam.
  *
  * <p>A missing config (an old save, or a unit registered before the tuning config existed) means the native default of the
  * current installed count. Native {@code Module} rebuilds this instance whenever the config list is replaced, so the next

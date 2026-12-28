@@ -84,7 +84,7 @@ public final class ConstructionOverlay {
     private static @Nullable ArmoryStructureBlock target(ClientLevel level, BlockPos pos, ItemStack offhand) {
         if (!(level.getBlockState(pos).getBlock() instanceof ArmoryStructureBlock block)) return null;
         if (block.part.role == StructurePart.CORE) return block;
-        if (block.part.role != StructurePart.CONTROLLER || !(level.getBlockEntity(pos) instanceof ArmoryMultiblockTile tile)) return null;
+        if ((block.part.role != StructurePart.CONTROLLER && block.part.role != StructurePart.CASING) || !(level.getBlockEntity(pos) instanceof ArmoryMultiblockTile tile)) return null;
         if (!tile.getMultiblock().isFormed()) return block;
         // Opt into a retrofit on a closed array without intercepting normal controller interaction.
         return block.part.family.kind == MegastructureKind.SYNTHESIS && (active != null && active.level == level && active.anchor.equals(pos)

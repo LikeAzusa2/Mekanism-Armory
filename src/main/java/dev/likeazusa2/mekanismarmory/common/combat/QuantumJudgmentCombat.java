@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.combat;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.module.QuantumJudgmentUnit;
 import dev.likeazusa2.mekanismarmory.common.network.QuantumCutPayload;
@@ -39,8 +40,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
@@ -342,9 +341,8 @@ public final class QuantumJudgmentCombat {
         Vec3 direction = look.normalize();
         double range = QuantumJudgmentUnit.RANGE;
         double cosLimit = Math.cos(Math.toRadians(QuantumJudgmentUnit.CONE_HALF_ANGLE_DEGREES));
-        //The native candidate query is box based. It is only a first pass for ordinary single-box entities: a multi-part
-        //parent may lie outside this box while one of its real parts reaches into the cone, so every multi-part parent of the
-        //level is inspected through its real parts as well.
+        // A part can reach into the cone while its parent is outside the search. Use the live
+        // NeoForge part index instead of walking unrelated entities in every loaded chunk.
         double queryRadius = range + 1.0D;
         AABB search = new AABB(eye.x - queryRadius, eye.y - queryRadius, eye.z - queryRadius, eye.x + queryRadius,
               eye.y + queryRadius, eye.z + queryRadius);
@@ -354,24 +352,10 @@ public final class QuantumJudgmentCombat {
                 roots.add(living);
             }
         }
-        for (Entity entity : level.getAllEntities()) {
-            if (!(entity instanceof LivingEntity living) || !living.isMultipartEntity()) {
-                continue;
-            }
-            PartEntity<?>[] parts = living.getParts();
-            if (parts == null) {
-                continue;
-            }
-            for (PartEntity<?> part : parts) {
-                if (part == null) {
-                    continue;
-                }
-                AABB partBox = part.getBoundingBox();
-                if (partBox != null && partBox.getSize() > 0.0D && closestDistance(partBox, eye) <= range) {
-                    //A real part of this parent is reachable, even when the parent box itself is outside the query
-                    roots.add(living);
-                    break;
-                }
+        for (PartEntity<?> part : level.getPartEntities()) {
+            if (part.getParent() instanceof LivingEntity living && living.isMultipartEntity()
+                  && !roots.contains(living) && search.intersects(part.getBoundingBox())) {
+                roots.add(living);
             }
         }
         List<Contact> contacts = new ArrayList<>(roots.size());
@@ -393,7 +377,7 @@ public final class QuantumJudgmentCombat {
                     if (box == null || box.getSize() <= 0.0D) {
                         continue;
                     }
-                    Contact contact = contact(level, attacker, eye, direction, range, cosLimit, box, root);
+                    Contact contact = contact(attacker, eye, direction, range, cosLimit, box, root);
                     if (contact != null) {
                         contacts.add(contact);
                     }
@@ -403,7 +387,7 @@ public final class QuantumJudgmentCombat {
                 if (box == null || box.getSize() <= 0.0D) {
                     continue;
                 }
-                Contact contact = contact(level, attacker, eye, direction, range, cosLimit, box, root);
+                Contact contact = contact(attacker, eye, direction, range, cosLimit, box, root);
                 if (contact != null) {
                     contacts.add(contact);
                 }
@@ -440,7 +424,7 @@ public final class QuantumJudgmentCombat {
      * candidate that lies farther away than the verdict reaches; the box is never inflated to the range sphere.
      */
     @Nullable
-    private static Contact contact(ServerLevel level, ServerPlayer attacker, Vec3 eye, Vec3 direction, double range,
+    private static Contact contact(ServerPlayer attacker, Vec3 eye, Vec3 direction, double range,
           double cosLimit, AABB box, LivingEntity root) {
         if (closestDistance(box, eye) > range) {
             //The whole box is farther away than the verdict can reach
@@ -454,7 +438,7 @@ public final class QuantumJudgmentCombat {
         if (distance > range) {
             return null;
         }
-        if (!isVisible(level, attacker, eye, contact)) {
+        if (!GunCollision.visibleContact(attacker, eye, contact)) {
             return null;
         }
         return new Contact(root, distance);
@@ -742,18 +726,6 @@ public final class QuantumJudgmentCombat {
 
     private static double closestDistance(AABB box, Vec3 point) {
         return nearestPoint(box, point).distanceTo(point);
-    }
-
-    /**
-     * {@return whether nothing solid stands between the eye and the contact point}.
-     */
-    private static boolean isVisible(ServerLevel level, ServerPlayer attacker, Vec3 eye, Vec3 contact) {
-        if (eye.distanceToSqr(contact) <= 1.0E-9D) {
-            return true;
-        }
-        BlockHitResult hit = level.clip(new ClipContext(eye, contact, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-              attacker));
-        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(contact) <= 1.0E-6D;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

@@ -80,7 +80,8 @@ final class CellModel extends BakedModelWrapper<BakedModel> {
             return incoming.derive().with(VERTICAL, mask).build();
         }
         return incoming.derive().with(ArmoryConnectedModel.CONNECTIONS,
-              ArmoryConnectedModel.masks(world, pos, next -> group(next) == group)).build();
+              group == 2 || group == 4 ? ArmoryConnectedModel.glassMasks(world, pos, state)
+                    : ArmoryConnectedModel.masks(world, pos, next -> group(next) == group)).build();
     }
 
     @Override public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {

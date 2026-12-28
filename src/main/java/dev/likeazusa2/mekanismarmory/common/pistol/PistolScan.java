@@ -40,12 +40,13 @@ public final class PistolScan {
     private boolean probing;
 
     public record Filters(boolean hostile, boolean neutral, boolean friendly) {
+        private static final Filters DEFAULT = new Filters(true, false, false);
+
         public static Filters of(ServerPlayer player) {
-            Kind kind = Kind.FIRE_CONTROL_SERVO;
-            if (!ArmoryOmegaModules.enabled(player, kind)) return new Filters(true, false, false);
-            return new Filters(ArmoryOmegaModules.flag(player, kind, "target_hostile"),
-                  ArmoryOmegaModules.flag(player, kind, "target_neutral"),
-                  ArmoryOmegaModules.flag(player, kind, "target_friendly"));
+            var installed = ArmoryOmegaModules.installed(player, Kind.FIRE_CONTROL_SERVO);
+            if (installed == null || !installed.isEnabled()) return DEFAULT;
+            var servo = installed.getCustomInstance();
+            return new Filters(servo.flag("target_hostile"), servo.flag("target_neutral"), servo.flag("target_friendly"));
         }
 
         public boolean any() {
@@ -87,13 +88,17 @@ public final class PistolScan {
         }
     }
 
-    private static @Nullable Candidate candidate(ServerPlayer player, LivingEntity entity, Vec3 eye, Vec3 look, Filters filters, double cosine) {
+    private static @Nullable Candidate candidate(LivingEntity entity, Vec3 eye, Vec3 look, double cosine) {
         Vec3 delta = center(entity).subtract(eye);
         double d2 = delta.lengthSqr();
         if (d2 < 1E-8 || d2 > RANGE * RANGE) return null;
         double alignment = delta.dot(look) / Math.sqrt(d2);
-        if (alignment < cosine || entity.isInvisibleTo(player) || !filters.allows(player, entity)) return null;
+        if (!Double.isFinite(alignment) || alignment < cosine) return null;
         return new Candidate(entity, alignment, d2);
+    }
+
+    private static boolean selectable(ServerPlayer player, LivingEntity entity, Filters filters) {
+        return !entity.isInvisibleTo(player) && filters.allows(player, entity);
     }
 
     public static boolean visible(Player player, LivingEntity entity) {
@@ -103,9 +108,9 @@ public final class PistolScan {
     }
 
     public static boolean canRelease(ServerPlayer player, LivingEntity entity) {
-        return candidate(player, entity, player.getEyePosition(), player.getViewVector(1), Filters.of(player),
+        return candidate(entity, player.getEyePosition(), player.getViewVector(1),
               Math.cos(Math.toRadians(HALF_ANGLE + PistolModule.extraDegrees(player.getMainHandItem())))) != null
-              && visible(player, entity);
+              && selectable(player, entity, Filters.of(player)) && visible(player, entity);
     }
 
     int limit() { return limit; }
@@ -133,7 +138,8 @@ public final class PistolScan {
         for (int i = 0; i < limit; i++) {
             Mark m = marks[i];
             if (m == null) continue;
-            if (candidate(player, m.entity, eye, look, filters, cosine) != null && test(player, m.entity)) {
+            if (candidate(m.entity, eye, look, cosine) != null
+                  && selectable(player, m.entity, filters) && test(player, m.entity)) {
                 if (m.lost >= 0 && !m.ready) m.since = now;
                 m.lost = -1;
                 m.ready |= now - m.since >= LOCK_TICKS - saved;
@@ -159,8 +165,15 @@ public final class PistolScan {
         for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RANGE))) {
             examined++;
             if (contains(entity)) continue;
-            Candidate c = candidate(player, entity, eye, look, filters, cosine);
+            Candidate c = candidate(entity, eye, look, cosine);
             if (c == null) continue;
+            // Once an eligible overflow has been seen, a lower priority candidate can matter
+            // only if it can win the rotating probe. Neither cutoff gets looser during this pass.
+            if (overflow && PRIORITY.compare(c, best.getLast()) >= 0
+                  && (!probing || entity.getId() <= probeAfter || probe != null && entity.getId() >= probe.entity.getId())) {
+                continue;
+            }
+            if (!selectable(player, entity, filters)) continue;
             int insert = best.size();
             while (insert > 0 && PRIORITY.compare(c, best.get(insert - 1)) < 0) insert--;
             if (insert < budget) {

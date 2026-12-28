@@ -47,6 +47,7 @@ public final class ArmoryMegastructures {
     }
     public static ILangEntry lang(String key) { return () -> "multiblock.mekanismarmory." + key; }
     public static void register(IEventBus bus) {
+        ProcessingCache.register();
         ArmoryChemicals.CHEMICALS.register(bus); BLOCKS.register(bus); TILES.register(bus); MENUS.register(bus);
     }
 
@@ -84,13 +85,15 @@ public final class ArmoryMegastructures {
                     builder.with(new AttributeStateFacing(BlockStateProperties.FACING, FacePlacementType.SELECTED_FACE));
                 }
                 if (role == StructurePart.PORT) builder.with(Attributes.ACTIVE);
-                if (role == StructurePart.CONTROLLER) {
+                if (role == StructurePart.CONTROLLER || role == StructurePart.CASING) {
                     builder.withSound(switch (family.kind) {
                         case FUSION -> ArmorySounds.MACHINE_FUSION;
                         case CORONA -> ArmorySounds.MACHINE_CORONA;
                         case SYNTHESIS -> ArmorySounds.MACHINE_SYNTHESIS;
                         case CONDENSER -> ArmorySounds.MACHINE_CONDENSER;
                     });
+                }
+                if (role == StructurePart.CONTROLLER) {
                     builder.with(new AttributeStateFacing(BlockStateProperties.FACING, FacePlacementType.SELECTED_FACE));
                 }
             }

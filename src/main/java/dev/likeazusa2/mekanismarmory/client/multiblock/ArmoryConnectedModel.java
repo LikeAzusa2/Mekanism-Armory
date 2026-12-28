@@ -183,6 +183,15 @@ public final class ArmoryConnectedModel extends BakedModelWrapper<BakedModel> {
     }
 
     static int[] masks(BlockAndTintGetter world, BlockPos pos, java.util.function.Predicate<BlockState> predicate) {
+        return masks(world, pos, predicate, false);
+    }
+
+    static int[] glassMasks(BlockAndTintGetter world, BlockPos pos, BlockState state) {
+        var glass = state.getBlock();
+        return masks(world, pos, other -> other.is(glass), true);
+    }
+
+    private static int[] masks(BlockAndTintGetter world, BlockPos pos, java.util.function.Predicate<BlockState> predicate, boolean glass) {
         int[] masks = new int[6];
         var at = new BlockPos.MutableBlockPos();
         int adjacent = 0;
@@ -200,13 +209,24 @@ public final class ArmoryConnectedModel extends BakedModelWrapper<BakedModel> {
                     mask |= 16 << i;
                 }
             }
+            // A narrow return into the glass projects its back edge and end cap
+            // through the adjoining pane. Only that side uses the clear centre.
+            boolean narrow = mask != 0 && ((mask & 5) == 0 || (mask & 10) == 0);
+            if (glass && narrow && (adjacent & (1 << face.ordinal())) == 0) {
+                for (int i = 0; i < 4; i++) {
+                    if ((mask & (1 << i)) != 0 && predicate.test(world.getBlockState(at.setWithOffset(pos, face).move(edges[i])))) {
+                        mask = 0xFF;
+                        break;
+                    }
+                }
+            }
             masks[face.ordinal()] = mask;
         }
         return masks;
     }
 
     @Override public ModelData getModelData(BlockAndTintGetter world, BlockPos pos, BlockState state, ModelData incoming) {
-        int[] masks = masks(world, pos, this::connects);
+        int[] masks = block.part.role == StructurePart.GLASS ? glassMasks(world, pos, state) : masks(world, pos, this::connects);
         int mode = block.part.role == StructurePart.PORT && world.getBlockEntity(pos) instanceof ArmoryMultiblockTile tile ? tile.portMode : 0;
         var data = incoming.derive().with(CONNECTIONS, masks).with(PORT_MODE, mode);
         if (CoronaTracks.routed(block.part.role) && world.getBlockEntity(pos) instanceof ArmoryMultiblockTile tile) {

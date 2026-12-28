@@ -4,6 +4,7 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform float FogStart;
 uniform float FogEnd;
+uniform vec4 FogColor;
 uniform sampler2D Sampler0;
 in vec3 eyeRay;
 in vec2 uv;
@@ -56,11 +57,18 @@ vec3 solarSurface(vec3 normal, float mu, float detail, float phase) {
     return mix(hot,vec3(1.,.93,.54),.97*ridge(mu*7.));
 }
 
+// A bright head with a longer, softer trailing edge. Integral cycle counts keep the
+// pulse continuous across the clock wrap. No extra texture sampling or particle emitters.
+float currentPulse(float phase) {
+    float u = fract(phase + .5) - .5;
+    return smoothstep(-.26, .0, u) * (1. - smoothstep(.0, .07, u));
+}
+
 void main() {
     float load = control.x, ignition = control.y, id = control.z, time = control.w;
     float distanceToSurface = length(eyeRay);
     gl_FragDepth = gl_FragCoord.z;
-    if (style <= 16) {
+    if (style <= 16 || style == 23) {
         // A temporal shader jitters the terrain depth under the unjittered inlay.
         // Allow a subpixel slope error only on flush panels, capped at 1/8 block in view space.
         float limit = .0625 * abs(ProjMat[3][2]) * gl_FragCoord.w * gl_FragCoord.w;
@@ -75,12 +83,26 @@ void main() {
         if ((style & (uv.x > 0. ? 2 : 8)) != 0) width = min(width,d.y);
         if ((style & (uv.y > 0. ? 1 : 4)) != 0) width = min(width,d.x);
         if (width > .125) discard;
-        float stage = id / 255.;
-        float charge = smoothstep(stage*.94, stage*.94+.06, ignition);
-        float hot = 1. - smoothstep(.044,.078,width);
-        float pulse = .5 + .5 * cos(TAU * (stage * 2. - time * 3.));
-        rgb = mix(AMBER,mix(GOLD,WHITE,.22*pulse),hot);
-        opacity = charge * sqrt(load) * (.55 + .44*hot);
+        float stage = mod(id, 64.);
+        float horizontal = id >= 64. ? -uv.x : uv.x;
+        if (stage == 0.) horizontal = d.x;
+        if (stage == 40.) horizontal = -d.x;
+        float path = stage + (d.x > d.y ? horizontal : uv.y);
+        float charge = smoothstep(path * .023, path * .023 + .08, ignition);
+        float hot = 1. - smoothstep(.041, .082, width);
+        float wave = currentPulse(path * .1 - time * 4.) * smoothstep(.7, 1., ignition);
+        // Amber and pale gold follow the connected ring inlay, including right-angle turns.
+        rgb = mix(mix(AMBER, GOLD, hot * .68), mix(GOLD, WHITE, hot), wave);
+        opacity = charge * sqrt(load) * (.37 + .31 * hot + .32 * wave);
+    } else if (style == 23) {
+        // Signed coordinate, increasing from the controller ring to the far ring.
+        float path = uv.x + 2.5;
+        float hot = 1. - smoothstep(.038, .079, abs(uv.y));
+        float charge = smoothstep(.07 + .045 * path, .22 + .045 * path, ignition);
+        float wave = currentPulse(path * .25 - time * 4.) * smoothstep(.50, .92, ignition);
+        vec3 teal = mix(vec3(.16,.33,.36), vec3(.55,.83,.81), hot);
+        rgb = mix(teal, mix(vec3(.20,.78,.81), vec3(.79,1.,.98), hot), wave);
+        opacity = charge * sqrt(load) * (.38 + .30 * hot + .32 * wave);
     } else if (style == 16 || style == 17) {
         float charge = smoothstep(0.,1.,ignition * 8. - id);
         vec2 d = abs(uv);
@@ -104,9 +126,9 @@ void main() {
         float secondary = ridge((uv.y - .81) * 19.);
         rgb = mix(AMBER,WHITE,.62*hot);
         opacity = (.82*hot+.39*secondary) * gate * smoothstep(.45,.94,ignition) * load;
-    } else if (style >= 20) {
+    } else if (style == 20 || style == 21) {
         if (load <= .001) discard;
-        // The translucent field writes no depth. Hide the back arcs against the analytic sphere.
+        // Clip the submerged sections of prominence ribbons at the stellar surface.
         vec3 rel = eyeRay-center;
         float radius = control.y;
         vec3 direction = eyeRay/distanceToSurface;
@@ -137,13 +159,13 @@ void main() {
         // rather than the enclosing cube, so foreground blocks still obscure the star.
         vec3 ray = normalize(eyeRay);
         float phase = TAU * time;
-        float activeRadius = 2.39 * smoothstep(.45,1.,ignition) * sqrt(load);
+        float activeRadius = control.z;
         if (activeRadius < .025) discard;
         float closest = dot(center,ray);
         vec3 tangent = ray * closest - center;
         float r = length(tangent) / activeRadius;
-        if (r > 1.63) discard;
-        if (r <= 1.) {
+        if (style == 19) {
+            if (r > 1.) discard;
             float dz = sqrt(max(0.,1. - r*r));
             float along = closest - activeRadius*dz;
             if (along < 0.) along = closest + activeRadius*dz;
@@ -152,11 +174,14 @@ void main() {
             distanceToSurface = along;
             float detail = (1.-smoothstep(8.,26.,along)) * smoothstep(.05,.45,dz);
             rgb = solarSurface(normal,dz,detail,phase);
-            opacity = smoothstep(.0,.18,load);
+            // Fog attenuates the surface color, never its coverage.
+            rgb = mix(FogColor.rgb, rgb, linear_fog_fade(along, FogStart, FogEnd));
+            opacity = 1.;
         } else {
-            if (closest <= .01) discard;
+            if (r <= 1. || r > 1.28 || closest <= .01) discard;
             distanceToSurface = closest;
-            float rim = r - 1.;
+            // Keep the outer glow within the ring and retain a narrow, bright limb.
+            float rim = (r - 1.) * 2.25;
             float tongues = .62;
             if (closest < 54.) {
                 vec3 n = rotateStar(tangent/(activeRadius*r));
@@ -171,5 +196,6 @@ void main() {
         vec4 clip = ProjMat * ModelViewMat * vec4(ray * distanceToSurface,1.);
         gl_FragDepth = .5 + .5 * clip.z / clip.w;
     }
-    fragColor = vec4(rgb,clamp(opacity,0.,1.) * linear_fog_fade(distanceToSurface,FogStart,FogEnd));
+    if (style != 19) opacity *= linear_fog_fade(distanceToSurface,FogStart,FogEnd);
+    fragColor = vec4(rgb, clamp(opacity, 0., 1.));
 }

@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " C ",
+    "MCK",
     "PKT",
-    " V "
+    "RVR"
   ],
   "key": {
     "K": {
@@ -21,10 +21,16 @@
     },
     "T": {
       "item": "mekanism:basic_pressurized_tube"
+    },
+    "M": {
+      "item": "mekanism:thermal_evaporation_controller"
+    },
+    "R": {
+      "item": "mekanism:rotary_condensentrator"
     }
   },
   "result": {
     "id": "mekanismarmory:distillation_port",
-    "count": 2
+    "count": 5
   }
 }

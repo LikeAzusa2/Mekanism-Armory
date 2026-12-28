@@ -1,9 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.combat;
 
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
+import com.google.common.collect.MapMaker;
+import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -18,11 +16,9 @@ import org.jetbrains.annotations.Nullable;
  * every further combat hit; after {@value #RESET_TICKS} ticks without a combat hit the fight is over and the next hit takes a
  * fresh baseline. A changed dimension also ends the fight immediately.
  *
- * <p>The storage never keeps an entity alive: every entry holds a weak reference, and dead, removed, cross-dimension and
- * expired entries are purged on access. There is deliberately no arbitrary count limit: every target that is still in a live
- * fight keeps its own baseline, so a large fight with more than {@code 64} simultaneous valid targets can never evict a
- * still-fighting target and feed its already reduced maximum health back into a unit. The list is only ever used from the
- * server thread that processes combat, and is synchronized so a re-entrant combat handler cannot corrupt it.
+ * <p>Weak identity keys keep separate entities independent even if their numeric IDs are reused. Access only the
+ * requested entity: a blast with N victims must not walk N active fights for each victim. Expiry is checked against the
+ * target's own tick count. The baseline survives the killing hit; leaving the level explicitly ends it.
  */
 public final class CombatTargetState {
 
@@ -31,8 +27,7 @@ public final class CombatTargetState {
      */
     public static final int RESET_TICKS = 200;
 
-    private static final List<Tracked> TRACKED = new ArrayList<>();
-    private static final Object LOCK = new Object();
+    private static final Map<LivingEntity, Tracked> TRACKED = new MapMaker().weakKeys().makeMap();
 
     private CombatTargetState() {
     }
@@ -50,38 +45,47 @@ public final class CombatTargetState {
      * @return maximum health at the start of the current fight
      */
     public static double initialMaxHealth(LivingEntity target) {
-        ResourceKey<Level> dimension = target.level().dimension();
-        long now = target.tickCount;
-        synchronized (LOCK) {
-            //A target that just died still keeps its baseline for the killing hit; only foreign entries are purged eagerly.
-            for (Iterator<Tracked> iterator = TRACKED.iterator(); iterator.hasNext(); ) {
-                Tracked tracked = iterator.next();
-                LivingEntity entity = tracked.entity.get();
-                if (entity == null || entity.isRemoved()) {
-                    iterator.remove();
-                    continue;
-                }
-                if (entity != target && (entity.isDeadOrDying() || expired(tracked, entity.tickCount))) {
-                    iterator.remove();
-                }
-            }
-            for (Iterator<Tracked> iterator = TRACKED.iterator(); iterator.hasNext(); ) {
-                Tracked tracked = iterator.next();
-                if (tracked.entity.get() != target) {
-                    continue;
-                }
-                if (tracked.dimension != dimension || expired(tracked, now)) {
-                    //A different dimension or an expired fight starts a new baseline instead of inheriting the old one
-                    iterator.remove();
-                    break;
-                }
-                tracked.lastCombatTick = now;
+        synchronized (TRACKED) {
+            Tracked tracked = current(target);
+            if (tracked != null) {
+                tracked.lastCombatTick = target.tickCount;
                 return tracked.initialMaxHealth;
             }
             double baseline = target.getMaxHealth();
-            TRACKED.add(new Tracked(target, dimension, baseline, now));
+            if (!target.isRemoved()) {
+                TRACKED.put(target, new Tracked(target.level().dimension(), baseline, target.tickCount));
+            }
             return baseline;
         }
+    }
+
+    /** Pricing a possible bystander hit must neither register it nor extend its inactivity window. */
+    static double previewMaxHealth(LivingEntity target) {
+        synchronized (TRACKED) {
+            Tracked tracked = current(target);
+            return tracked == null ? target.getMaxHealth() : tracked.initialMaxHealth;
+        }
+    }
+
+    /** The pre-hit maximum is authoritative even if a damage callback changed it before returning. */
+    static void confirmHit(LivingEntity target, double baseline) {
+        synchronized (TRACKED) {
+            if (target.isRemoved()) return;
+            Tracked tracked = current(target);
+            if (tracked == null) TRACKED.put(target, new Tracked(target.level().dimension(), baseline, target.tickCount));
+            else tracked.lastCombatTick = target.tickCount;
+        }
+    }
+
+    @Nullable
+    private static Tracked current(LivingEntity target) {
+        Tracked tracked = TRACKED.get(target);
+        if (tracked != null && (target.isRemoved() || tracked.dimension != target.level().dimension()
+              || expired(tracked, target.tickCount))) {
+            TRACKED.remove(target);
+            return null;
+        }
+        return tracked;
     }
 
     /**
@@ -93,13 +97,9 @@ public final class CombatTargetState {
      */
     @Nullable
     public static Double recordedMaxHealth(LivingEntity target) {
-        synchronized (LOCK) {
-            for (Tracked tracked : TRACKED) {
-                if (tracked.entity.get() == target && tracked.dimension == target.level().dimension() && !expired(tracked, target.tickCount)) {
-                    return tracked.initialMaxHealth;
-                }
-            }
-            return null;
+        synchronized (TRACKED) {
+            Tracked tracked = current(target);
+            return tracked == null ? null : tracked.initialMaxHealth;
         }
     }
 
@@ -109,8 +109,8 @@ public final class CombatTargetState {
      * @param target living target
      */
     public static void forget(LivingEntity target) {
-        synchronized (LOCK) {
-            TRACKED.removeIf(tracked -> tracked.entity.get() == target || tracked.entity.get() == null);
+        synchronized (TRACKED) {
+            TRACKED.remove(target);
         }
     }
 
@@ -118,7 +118,7 @@ public final class CombatTargetState {
      * Drops every recorded fight. Only used by tests and by a server shutdown.
      */
     public static void clear() {
-        synchronized (LOCK) {
+        synchronized (TRACKED) {
             TRACKED.clear();
         }
     }
@@ -131,13 +131,11 @@ public final class CombatTargetState {
     }
 
     private static final class Tracked {
-        private final WeakReference<LivingEntity> entity;
         private final ResourceKey<Level> dimension;
         private final double initialMaxHealth;
         private long lastCombatTick;
 
-        private Tracked(LivingEntity entity, ResourceKey<Level> dimension, double initialMaxHealth, long lastCombatTick) {
-            this.entity = new WeakReference<>(entity);
+        private Tracked(ResourceKey<Level> dimension, double initialMaxHealth, long lastCombatTick) {
             this.dimension = dimension;
             this.initialMaxHealth = initialMaxHealth;
             this.lastCombatTick = lastCombatTick;

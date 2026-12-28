@@ -1,6 +1,11 @@
 package dev.likeazusa2.mekanismarmory.common.omega.ability;
 
 import dev.likeazusa2.mekanismarmory.common.combat.QuantumJudgmentCombat;
+import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
+import dev.likeazusa2.mekanismarmory.common.network.OmegaNetwork;
+import dev.likeazusa2.mekanismarmory.common.network.OmegaScanPayload;
+import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
+import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule;
 import dev.likeazusa2.mekanismarmory.common.omega.module.OmegaModule.Kind;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import java.util.ArrayList;
@@ -10,14 +15,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -65,7 +65,7 @@ public final class TacticalScanAbility {
      */
     public static List<OmegaAbilityTarget> targets(ServerPlayer player) {
         ScanState state = player == null ? null : STATES.get(player);
-        return state == null ? List.of() : List.copyOf(state.targets);
+        return state == null ? List.of() : state.targets;
     }
 
     /**
@@ -93,128 +93,92 @@ public final class TacticalScanAbility {
         if (player == null || !(player.level() instanceof ServerLevel level)) {
             return List.of();
         }
+        var installed = ArmoryOmegaModules.installed(player, Kind.TACTICAL_ANALYSIS);
+        if (installed == null || !installed.isEnabled() || !playable(player)) {
+            // No per-player allocation or idle traffic for players without a working scanner.
+            ScanState previous = STATES.get(player);
+            if (previous != null) {
+                invalidate(player, previous);
+                if (now(player) - previous.lastAttempt >= SCAN_INTERVAL_TICKS) STATES.remove(player);
+            }
+            return List.of();
+        }
+        OmegaModule module = installed.getCustomInstance();
         long now = now(player);
         ScanState state = STATES.computeIfAbsent(player, ignored -> new ScanState());
         if (state.lastAttempt != Long.MIN_VALUE && now - state.lastAttempt < SCAN_INTERVAL_TICKS) {
-            return List.copyOf(state.targets);
+            // Native modules are immutable. Changing settings must not keep obsolete HUD targets
+            // or allow a second paid scan within the same interval.
+            if (state.module != module) invalidate(player, state);
+            return state.targets;
         }
         state.lastAttempt = now;
-        int range = range(player);
-        if (range <= 0 || !playable(player)) {
-            clear(state);
-            sync(player, state, now);
-            return List.of();
+        state.module = module;
+        var filters = OmegaTargeting.of(module);
+        int range = (int) module.number("scan_range");
+        if (range <= 0 || !filters.any() || OmegaEnergy.available(player, EquipmentSlot.HEAD, false) < ENERGY_PER_SCAN) {
+            return invalidate(player, state);
         }
-        List<OmegaAbilityTarget> found = collect(level, player, range);
-        if (found.isEmpty()) {
-            clear(state);
-            sync(player, state, now);
-            return List.of();
+        List<OmegaAbilityTarget> found = collect(level, player, range, filters);
+        if (found.isEmpty() || !OmegaEnergy.pay(player, EquipmentSlot.HEAD, ENERGY_PER_SCAN, false)) {
+            return invalidate(player, state);
         }
-        if (!dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy.pay(player, EquipmentSlot.HEAD, ENERGY_PER_SCAN, false)) {
-            //An unaffordable scan shows nothing and pays nothing; the old list is dropped rather than kept stale.
-            clear(state);
-            sync(player, state, now);
-            return List.of();
-        }
-        state.targets = found;
+        state.targets = List.copyOf(found);
         state.lastScan = now;
-        sync(player, state, now);
-        return List.copyOf(found);
+        OmegaNetwork.sendScan(player, OmegaScanPayload.of(state.targets, now));
+        return state.targets;
     }
 
-    /**
-     * Pushes the current scan state to the client display accessor. A player without a live connection is skipped, so a
-     * GameTest calling {@link #scan(ServerPlayer)} is unaffected.
-     */
-    private static void sync(ServerPlayer player, ScanState state, long now) {
-        dev.likeazusa2.mekanismarmory.common.network.OmegaNetwork.sendScan(player,
-              dev.likeazusa2.mekanismarmory.common.network.OmegaScanPayload.of(state.targets, state.targets.isEmpty() ? 0L : now));
+    private static List<OmegaAbilityTarget> invalidate(ServerPlayer player, ScanState state) {
+        if (!state.targets.isEmpty()) {
+            state.targets = List.of();
+            state.lastScan = 0L;
+            OmegaNetwork.sendScan(player, OmegaScanPayload.of(state.targets, 0L));
+        }
+        return state.targets;
     }
 
-    /**
-     * Drops the scan state of this player (disabled unit, logout, death, dimension change).
-     *
-     * @param player player to clear
-     */
     public static void clear(ServerPlayer player) {
-        if (player != null) {
-            STATES.remove(player);
-        }
+        if (player != null) STATES.remove(player);
     }
 
-    private static void clear(ScanState state) {
-        state.targets = List.of();
-        state.lastScan = 0L;
+    static void clearAll() {
+        STATES.clear();
     }
 
-    private static List<OmegaAbilityTarget> collect(ServerLevel level, ServerPlayer player, int range) {
-        boolean players = ArmoryOmegaModules.flag(player, Kind.TACTICAL_ANALYSIS, "target_players");
-        boolean hostile = ArmoryOmegaModules.flag(player, Kind.TACTICAL_ANALYSIS, "target_hostile");
-        boolean neutral = ArmoryOmegaModules.flag(player, Kind.TACTICAL_ANALYSIS, "target_neutral");
-        boolean friendly = ArmoryOmegaModules.flag(player, Kind.TACTICAL_ANALYSIS, "target_friendly");
+    private record Candidate(LivingEntity entity, Vec3 contact, double distanceSquared) {
+        static final Comparator<Candidate> ORDER = Comparator.comparingDouble(Candidate::distanceSquared)
+              .thenComparingInt(c -> c.entity.getId());
+    }
+
+    private static List<OmegaAbilityTarget> collect(ServerLevel level, ServerPlayer player, int range,
+          OmegaTargeting filters) {
         Vec3 eye = player.getEyePosition();
-        double queryRadius = range + 1.0D;
-        AABB search = new AABB(eye.x - queryRadius, eye.y - queryRadius, eye.z - queryRadius,
-              eye.x + queryRadius, eye.y + queryRadius, eye.z + queryRadius);
-        List<OmegaAbilityTarget> found = new ArrayList<>();
-        for (Entity candidate : level.getEntities(player, search, entity -> entity instanceof LivingEntity)) {
-            if (!(candidate instanceof LivingEntity living) || living == player) {
-                continue;
-            }
-            if (!QuantumJudgmentCombat.isLegalTarget(player, living)) {
-                continue;
-            }
-            QuantumJudgmentCombat.TargetCategory category = QuantumJudgmentCombat.classify(living);
-            if (living instanceof Player ? !players : !allowed(category, hostile, neutral, friendly)) {
-                continue;
-            }
+        AABB search = new AABB(eye, eye).inflate(range + 1.0D);
+        List<Candidate> candidates = new ArrayList<>();
+        for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, search)) {
+            if (living == player || !filters.includes(living)) continue;
             AABB box = living.getBoundingBox();
-            if (box.getSize() <= 0.0D) {
-                continue;
-            }
-            double distance = nearestPoint(box, eye).distanceTo(eye);
-            if (!Double.isFinite(distance) || distance > range) {
-                continue;
-            }
-            Vec3 contact = nearestPoint(box, eye);
-            if (!visible(level, player, eye, contact)) {
-                continue;
-            }
-            found.add(new OmegaAbilityTarget(living, living.getHealth(), living.getArmorValue(), distance));
+            if (box.getSize() <= 0.0D) continue;
+            Vec3 contact = OmegaTargeting.nearestPoint(box, eye);
+            double distanceSquared = contact.distanceToSqr(eye);
+            if (distanceSquared <= range * range) candidates.add(new Candidate(living, contact, distanceSquared));
         }
-        found.sort(Comparator.comparingDouble(OmegaAbilityTarget::distance).thenComparingInt(OmegaAbilityTarget::id));
-        if (found.size() > MAX_TARGETS) {
-            return new ArrayList<>(found.subList(0, MAX_TARGETS));
+        if (candidates.isEmpty()) return List.of();
+        // Order before tracing, but cap only *visible* results. A wall of hidden targets must
+        // never crowd a more distant visible one off the HUD.
+        candidates.sort(Candidate.ORDER);
+        List<OmegaAbilityTarget> found = new ArrayList<>(Math.min(MAX_TARGETS, candidates.size()));
+        for (Candidate candidate : candidates) {
+            LivingEntity living = candidate.entity;
+            if (QuantumJudgmentCombat.isLegalTarget(player, living)
+                  && GunCollision.visibleContact(player, eye, candidate.contact)) {
+                found.add(new OmegaAbilityTarget(living, living.getHealth(), living.getArmorValue(),
+                      Math.sqrt(candidate.distanceSquared)));
+                if (found.size() == MAX_TARGETS) break;
+            }
         }
         return found;
-    }
-
-    private static boolean allowed(QuantumJudgmentCombat.TargetCategory category, boolean hostile, boolean neutral,
-          boolean friendly) {
-        return switch (category) {
-            case HOSTILE -> hostile;
-            case NEUTRAL -> neutral;
-            case FRIENDLY -> friendly;
-        };
-    }
-
-    private static Vec3 nearestPoint(AABB box, Vec3 point) {
-        return new Vec3(clamp(point.x, box.minX, box.maxX), clamp(point.y, box.minY, box.maxY),
-              clamp(point.z, box.minZ, box.maxZ));
-    }
-
-    private static double clamp(double value, double min, double max) {
-        return value < min ? min : Math.min(value, max);
-    }
-
-    private static boolean visible(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 contact) {
-        if (eye.distanceToSqr(contact) <= 1.0E-9D) {
-            return true;
-        }
-        BlockHitResult hit = level.clip(new ClipContext(eye, contact, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-              player));
-        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(contact) <= 1.0E-6D;
     }
 
     private static boolean playable(ServerPlayer player) {
@@ -229,6 +193,7 @@ public final class TacticalScanAbility {
     private static final class ScanState {
 
         private List<OmegaAbilityTarget> targets = List.of();
+        private OmegaModule module;
         private long lastAttempt = Long.MIN_VALUE;
         private long lastScan;
     }

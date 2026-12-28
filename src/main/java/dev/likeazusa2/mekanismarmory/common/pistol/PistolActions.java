@@ -60,6 +60,19 @@ public final class PistolActions {
               && player.containerMenu == player.inventoryMenu;
     }
 
+    public static void autoSwap(ServerPlayer player) {
+        if (!playable(player)) return;
+        Session s = session(player);
+        if (s.committing || s.reload != null || s.pending != 0) return;
+        var plan = PistolReload.quote(player.getInventory(), s.weapon, PistolReload.AUTO);
+        if (plan == null) return;
+        s.stopScan();
+        s.reload = plan;
+        s.start = now(player);
+        sound(player, ArmorySounds.PISTOL_MAG_OUT.get(), .46F, 1F);
+        s.send(player, 0);
+    }
+
     public static void input(ServerPlayer player, Intent intent) {
         if (intent.sequence() <= LAST_INPUT.getOrDefault(player, -1L)) return;
         LAST_INPUT.put(player, intent.sequence());
@@ -176,6 +189,7 @@ public final class PistolActions {
             s.committing = false;
         }
         if (spawned) {
+            dev.likeazusa2.mekanismarmory.common.pack.PackSupply.shot(player, s.weapon, null);
             sound(player, ArmorySounds.PISTOL_FIRE.get(), .64F, .98F + .012F * slot);
         }
         return spawned;

@@ -1,0 +1,33 @@
+{
+  "type": "mekanismarmory:pack_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "AXA",
+    "CPC",
+    "HEH"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "C": {
+      "item": "mekanismarmory:singularity_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:meka_ap04"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "H": {
+      "item": "mekanism:hdpe_sheet"
+    },
+    "X": {
+      "item": "mekanismarmory:dark_matter_seed"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_ap05",
+    "count": 1
+  }
+}

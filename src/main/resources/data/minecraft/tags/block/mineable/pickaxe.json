@@ -363,6 +363,30 @@
     {
       "id": "mekanismarmory:singularity_replicating_factory",
       "required": false
-    }
+    },
+    "mekanismarmory:radiant_fluid_tank",
+    "mekanismarmory:radiant_chemical_tank",
+    "mekanismarmory:resonant_fluid_tank",
+    "mekanismarmory:resonant_chemical_tank",
+    "mekanismarmory:phase_fluid_tank",
+    "mekanismarmory:phase_chemical_tank",
+    "mekanismarmory:singularity_fluid_tank",
+    "mekanismarmory:singularity_chemical_tank",
+    "mekanismarmory:radiant_energy_cube",
+    "mekanismarmory:radiant_bin",
+    "mekanismarmory:resonant_energy_cube",
+    "mekanismarmory:resonant_bin",
+    "mekanismarmory:phase_energy_cube",
+    "mekanismarmory:phase_bin",
+    "mekanismarmory:singularity_energy_cube",
+    "mekanismarmory:singularity_bin",
+    "mekanismarmory:radiant_induction_cell",
+    "mekanismarmory:radiant_induction_provider",
+    "mekanismarmory:resonant_induction_cell",
+    "mekanismarmory:resonant_induction_provider",
+    "mekanismarmory:phase_induction_cell",
+    "mekanismarmory:phase_induction_provider",
+    "mekanismarmory:singularity_induction_cell",
+    "mekanismarmory:singularity_induction_provider"
   ]
 }

@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.rotary;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,7 @@ record RotorShape(BlockPos min, BlockPos max, int rings, int resonant, List<Bloc
                 var base = start.relative(across, x);
                 var floor = world.getBlockState(base);
                 if (floor.is(PORT.get())) ports.add(base);
-                else if (!base.equals(controller) && !floor.is(CASING.get())) return null;
+                else if (!base.equals(controller) && !available(floor, CASING.get())) return null;
                 if (z == 0) continue;
                 for (int y = 1; y <= 7; y++) {
                     int radius = Math.abs(x) + Math.abs(y - 4);

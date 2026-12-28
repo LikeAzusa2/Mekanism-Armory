@@ -39,6 +39,7 @@ public final class OmegaAbilityInput {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
         OmegaAbilityClientState.tick();
+        FoldHud.tick();
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         //Drain every queued click so a click made outside the valid context is discarded, never replayed.
@@ -60,11 +61,13 @@ public final class OmegaAbilityInput {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        FoldHud.reset();
         OmegaAbilityClientState.reset();
     }
 
     @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        FoldHud.reset();
         OmegaAbilityClientState.reset();
     }
 

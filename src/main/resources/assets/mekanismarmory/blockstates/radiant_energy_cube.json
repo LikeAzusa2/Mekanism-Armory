@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "mekanismarmory:block/energy_cube/radiant",
+      "x": -90
+    },
+    "facing=down": {
+      "model": "mekanismarmory:block/energy_cube/radiant",
+      "x": 90
+    },
+    "facing=north": {
+      "model": "mekanismarmory:block/energy_cube/radiant"
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/energy_cube/radiant",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/energy_cube/radiant",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/energy_cube/radiant",
+      "y": -90
+    }
+  }
+}

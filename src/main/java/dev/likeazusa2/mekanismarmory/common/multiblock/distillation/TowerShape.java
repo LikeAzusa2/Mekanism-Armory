@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.distillation;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.generators.common.registries.GeneratorsBlocks;
@@ -36,7 +37,7 @@ public record TowerShape(BlockPos min, int layers, int weight, List<BlockPos> po
             boolean center = x == 3 && z == 3;
             var floor = level.getBlockState(pos.setWithOffset(min, x, 0, z));
             if (floor.is(PORT.get()) && edgeX != edgeZ) ports.add(pos.immutable());
-            else if (!pos.equals(controller) && !floor.is(CASING.get())) return null;
+            else if (!pos.equals(controller) && !available(floor, CASING.get())) return null;
             var roof = level.getBlockState(pos.setWithOffset(min, x, layers + 1, z));
             if (center ? !roof.isAir() : !roof.is(CASING.get())) return null;
             if (!edgeX && !edgeZ && !level.getBlockState(pos.setWithOffset(min, x, layers + 2, z)).is(TOP.get())) return null;

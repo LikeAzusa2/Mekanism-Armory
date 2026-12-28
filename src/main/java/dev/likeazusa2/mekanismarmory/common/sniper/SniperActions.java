@@ -1,5 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.sniper;
 
+import dev.likeazusa2.mekanismarmory.common.pack.Ammo;
+import dev.likeazusa2.mekanismarmory.common.pack.PackSupply;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.entity.ElectromagneticProjectile;
 import dev.likeazusa2.mekanismarmory.common.item.MekaSniperItem;
@@ -295,6 +297,7 @@ public final class SniperActions {
                 player.getInventory().setChanged();
                 player.containerMenu.broadcastChanges();
                 dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, session.stack, projectile.getUUID());
+                PackSupply.replenish(player, session.stack, spec.ammoType() == SniperAmmoType.NULLPOINT ? Ammo.PHASE : Ammo.STAR);
                 SniperFeedback.release(projectile, player);
             }
         }

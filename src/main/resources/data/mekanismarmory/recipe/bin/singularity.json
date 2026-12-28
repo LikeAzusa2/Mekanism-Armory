@@ -1,0 +1,30 @@
+{
+  "type": "mekanismarmory:storage_upgrade",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_singularity"
+    },
+    "C": {
+      "item": "mekanismarmory:singularity_control_circuit"
+    },
+    "D": {
+      "item": "mekanismarmory:dark_matter_seed"
+    },
+    "P": {
+      "item": "mekanismarmory:phase_bin"
+    },
+    "_": {
+      "tag": "mekanism:stone_crafting_materials"
+    }
+  },
+  "pattern": [
+    "_C_",
+    "APA",
+    "_D_"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:singularity_bin"
+  }
+}

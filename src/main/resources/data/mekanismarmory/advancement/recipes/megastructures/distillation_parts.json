@@ -16,7 +16,6 @@
   },
   "rewards": {
     "recipes": [
-      "mekanismarmory:megastructures/distillation_controller",
       "mekanismarmory:megastructures/distillation_port",
       "mekanismarmory:megastructures/distillation_condenser"
     ]

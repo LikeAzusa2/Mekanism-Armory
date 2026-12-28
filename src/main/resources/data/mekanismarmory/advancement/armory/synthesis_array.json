@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "mekanismarmory:antimatter_synthesis_array_controller",
+      "id": "mekanismarmory:antimatter_synthesis_array_core",
       "count": 1
     },
     "title": {
@@ -20,7 +20,7 @@
         "items": [
           {
             "items": [
-              "mekanismarmory:antimatter_synthesis_array_controller"
+              "mekanismarmory:antimatter_synthesis_array_core"
             ]
           }
         ]

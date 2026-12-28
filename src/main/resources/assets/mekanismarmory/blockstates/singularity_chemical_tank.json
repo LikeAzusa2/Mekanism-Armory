@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mekanismarmory:block/chemical_tank/singularity"
+    },
+    "facing=south": {
+      "model": "mekanismarmory:block/chemical_tank/singularity",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "mekanismarmory:block/chemical_tank/singularity",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "mekanismarmory:block/chemical_tank/singularity",
+      "y": -90
+    }
+  }
+}

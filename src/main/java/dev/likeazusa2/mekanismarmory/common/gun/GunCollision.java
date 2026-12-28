@@ -178,6 +178,19 @@ public final class GunCollision {
               CollisionContext.empty()));
     }
 
+    /**
+     * Visibility to the nearest point on a real hitbox. Preserve the observer's collision context
+     * (including equipment-dependent shapes), but never treat missing terrain as clear sight.
+     */
+    public static boolean visibleContact(Entity observer, Vec3 eye, Vec3 contact) {
+        if (eye.distanceToSqr(contact) <= 1.0E-9D) return true;
+        Level level = observer.level();
+        if (!isLoaded(level, eye) || !loadedEnd(level, eye, contact).equals(contact)) return false;
+        BlockHitResult hit = new LoadedBlockView(level).clip(new ClipContext(eye, contact,
+              ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, observer));
+        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(contact) <= 1.0E-6D;
+    }
+
     /** Parametric chunk traversal. At a corner both coordinates advance at the same time. */
     private static Vec3 loadedEnd(Level level, Vec3 from, Vec3 to) {
         int x = Mth.floor(from.x) >> 4, z = Mth.floor(from.z) >> 4;

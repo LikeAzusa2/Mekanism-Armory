@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -31,10 +32,10 @@ record CellShape(BlockPos min, BlockPos max, int length, int weight, List<BlockP
                 if (pos.equals(controller)) continue;
                 boolean side = x == 0 || x == 6;
                 if (y == 0 || y == 4 || (side && (z == 0 || back))) {
-                    if (!state.is(CASING.get())) return null;
+                    if (!available(state, CASING.get())) return null;
                 } else if (z == 0 || back || side) {
                     if (state.is(PORT.get())) ports.add(pos.immutable());
-                    else if (!state.is(side ? GLASS.get() : CASING.get())) return null;
+                    else if (!(side ? state.is(GLASS.get()) : available(state, CASING.get()))) return null;
                 } else if (x == 2 || x == 4) {
                     if (state.is(RADIANT.get())) weight++;
                     else if (state.is(RESONANT.get())) weight += 2;

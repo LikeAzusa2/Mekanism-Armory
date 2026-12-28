@@ -115,7 +115,7 @@ public final class OmegaDefense {
         }
         state.lastTick = entity.tickCount;
         OmegaShieldState shield = shieldState(entity);
-        OmegaShieldState updated = ShieldPools.tick(entity);
+        OmegaShieldState updated = ShieldPools.tick(entity, shield);
         if (!updated.equals(shield)) {
             writeShield(entity, chest, updated);
         }
@@ -536,16 +536,11 @@ public final class OmegaDefense {
         }
         boolean shared = OmegaArmorItem.fullSet(entity);
         long available = OmegaEnergy.available(entity, EquipmentSlot.LEGS, shared);
-        double desired = reduction * fraction;
-        double saved = Math.min(desired, (double) available / (double) PHASE_ENERGY_PER_POINT);
-        if (!(saved > 0.0D)) {
+        var quote = DefensePlan.Absorption.quote(reduction * fraction, PHASE_ENERGY_PER_POINT, available);
+        if (quote.cost() <= 0L || !OmegaEnergy.pay(entity, EquipmentSlot.LEGS, quote.cost(), shared)) {
             return HealthWrite.allow(requested);
         }
-        long cost = (long) Math.ceil(saved * (double) PHASE_ENERGY_PER_POINT);
-        if (cost <= 0L || !OmegaEnergy.pay(entity, EquipmentSlot.LEGS, cost, shared)) {
-            return HealthWrite.allow(requested);
-        }
-        float isolated = (float) Math.max(0, (double) current - (reduction - saved));
+        float isolated = (float) Math.max(0, (double) current - (reduction - quote.points()));
         return HealthWrite.allow(isolated);
     }
 
@@ -602,21 +597,18 @@ public final class OmegaDefense {
 
     /** {@return whether any worn slot is an Omega armor piece}. */
     static boolean hasAnyOmegaPiece(LivingEntity entity) {
-        for (EquipmentSlot slot : OmegaArmorItem.ARMOR_SLOTS) {
-            if (OmegaArmorItem.isOmega(entity.getItemBySlot(slot))) {
-                return true;
-            }
-        }
-        return false;
+        // Queried by native health and removal reads on every living entity.
+        return OmegaArmorItem.isOmega(entity.getItemBySlot(EquipmentSlot.CHEST))
+              || OmegaArmorItem.isOmega(entity.getItemBySlot(EquipmentSlot.LEGS))
+              || OmegaArmorItem.isOmega(entity.getItemBySlot(EquipmentSlot.HEAD))
+              || OmegaArmorItem.isOmega(entity.getItemBySlot(EquipmentSlot.FEET));
     }
 
     /** {@return the enabled installed module of this kind on the wearer, or {@code null}}. */
     @Nullable
     static IModule<?> enabledModule(LivingEntity entity, Kind kind) {
-        if (entity == null || !ArmoryOmegaModules.enabled(entity, kind)) {
-            return null;
-        }
-        return ArmoryOmegaModules.installed(entity, kind);
+        var module = ArmoryOmegaModules.installed(entity, kind);
+        return module != null && module.isEnabled() ? module : null;
     }
 
     /** {@return the installed count of the enabled module of this kind, or 0}. */

@@ -51,15 +51,19 @@ public final class OmegaArmorInterop {
         };
     }
 
+    public static boolean hasGravityControl(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty() || !MekanismConfig.gear.isLoaded()) return false;
+        var gravity = IModuleHelper.INSTANCE.getIfEnabled(stack, MekanismModules.GRAVITATIONAL_MODULATING_UNIT);
+        return gravity != null && gravity.hasEnoughEnergy(stack, MekanismConfig.gear.mekaSuitEnergyUsageGravitationalModulation);
+    }
+
     @SubscribeEvent
     public static void gravityAttribute(ItemAttributeModifierEvent event) {
         var stack = event.getItemStack();
-        if (!(stack.getItem() instanceof OmegaArmorItem armor) || armor.getType().getSlot() != net.minecraft.world.entity.EquipmentSlot.CHEST
-              || !MekanismConfig.gear.isLoaded()) {
+        if (!(stack.getItem() instanceof OmegaArmorItem armor) || armor.getType().getSlot() != net.minecraft.world.entity.EquipmentSlot.CHEST) {
             return;
         }
-        var gravity = IModuleHelper.INSTANCE.getIfEnabled(stack, MekanismModules.GRAVITATIONAL_MODULATING_UNIT);
-        if (gravity != null && gravity.hasEnoughEnergy(stack, MekanismConfig.gear.mekaSuitEnergyUsageGravitationalModulation)) {
+        if (hasGravityControl(stack)) {
             event.addModifier(NeoForgeMod.CREATIVE_FLIGHT, new AttributeModifier(MekanismArmory.id("omega_gravity"),
                   1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.CHEST);
         }

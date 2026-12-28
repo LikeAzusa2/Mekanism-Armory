@@ -3,11 +3,17 @@ package dev.likeazusa2.mekanismarmory.client.machine;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines.Kind;
 import dev.likeazusa2.mekanismarmory.common.transmitter.PipelineTier;
-import net.minecraft.client.gui.GuiGraphics;
+import java.io.IOException;
 import mekanism.client.render.transmitter.*;
 import mekanism.common.tile.transmitter.TileEntityLogisticalTransporter;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
+import mekanism.common.util.MekanismUtils;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -52,30 +58,48 @@ public final class PipelineClient {
     @SubscribeEvent
     public static void decorations(RegisterItemDecorationsEvent event) {
         for (PipelineTier tier : PipelineTier.values()) {
-            badge(event, Kind.UNIVERSAL_CABLE, tier, 0b0010_0100_1111_0010_0100);
-            badge(event, Kind.PRESSURIZED_TUBE, tier, 0b0110_0110_0110_1001_1111);
-            badge(event, Kind.THERMODYNAMIC_CONDUCTOR, tier, 0b0101_1010_0101_1010_0101);
+            badge(event, Kind.UNIVERSAL_CABLE, tier);
+            badge(event, Kind.PRESSURIZED_TUBE, tier);
+            badge(event, Kind.THERMODYNAMIC_CONDUCTOR, tier);
         }
     }
 
-    // Mekanism's decorator looks up an icon by the exact registry path in its own namespace.
-    private static void badge(RegisterItemDecorationsEvent event, Kind kind, PipelineTier tier, int pixels) {
-        event.register(kind.holder(tier), (graphics, font, stack, x, y) -> {
+    private static void badge(RegisterItemDecorationsEvent event, Kind kind, PipelineTier tier) {
+        var holder = kind.holder(tier);
+        var icon = MekanismArmory.id("gui/icons/" + holder.getId().getPath() + ".png");
+        event.register(holder, (graphics, font, stack, x, y) -> {
+            if (stack.isEmpty()) return false;
+            var textures = Minecraft.getInstance().getTextureManager();
+            if (textures.getTexture(icon, null) == null) {
+                textures.register(icon, new PipelineIcon(kind, tier));
+            }
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 200);
-            drawMark(graphics, x + 1, y + 1, pixels, 0xFF252932);
-            drawMark(graphics, x, y, pixels, 0xFF000000 | tier.color);
+            graphics.blit(icon, x, y, 0, 0, 16, 16, 16, 16);
             graphics.pose().popPose();
             return true;
         });
     }
 
-    private static void drawMark(GuiGraphics graphics, int x, int y, int pixels, int color) {
-        for (int i = 0; i < 20; i++) {
-            if ((pixels & 0x80000 >> i) != 0) {
-                int left = x + i % 4;
-                int top = y + i / 4;
-                graphics.fill(left, top, left + 1, top + 1, color);
+    // Mekanism's GUI icons live outside the block atlas. Reuse the installed icon
+    // and replace only its Ultimate accent on load and resource-pack reload.
+    private static final class PipelineIcon extends SimpleTexture {
+        private static final int ULTIMATE = FastColor.ABGR32.fromArgb32(0xFFEC8DE2);
+        private final int accent;
+
+        PipelineIcon(Kind kind, PipelineTier tier) {
+            super(MekanismUtils.getResource(MekanismUtils.ResourceType.GUI_ICONS, "ultimate_" + kind.id + ".png"));
+            accent = FastColor.ABGR32.fromArgb32(0xFF000000 | tier.color);
+        }
+
+        @Override
+        protected TextureImage getTextureImage(ResourceManager resources) {
+            TextureImage texture = super.getTextureImage(resources);
+            try {
+                texture.getImage().applyToAllPixels(pixel -> pixel == ULTIMATE ? accent : pixel);
+                return texture;
+            } catch (IOException e) {
+                return new TextureImage(e);
             }
         }
     }

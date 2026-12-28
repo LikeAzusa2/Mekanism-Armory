@@ -3,7 +3,10 @@ package dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import mekanism.common.capabilities.Capabilities;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,14 +37,14 @@ public final class Electrolysis {
     private static final ContainerTypeDeferredRegister MENUS = new ContainerTypeDeferredRegister(MekanismArmory.MOD_ID);
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 3);
     public static final EnumProperty<net.minecraft.core.Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
-    public static final DeferredBlock<Block> CASING = part("electrolytic_casing", Block::new);
-    public static final DeferredBlock<Block> CONTROLLER = part("electrolytic_controller", Controller::new);
+    public static final DeferredBlock<Block> CASING = part("electrolytic_casing", props -> new Shell(props, false));
+    public static final DeferredBlock<Block> CONTROLLER = part("electrolytic_controller", props -> new Shell(props, true));
     public static final DeferredBlock<Block> PORT = part("electrolytic_port", Port::new);
     public static final DeferredBlock<Block> GLASS = part("electrolytic_glass", Window::new);
     public static final DeferredBlock<Block> RADIANT = part("radiant_electrode", Electrode::new);
     public static final DeferredBlock<Block> RESONANT = part("resonant_electrode", Electrode::new);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Cell>> TILE = TILES.register("electrolytic_controller",
-          () -> BlockEntityType.Builder.of(Cell::new, CONTROLLER.get()).build(null));
+          () -> BlockEntityType.Builder.of(Cell::new, CONTROLLER.get(), CASING.get()).build(null));
     public static final ContainerTypeRegistryObject<CellMenu> MENU = MENUS.register("electrolytic_controller",
           (int id, net.minecraft.world.entity.player.Inventory inventory) -> new CellMenu(id, inventory, null));
 
@@ -52,7 +55,7 @@ public final class Electrolysis {
     }
 
     public static void display(net.minecraft.world.item.CreativeModeTab.Output output) {
-        ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+        ITEMS.getEntries().stream().filter(item -> item.get() != CONTROLLER.get().asItem()).forEach(item -> output.accept(item.get()));
     }
 
     public static void register(IEventBus bus) {
@@ -109,26 +112,43 @@ public final class Electrolysis {
         }
     }
 
-    private static final class Controller extends Block implements EntityBlock {
-        Controller(Properties properties) {
-            super(properties);
-            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.NORTH));
+    private static final class Shell extends ProcessingCasing {
+        Shell(Properties properties, boolean legacy) { super(properties, legacy); }
+
+        @Override protected boolean fits(ServerLevel level, BlockPos pos, Direction front) {
+            var inside = pos.relative(front.getOpposite());
+            if (!level.hasChunkAt(inside) || !level.isEmptyBlock(inside)) return false;
+            var first = inside.relative(front.getClockWise());
+            if (!level.hasChunkAt(first)) return false;
+            var electrode = level.getBlockState(first);
+            if (!electrode.is(RADIANT.get()) && !electrode.is(RESONANT.get())) return false;
+            return CellShape.find(level, pos, front) != null;
         }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(BlockStateProperties.HORIZONTAL_FACING);
-        }
+
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-            return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+            return defaultBlockState().getValue(BOUND) ? defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,
+                  context.getHorizontalDirection().getOpposite()) : defaultBlockState();
         }
-        @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Cell(pos, state); }
+        @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return state.getValue(BOUND) ? new Cell(pos, state) : null;
+        }
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
             if (type != TILE.get()) return null;
             if (level.isClientSide) return (world, pos, block, tile) -> ((Cell) tile).tickAudio();
             return (world, pos, block, tile) -> ((Cell) tile).tick();
         }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof Cell cell) {
-                server.openMenu(new SimpleMenuProvider((id, inv, user) -> new CellMenu(id, inv, cell), getName()));
+            if (player instanceof ServerPlayer server) {
+                var index = ((InteriorUpdates.Access) level).armory$interiorUpdates();
+                var owner = index.cellShell(pos);
+                if (owner != null) {
+                    server.openMenu(new SimpleMenuProvider((id, inv, user) -> new CellMenu(id, inv, owner).fromCasing(pos),
+                          CONTROLLER.get().getName()));
+                } else if (state.is(CONTROLLER.get()) && level.getBlockEntity(pos) instanceof Cell old) {
+                    server.openMenu(new SimpleMenuProvider((id, inv, user) -> new CellMenu(id, inv, old), getName()));
+                } else {
+                    index.recheck(pos);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

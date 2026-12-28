@@ -16,7 +16,6 @@
   },
   "rewards": {
     "recipes": [
-      "mekanismarmory:megastructures/phase_rotary_controller",
       "mekanismarmory:megastructures/phase_rotary_port",
       "mekanismarmory:megastructures/phase_rotary_glass"
     ]

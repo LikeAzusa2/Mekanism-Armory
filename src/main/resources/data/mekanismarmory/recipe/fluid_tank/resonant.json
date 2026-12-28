@@ -1,0 +1,24 @@
+{
+  "type": "mekanismarmory:tank_upgrade",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_resonant"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "mekanismarmory:radiant_fluid_tank"
+    }
+  },
+  "pattern": [
+    "AIA",
+    "IPI",
+    "AIA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:resonant_fluid_tank"
+  }
+}

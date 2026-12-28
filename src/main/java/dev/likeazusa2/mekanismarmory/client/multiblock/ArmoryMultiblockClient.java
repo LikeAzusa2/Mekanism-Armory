@@ -22,6 +22,7 @@ public final class ArmoryMultiblockClient {
         event.registerRenderBuffer(LiquidGlassRenderer.TYPE);
         event.registerRenderBuffer(LunarStreams.TYPE);
         event.registerRenderBuffer(LunarField.FIELD);
+        event.registerRenderBuffer(CoronaField.SURFACE);
         event.registerRenderBuffer(CoronaField.TYPE);
     }
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -35,10 +36,12 @@ public final class ArmoryMultiblockClient {
                   (net.minecraft.world.level.block.entity.BlockEntityType<?>) part.tile.get();
             event.registerBlockEntityRenderer(type, context -> new LiquidGlassRenderer());
         }
-        for (var family : ArmoryMegastructures.FAMILIES.values()) {
+        for (var part : ArmoryMegastructures.PARTS) {
+            if (part.role != dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CONTROLLER
+                  && part.role != dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CASING) continue;
             @SuppressWarnings("unchecked")
             var type = (net.minecraft.world.level.block.entity.BlockEntityType<dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockTile>)
-                  (net.minecraft.world.level.block.entity.BlockEntityType<?>) family.get(dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart.CONTROLLER).tile.get();
+                  (net.minecraft.world.level.block.entity.BlockEntityType<?>) part.tile.get();
             event.registerBlockEntityRenderer(type, RenderArmoryMultiblock::new);
         }
     }

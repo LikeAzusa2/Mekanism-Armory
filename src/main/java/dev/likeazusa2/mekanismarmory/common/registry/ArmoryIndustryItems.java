@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.registry;
 
+import dev.likeazusa2.mekanismarmory.common.transmitter.routing.WirelessLinker;
 import java.util.List;
 import mekanism.common.registration.impl.ItemDeferredRegister;
 import mekanism.common.registration.impl.ItemRegistryObject;
@@ -8,6 +9,7 @@ import net.minecraft.world.item.Item;
 /** Materials share Armory's single item register, including its native capability listeners. */
 public final class ArmoryIndustryItems {
     public static final ItemDeferredRegister ITEMS = ArmoryItems.ITEMS;
+    public static final ItemRegistryObject<WirelessLinker> WIRELESS_LINKER = ITEMS.registerUnburnable("wireless_linker", WirelessLinker::new);
     public static final ItemRegistryObject<Item> PICKLED_STEEL = ITEMS.registerUnburnable("pickled_steel");
     public static final ItemRegistryObject<Item> ANNEALED_STEEL = ITEMS.registerUnburnable("annealed_steel");
     public static final ItemRegistryObject<Item> SPRING_STEEL = ITEMS.registerUnburnable("spring_steel");

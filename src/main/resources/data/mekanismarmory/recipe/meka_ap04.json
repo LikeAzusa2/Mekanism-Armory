@@ -1,0 +1,33 @@
+{
+  "type": "mekanismarmory:pack_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "AXA",
+    "CPC",
+    "HEH"
+  ],
+  "key": {
+    "A": {
+      "item": "mekanismarmory:alloy_phase"
+    },
+    "C": {
+      "item": "mekanismarmory:phase_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:meka_ap03"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    },
+    "H": {
+      "item": "mekanism:hdpe_sheet"
+    },
+    "X": {
+      "item": "mekanism:teleportation_core"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:meka_ap04",
+    "count": 1
+  }
+}

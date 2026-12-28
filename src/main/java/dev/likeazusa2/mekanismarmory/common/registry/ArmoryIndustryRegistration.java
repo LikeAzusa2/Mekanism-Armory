@@ -92,6 +92,10 @@ public final class ArmoryIndustryRegistration {
           .clientTicker(TileEntityMekanism::tickClient).serverTicker(TileEntityMekanism::tickServer)
           .withSimple(Capabilities.CONFIG_CARD).build();
     public static final ContainerTypeRegistryObject<FieldSupplyMenu> FIELD_SUPPLY_MENU = MENUS.register("field_supply", FieldSupplyMenu::new);
+    public static final ContainerTypeRegistryObject<dev.likeazusa2.mekanismarmory.common.pack.PackMenu> PACK_MENU =
+          MENUS.register("ammo_pack", dev.likeazusa2.mekanismarmory.common.pack.AmmoPack.class, dev.likeazusa2.mekanismarmory.common.pack.PackMenu::new);
+    public static final ContainerTypeRegistryObject<dev.likeazusa2.mekanismarmory.common.pack.PackFrequency> PACK_FREQUENCY =
+          MENUS.register("pack_frequency", dev.likeazusa2.mekanismarmory.common.pack.AmmoPack.class, dev.likeazusa2.mekanismarmory.common.pack.PackFrequency::new);
     public static final ContainerTypeRegistryObject<ArmoryIndustryMenu> PRECISION_MENU = MENUS.register("precision_processor",
           ArmoryIndustryTile.class, (id, inventory, tile) -> new ArmoryIndustryMenu(ArmoryIndustryRegistration.PRECISION_MENU, id, inventory, tile));
     public static final ContainerTypeRegistryObject<ArmoryIndustryMenu> ASSEMBLER_MENU = MENUS.register("ammunition_assembler",

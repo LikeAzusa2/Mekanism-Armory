@@ -19,6 +19,7 @@ public abstract class OmegaLivingIntegrityMixin implements OmegaLivingAccess {
     @Shadow protected boolean dead;
     @Shadow public int deathTime;
     @Unique private boolean armory$ready;
+    @Unique private OmegaIntegrity.State armory$integrity;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void armory$constructed(CallbackInfo ci) { armory$ready = true; }
@@ -35,6 +36,8 @@ public abstract class OmegaLivingIntegrityMixin implements OmegaLivingAccess {
     }
 
     @Override public boolean armory$integrityReady() { return armory$ready; }
+    @Override public OmegaIntegrity.State armory$integrityState() { return armory$integrity; }
+    @Override public void armory$integrityState(OmegaIntegrity.State state) { armory$integrity = state; }
     @Override public boolean armory$rawDead() { return dead; }
     @Override public void armory$rawDead(boolean value) { dead = value; }
     @Override public int armory$rawDeathTime() { return deathTime; }

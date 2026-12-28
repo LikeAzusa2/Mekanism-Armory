@@ -97,11 +97,12 @@ public final class ArmoryFactories {
     }
 
     public static void display(CreativeModeTab.Output output) {
-        for (Rank rank : Rank.values()) {
-            output.accept(rank.installer.value());
-            FactoryExtension.display(rank,output);
-            rank.machines.values().forEach(entry -> output.accept(entry.block));
+        Rank[] ranks = Rank.values();
+        for (Rank rank : ranks) output.accept(rank.installer.value());
+        for (FactoryType type : FactoryType.values()) {
+            for (Rank rank : ranks) output.accept(rank.machines.get(type).block);
         }
+        FactoryExtension.display(output);
     }
 
     public static final class AlloyBlock extends BlockFactory<TileEntityFactory<?>> {

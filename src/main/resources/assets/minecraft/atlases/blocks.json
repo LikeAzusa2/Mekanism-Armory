@@ -28,6 +28,51 @@
         "armory_phase": "mekanismarmory:palette/transmitter/phase",
         "armory_singularity": "mekanismarmory:palette/transmitter/singularity"
       }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "mekanism:block/models/chemical_tank_ultimate_valve"
+      ],
+      "palette_key": "mekanismarmory:palette/chemical_tank/key",
+      "permutations": {
+        "armory_radiant": "mekanismarmory:palette/chemical_tank/radiant",
+        "armory_resonant": "mekanismarmory:palette/chemical_tank/resonant",
+        "armory_phase": "mekanismarmory:palette/chemical_tank/phase",
+        "armory_singularity": "mekanismarmory:palette/chemical_tank/singularity"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "mekanism:block/bin/ultimate_led",
+        "mekanism:block/bin/ultimate_side",
+        "mekanism:block/bin/ultimate_back",
+        "mekanism:block/models/energy_cube_ultimate_corner"
+      ],
+      "palette_key": "mekanismarmory:palette/storage/key",
+      "permutations": {
+        "armory_radiant": "mekanismarmory:palette/storage/radiant",
+        "armory_resonant": "mekanismarmory:palette/storage/resonant",
+        "armory_phase": "mekanismarmory:palette/storage/phase",
+        "armory_singularity": "mekanismarmory:palette/storage/singularity"
+      }
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "mekanism:block/ultimate_induction_cell",
+        "mekanism:block/ultimate_induction_provider",
+        "mekanism:block/ultimate_induction_provider_led",
+        "mekanism:item/qio_drive_supermassive"
+      ],
+      "palette_key": "mekanismarmory:palette/induction/key",
+      "permutations": {
+        "armory_radiant": "mekanismarmory:palette/induction/radiant",
+        "armory_resonant": "mekanismarmory:palette/induction/resonant",
+        "armory_phase": "mekanismarmory:palette/induction/phase",
+        "armory_singularity": "mekanismarmory:palette/induction/singularity"
+      }
     }
   ]
 }

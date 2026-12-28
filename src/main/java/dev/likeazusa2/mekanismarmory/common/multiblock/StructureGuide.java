@@ -41,12 +41,12 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
     public static StructureGuide locate(Level level, ArmoryMegastructures.Part anchor, BlockPos pos, Direction front) {
         var kind = anchor.family.kind;
         if (kind == MegastructureKind.CORONA) {
-            if (anchor.role != StructurePart.CONTROLLER) throw new IllegalArgumentException("Expected a Corona controller");
+            if (anchor.role != StructurePart.CONTROLLER && anchor.role != StructurePart.CASING) throw new IllegalArgumentException("Expected a Corona casing");
             // Formation follows the screen, even if the configurator hit a different face.
             // Keep the requested front for empty previews and to guide repairs of vertical screens.
             if (level.hasChunkAt(pos)) {
                 var state = level.getBlockState(pos);
-                if (state.is(anchor.block.get())) {
+                if (state.is(anchor.block.get()) && state.hasProperty(BlockStateProperties.FACING)) {
                     var facing = state.getValue(BlockStateProperties.FACING);
                     if (facing.getAxis().isHorizontal()) front = facing;
                 }
@@ -63,7 +63,7 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             var other = new StructureGuide(kind, pos.immutable(), !rotated, front);
             return other.fit(level) > preferred.fit(level) ? other : preferred;
         }
-        if (anchor.role != StructurePart.CONTROLLER) throw new IllegalArgumentException("Expected controller or core");
+        if (anchor.role != StructurePart.CONTROLLER && anchor.role != StructurePart.CASING) throw new IllegalArgumentException("Expected casing or core");
         var expected = pos.relative(front.getOpposite(), kind.sizeZ / 2).above(kind.sizeY / 2 - 1);
         var best = new StructureGuide(kind, expected, rotated, front);
         double distance = Double.MAX_VALUE;
@@ -175,11 +175,11 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             int correct = 0, count = 0;
             for (var cell : corona.cells()) {
                 var state = level.getBlockState(cell.pos());
-                if (cell.matches(state)) {
+                if (corona.matches(cell, state)) {
                     correct++;
                     if (cell.role() == StructurePart.PORT) count++;
                 } else {
-                    var problem = state.isAir() ? Problem.MISSING : part(state) == cell.role() ? Problem.TURN : Problem.REPLACE;
+                    var problem = state.isAir() ? Problem.MISSING : part(state) == StructurePart.CONTROLLER ? Problem.TURN : Problem.REPLACE;
                     missing.add(new Issue(cell.pos(), problem, cell.role(), cell.facing(), false));
                 }
             }
@@ -197,7 +197,7 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             int correct = 0, count = 0;
             for (var cell : array.cells()) {
                 var state = level.getBlockState(cell.pos());
-                if (cell.matches(state)) {
+                if (array.matches(cell, state)) {
                     correct++;
                     if (part(state) == StructurePart.PORT) count++;
                 } else {
@@ -260,23 +260,6 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             } else if (facing != null && state.getValue(BlockStateProperties.FACING) != facing) {
                 issues.add(new Issue(pos.immutable(), Problem.TURN, required, facing));
             } else placed++;
-        }
-        // Suggest an available wall slot. A terminal already placed on any legal face is equally valid.
-        if (!controller) {
-            int half = (front.getAxis() == Direction.Axis.X ? width() : depth()) / 2;
-            var preferred = center.relative(front, half).below(kind.sizeY / 2 - 1);
-            int index = -1;
-            for (int i = 0; i < issues.size(); i++) {
-                var issue = issues.get(i);
-                if (issue.required == StructurePart.GLASS && (index < 0 || issue.pos.equals(preferred))) index = i;
-            }
-            if (index < 0) {
-                issues.add(new Issue(preferred, Problem.REPLACE, StructurePart.CONTROLLER, null));
-                placed--;
-            } else {
-                var issue = issues.get(index);
-                issues.set(index, new Issue(issue.pos, issue.problem, StructurePart.CONTROLLER, null));
-            }
         }
         return new Report(Status.LOADED, placed, total, ports, List.copyOf(issues), List.copyOf(optional));
     }

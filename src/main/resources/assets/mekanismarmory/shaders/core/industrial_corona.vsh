@@ -13,6 +13,12 @@ flat out vec4 control;
 flat out vec2 spin;
 
 const float PI = 3.141592654;
+// 9.775 blocks across a 17-block opening. Keep the disk full-sized at the
+// generator's minimum operating load (0.35); only ignition and shutdown scale it.
+float photosphereRadius(float ignition, float load) {
+    return 4.8875 * smoothstep(.45, 1., ignition) * smoothstep(0., .35, load);
+}
+
 // Direction and footprint of each bipolar active region, in the generator's local axes.
 const vec4 POLES[7] = vec4[7](
     vec4(-.56, .82,-.11,.25), vec4(.94, .32,-.16,.19), vec4(-.34,-.94,-.05,.16),
@@ -33,7 +39,7 @@ vec3 prominence(int index, bool rotated, float radius, float clock) {
     float burst = smoothstep(.12,.147,t) * (1.-smoothstep(.147,.253,t));
     float phase = t*2.*PI;
     float span = pole.w;
-    float height = span*(1.2+.41*sin(phase)+.54*burst);
+    float height = .53*span*(1.2+.41*sin(phase)+.54*burst);
     float visibility = 1.-smoothstep(34.,54.,length(center));
     control = vec4(control.x*visibility*smoothstep(.6,.92,control.y),radius,burst,t);
     if (style == 21) {
@@ -44,7 +50,7 @@ vec3 prominence(int index, bool rotated, float radius, float clock) {
         vec3 right = cross(view,source);
         right *= inversesqrt(max(.001,dot(right,right)));
         vec3 up = cross(right,view);
-        return center + radius*(source*1.02 + (.39*burst)*(right*uv.x + up*uv.y));
+        return center + radius*(source*1.02 + (.21*burst)*(right*uv.x + up*uv.y));
     }
     float a = PI*uv.x;
     float arch = sin(a);
@@ -54,14 +60,15 @@ vec3 prominence(int index, bool rotated, float radius, float clock) {
     vec3 direction = axis*(span*arch) + lift*cos(a);
     vec3 side = cross(direction,center + radius*spine);
     side *= inversesqrt(max(.00001,dot(side,side)));
-    return center + radius*(spine + side*uv.y*(.076+.033*burst));
+    return center + radius*(spine + side*uv.y*(.043+.019*burst));
 }
 
 void main() {
     style = int(round(Color.r * 255.));
     int id = int(round(Color.a * 255.));
-    float level = Color.g;
-    float ignition = Color.b;
+    bool sphere = style == 19 || style == 22;
+    float level = sphere ? UV0.y : Color.g;
+    float ignition = sphere ? UV0.x : Color.b;
     vec3 p = Position;
     center = vec3(0.);
     uv = UV0;
@@ -75,14 +82,17 @@ void main() {
         vec3 side = cross(axis, p);
         p += UV0.y * .24 * side * inversesqrt(max(.0001, dot(side,side)));
         control.z = float(id & 7);
-    } else if (style == 19) {
+    } else if (sphere) {
         float angle = GameTime * 16. * PI;
         spin = vec2(cos(angle),sin(angle));
         vec3 signs = vec3(float(id & 1),float((id >> 1) & 1),float((id >> 2) & 1)) * 2. - 1.;
         center = Position - signs * 4.;
-    } else if (style >= 20) {
+        float radius = photosphereRadius(ignition, level);
+        control.z = radius; // The analytic intersection uses exactly the same radius as the hull.
+        p = center + signs * (radius * (style == 19 ? 1.01 : 1.29) + .01);
+    } else if (style == 20 || style == 21) {
         center = Position;
-        float radius = 2.39 * smoothstep(.45,1.,ignition) * sqrt(level);
+        float radius = photosphereRadius(ignition, level);
         p = prominence(id & 7, id >= 128, radius, clock);
     }
     eyeRay = p;

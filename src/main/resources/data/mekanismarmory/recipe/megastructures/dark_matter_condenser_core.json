@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "SPS",
-    "CKC",
+    "CKR",
     "TST"
   ],
   "key": {
@@ -20,7 +20,10 @@
       "tag": "c:circuits/resonant"
     },
     "T": {
-      "item": "mekanism:teleportation_core"
+      "item": "mekanism:pellet_antimatter"
+    },
+    "R": {
+      "tag": "c:circuits/phase"
     }
   },
   "result": {

@@ -2,6 +2,7 @@ package dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis;
 
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingController;
+import dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCache;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.CellRecipes.Plan;
 import java.util.HashMap;
@@ -64,7 +65,7 @@ public final class Cell extends ProcessingController {
     }
 
     public Cell(BlockPos pos, BlockState state) {
-        super(Electrolysis.TILE.get(), pos, state, ArmorySounds.ELECTROLYSIS);
+        super(Electrolysis.TILE.get(), pos, state, ArmorySounds.ELECTROLYSIS, ProcessingCache.Family.CELL);
     }
 
     int weight() { return shape == null ? 0 : shape.weight(); }
@@ -142,6 +143,8 @@ public final class Cell extends ProcessingController {
         else dirty = true;
     }
 
+    @Override public boolean covers(BlockPos pos) { return valid() && shape.contains(pos); }
+
     public boolean owns(BlockPos pos) { return shape != null && shape.ports().contains(pos); }
     boolean bound(BlockPos pos, CellPort port) { return ports.get(pos) == port && valid(); }
     boolean valid() { return !dirty && !isRemoved() && shape != null && level.hasChunksAt(shape.min(), shape.max()); }
@@ -174,9 +177,10 @@ public final class Cell extends ProcessingController {
     void tick() {
         if (dirty || (shape == null ? --retry <= 0 : !valid())) {
             detach();
-            dirty = false;
             retry = 20;
             shape = CellShape.find(level, worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+            if (shape != null && !bindInventory(shape.min(), shape.max())) shape = null;
+            dirty = false;
             if (shape != null) {
                 origin = shape.min();
                 length = shape.length();
@@ -189,6 +193,7 @@ public final class Cell extends ProcessingController {
         if (shape != null) {
             refresh();
             status = process();
+            if (rate > 0) pulseField();
         } else status = 0;
         if (visual == -1 || --syncDelay <= 0) {
             syncDelay = 5;
@@ -246,8 +251,26 @@ public final class Cell extends ProcessingController {
         return 8;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    @Override protected void writeTanks(ProcessingCache target, CompoundTag settings) {
+        target.getFluidTanks(null).getFirst().setStack(input.copyWithAmount(amount));
+        settings.remove("Amount");
+        for (int i = 0; i < 2; i++) {
+            target.getChemicalTanks(null).get(i).setStack(products[i].copyWithAmount(stored[i]));
+            settings.remove("Stock" + i);
+        }
+    }
+
+    @Override protected void readTanks(ProcessingCache source, CompoundTag settings, HolderLookup.Provider lookup) {
+        var feed = source.getFluidTanks(null).getFirst().getFluid();
+        settings.putInt("Amount", feed.getAmount());
+        if (!feed.isEmpty()) settings.put("Feed", feed.copyWithAmount(1).save(lookup));
+        for (int i = 0; i < 2; i++) {
+            var stack = source.getChemicalTanks(null).get(i).getStack();
+            if (!stack.isEmpty()) settings.put("Stock" + i, stack.save(lookup));
+        }
+    }
+
+    @Override protected void writeProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         tag.put("Feed", input.saveOptional(lookup));
         tag.putInt("Amount", amount);
         tag.putInt("Energy", energy);
@@ -259,8 +282,7 @@ public final class Cell extends ProcessingController {
         }
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    @Override protected void readProcess(CompoundTag tag, HolderLookup.Provider lookup) {
         if (tag.contains("Visual")) {
             visual = tag.getInt("Visual");
             length = tag.getInt("Length");

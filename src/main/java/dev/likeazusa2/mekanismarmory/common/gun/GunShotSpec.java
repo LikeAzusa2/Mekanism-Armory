@@ -22,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * configured laser-amplifier damage and its per-point energy surcharge, while preserving their independent dose/material cost.
  *
  * @param mode          the mode this shot is fired in
- * @param damage        the direct damage of this shot in HP; radiation beams use the selected laser-amplifier bonus (zero
- *                      when that unit is absent, disabled or set to zero), while their dose is carried by
+ * @param damage        the direct damage of this shot in HP; radiation beams spread base and bonus damage over a pulse,
+ *                      while their dose is carried by
  *                      {@link #materialCost()} (one mB of spent nuclear waste per 10 mSv, so {@code dose = materialCost * 10})
  * @param penetration   the armor penetration fraction in {@code [0, 1]} of this hit; only an {@link GunMode#ARMOR_PIERCING}
  *                      round carries the selected fraction, every other mode (including {@link GunMode#NORMAL} and
@@ -117,9 +117,8 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
     /**
      * Quotes one shot of the given mode for this exact weapon stack.
      *
-     * <p>The mode is checked against {@link GunModules#isModeAvailable(ItemStack, GunMode)} first, so a mode whose unit is
-     * missing, disabled or selected to zero is rejected instead of being priced. Every tunable is then read exactly once from
-     * the current native module container of the stack; the returned record is the complete snapshot of the shot.
+     * <p>Each mode reads its enabled native module and rejects missing or inert settings while quoting.
+     * The resulting values belong to this shot only. The next shot reads the current stack again.
      *
      * @param stack weapon stack, never empty in production
      * @param mode  requested firing mode
@@ -128,7 +127,7 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
      */
     @Nullable
     public static GunShotSpec forStack(ItemStack stack, GunMode mode) {
-        if (stack == null || stack.isEmpty() || mode == null || !GunModules.isModeAvailable(stack, mode)) {
+        if (stack == null || stack.isEmpty() || mode == null) {
             return null;
         }
         return switch (mode) {
@@ -177,7 +176,8 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
         //of dose, while the dose still exclusively determines spent nuclear waste and the radiation-unit energy price.
         int bonusDamage = Math.max(0, GunModules.laserBonus(stack));
         energy += LaserAmplificationUnit.ENERGY_PER_BONUS_DAMAGE * bonusDamage;
-        return new GunShotSpec(GunMode.RADIATION, bonusDamage, 0.0D, 0.0F, 0, RADIATION_RANGE, energy, waste,
+        float perTick = (BASE_LASER_DAMAGE + bonusDamage) / RadiationProjectionUnit.PULSE_TICKS;
+        return new GunShotSpec(GunMode.RADIATION, perTick, 0.0D, 0.0F, 0, RADIATION_RANGE, energy, waste,
               RADIATION_INTERVAL_TICKS);
     }
 
@@ -193,7 +193,9 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
         if (!KineticFiringUnit.isKineticMode(mode)) {
             return null;
         }
-        int tier = GunModules.kineticTier(stack);
+        var module = GunModules.kineticModule(stack);
+        if (module == null) return null;
+        int tier = KineticFiringUnit.tier(module);
         if (tier <= 0) {
             return null;
         }
@@ -202,12 +204,10 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
         if (damage <= 0 || energy <= 0L) {
             return null;
         }
-        //Only the armor-piercing round carries the selected penetration fraction. NORMAL and EXPLOSIVE (and any other kinetic
-        //mode) never pierce: they keep the full native armor/toughness reduction, so their quote is always zero penetration.
-        double penetration = mode == GunMode.ARMOR_PIERCING ? clampFraction(GunModules.penetration(stack)) : 0.0D;
-        //The blast radius is read for every kinetic mode, but only the explosive round of a configured radius splashes
-        float blastRadius = mode == GunMode.EXPLOSIVE ? Math.max(0, GunModules.blastRadius(stack)) : 0.0F;
-        int units = mode == GunMode.EXPLOSIVE ? 85 : GunModules.kineticIntervalUnits(stack);
+        var settings = module.getCustomInstance();
+        double penetration = mode == GunMode.ARMOR_PIERCING ? clampFraction(settings.getConfiguredPenetration(tier)) : 0.0D;
+        float blastRadius = mode == GunMode.EXPLOSIVE ? Math.max(0, settings.getConfiguredBlastRadius(tier)) : 0.0F;
+        int units = mode == GunMode.EXPLOSIVE ? 85 : settings.getShotInterval().getIntervalUnits();
         int interval = Math.ceilDiv(units, GunCadence.UNITS_PER_TICK);
         return new GunShotSpec(mode, damage, penetration, blastRadius, 0, KINETIC_RANGE, energy, 1, interval, units, 0);
     }
@@ -220,34 +220,18 @@ public record GunShotSpec(GunMode mode, float damage, double penetration, float 
      */
     @Nullable
     public static GunShotSpec acid(ItemStack stack) {
-        int tier = GunModules.acidTier(stack);
-        if (tier <= 0) {
-            return null;
-        }
-        int damage = Math.max(0, GunModules.acidDamage(stack));
-        int armor = Math.max(0, GunModules.acidArmorReduction(stack));
-        int burn = GunModules.acidBurnDamage(stack);
-        if (damage <= 0 && armor <= 0 && burn <= 0) {
-            return null;
-        }
-        double ratio = ChemicalSprayingUnit.effectRatio(tier, ChemicalSprayingUnit.ShotDamage.byDamage(damage),
-              ChemicalSprayingUnit.ArmorReduction.byArmorPoints(armor), burn > 0, burn);
-        if (!(ratio > 0.0D)) {
-            return null;
-        }
-        long energy = ChemicalSprayingUnit.pulseEnergyCost(tier, ChemicalSprayingUnit.ShotDamage.byDamage(damage),
-              ChemicalSprayingUnit.ArmorReduction.byArmorPoints(armor), burn > 0, burn);
-        int material = ChemicalSprayingUnit.pulseAcidCost(tier, ChemicalSprayingUnit.ShotDamage.byDamage(damage),
-              ChemicalSprayingUnit.ArmorReduction.byArmorPoints(armor), burn > 0, burn);
-        if (energy <= 0L || material <= 0) {
-            //Every positive acid sub-effect is paid for; an unpriced shot would be a free acid spray
-            return null;
-        }
-        int range = GunModules.acidRange(stack);
-        if (range <= 0) {
-            //The range is always a positive cap of the installed count; without it there is no stream to fire
-            return null;
-        }
+        var module = GunModules.acidModule(stack);
+        if (module == null) return null;
+        var settings = module.getCustomInstance();
+        int tier = module.getInstalledCount();
+        long energy = settings.getConfiguredEnergyCost(tier);
+        if (energy <= 0L) return null;
+        int material = settings.getConfiguredAcidCost(tier);
+        int range = settings.getConfiguredRange(tier);
+        if (material <= 0 || range <= 0) return null;
+        int damage = settings.getConfiguredDamage(tier);
+        int armor = settings.getConfiguredArmorReduction(tier);
+        int burn = settings.isBurnEnabled() ? settings.getBurnDamagePerSecond().getDamage() : 0;
         return new GunShotSpec(GunMode.ACID, damage / 5.0F, 0.0D, 0.0F, armor, range, energy, material, ACID_INTERVAL_TICKS,
               ACID_INTERVAL_TICKS * GunCadence.UNITS_PER_TICK, burn);
     }

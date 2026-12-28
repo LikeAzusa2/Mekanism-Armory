@@ -16,7 +16,6 @@
   },
   "rewards": {
     "recipes": [
-      "mekanismarmory:megastructures/electrolytic_controller",
       "mekanismarmory:megastructures/electrolytic_port",
       "mekanismarmory:megastructures/electrolytic_glass"
     ]

@@ -79,6 +79,10 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
     public static final ResourceLocation ASSIST_RANGE = id("assist_range");
     public static final ResourceLocation ASSIST_CONE = id("assist_cone");
     public static final ResourceLocation ASSIST_SPEED = id("assist_speed");
+    public static final ResourceLocation SHIELD_HUD = id("shield_hud");
+    public static final ResourceLocation FOLD_HUD = id("fold_hud");
+    public static final ResourceLocation SCAN_HUD = id("scan_hud");
+    public static final ResourceLocation SERVO_HUD = id("servo_hud");
     public static final ResourceLocation AIM_ASSIST = id("aim_assist");
 
     /**
@@ -141,13 +145,13 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
          */
         public List<ResourceLocation> booleanConfigKeys() {
             return switch (this) {
-                case EVENT_HORIZON -> List.of();
+                case EVENT_HORIZON -> List.of(SHIELD_HUD);
                 case PHASE_ISOLATION -> List.of(PHASE_ARMOR, PHASE_MAGIC, PHASE_DIRECT, PHASE_MAX_HEALTH);
                 case CONTINUITY_ANCHOR -> List.of(ANCHOR_DIRECT, ANCHOR_REMOVAL, ANCHOR_COMMAND);
                 case INERTIAL_LOCK -> List.of(LOCK_PULL);
-                case VECTOR_FOLD -> List.of();
-                case TACTICAL_ANALYSIS -> List.of(TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS);
-                case FIRE_CONTROL_SERVO -> List.of(AIM_ASSIST, TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS);
+                case VECTOR_FOLD -> List.of(FOLD_HUD);
+                case TACTICAL_ANALYSIS -> List.of(TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS, SCAN_HUD);
+                case FIRE_CONTROL_SERVO -> List.of(AIM_ASSIST, TARGET_HOSTILE, TARGET_NEUTRAL, TARGET_FRIENDLY, TARGET_PLAYERS, SERVO_HUD);
             };
         }
 
@@ -165,7 +169,8 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                 return true;
             } else if (TARGET_NEUTRAL.equals(key) || TARGET_FRIENDLY.equals(key) || TARGET_PLAYERS.equals(key)) {
                 return false;
-            } else if (AIM_ASSIST.equals(key)) {
+            } else if (AIM_ASSIST.equals(key) || SHIELD_HUD.equals(key) || FOLD_HUD.equals(key)
+                  || SCAN_HUD.equals(key) || SERVO_HUD.equals(key)) {
                 return true;
             }
             throw new IllegalArgumentException(this + " has no boolean config " + key);
@@ -251,11 +256,13 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
      * @throws IllegalArgumentException if the key is not a numeric config of this kind
      */
     public double number(String key) {
-        kind.requireNumericKey(key);
-        if (!enabled) {
+        // The constructor populates every legal key, including defaults, before freezing the map.
+        Double selected = key == null ? null : numbers.get(key);
+        if (selected == null) {
+            kind.requireNumericKey(key);
             return 0.0D;
         }
-        return numbers.getOrDefault(key, 0.0D);
+        return enabled ? selected : 0.0D;
     }
 
     /**
@@ -268,11 +275,13 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
      * @throws IllegalArgumentException if the key is not a boolean config of this kind
      */
     public boolean flag(String key) {
-        kind.requireBooleanKey(key);
-        if (!enabled) {
+        // The constructor populates every legal key, including defaults, before freezing the map.
+        Boolean selected = key == null ? null : flags.get(key);
+        if (selected == null) {
+            kind.requireBooleanKey(key);
             return false;
         }
-        return flags.getOrDefault(key, false);
+        return enabled ? selected : false;
     }
 
     /**
@@ -408,7 +417,8 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                   .addInstalledCountConfig(OmegaModule::shieldCapacityConfig, OmegaModule::shieldCapacityCodec,
                         OmegaModule::shieldCapacityStreamCodec)
                   .addInstalledCountConfig(OmegaModule::damageCapConfig, OmegaModule::damageCapCodec,
-                        OmegaModule::damageCapStreamCodec);
+                        OmegaModule::damageCapStreamCodec)
+                  .addConfig(ModuleBooleanConfig.create(SHIELD_HUD, true));
             case PHASE_ISOLATION -> builder
                   .addInstalledCountConfig(OmegaModule::isolationPercentConfig, OmegaModule::isolationPercentCodec,
                         OmegaModule::isolationPercentStreamCodec)
@@ -426,13 +436,15 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                   .addConfig(ModuleBooleanConfig.create(LOCK_PULL, true));
             case VECTOR_FOLD -> builder
                   .addInstalledCountConfig(OmegaModule::foldRangeConfig, OmegaModule::foldRangeCodec,
-                        OmegaModule::foldRangeStreamCodec);
+                        OmegaModule::foldRangeStreamCodec)
+                  .addConfig(ModuleBooleanConfig.create(FOLD_HUD, true));
             case TACTICAL_ANALYSIS -> builder
                   .addConfig(scanRangeConfig(1), scanRangeCodec(1), scanRangeStreamCodec(1))
                   .addConfig(ModuleBooleanConfig.create(TARGET_HOSTILE, true))
                   .addConfig(ModuleBooleanConfig.create(TARGET_NEUTRAL, false))
                   .addConfig(ModuleBooleanConfig.create(TARGET_FRIENDLY, false))
-                  .addConfig(ModuleBooleanConfig.create(TARGET_PLAYERS, false));
+                  .addConfig(ModuleBooleanConfig.create(TARGET_PLAYERS, false))
+                  .addConfig(ModuleBooleanConfig.create(SCAN_HUD, true));
             case FIRE_CONTROL_SERVO -> builder
                   .addInstalledCountConfig(OmegaModule::recoilPercentConfig, OmegaModule::recoilPercentCodec,
                         OmegaModule::recoilPercentStreamCodec)
@@ -446,7 +458,8 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
                   .addConfig(ModuleBooleanConfig.create(TARGET_HOSTILE, true))
                   .addConfig(ModuleBooleanConfig.create(TARGET_NEUTRAL, false))
                   .addConfig(ModuleBooleanConfig.create(TARGET_FRIENDLY, false))
-                  .addConfig(ModuleBooleanConfig.create(TARGET_PLAYERS, false));
+                  .addConfig(ModuleBooleanConfig.create(TARGET_PLAYERS, false))
+                  .addConfig(ModuleBooleanConfig.create(SERVO_HUD, true));
         }
         return builder;
     }

@@ -50,6 +50,13 @@ public final class GuiPipeline extends Screen {
     private CompoundTag snapshot;
     private PipeConfig config;
     private Direction side;
+    private final PipeFacePreview preview = new PipeFacePreview();
+    private final ItemStack[] adjacent = new ItemStack[6];
+    private Direction hovering;
+    private long hoverSince;
+    private Component liveStatus;
+    private Component liveRate;
+
     private int left, top, timer, selected, targetPage;
     private Page page = Page.PORTS;
     private Component message, recent;
@@ -119,12 +126,14 @@ public final class GuiPipeline extends Screen {
             for(Direction d:SIDES)if(usable(d)!=usable(next,d)) {facesChanged=true;break;}
         }
         snapshot = next;
+        if (page==Page.WIRELESS) refreshRadioStatus();
+        if (facesChanged && page == Page.PORTS) cacheNeighbors();
         if(page==Page.WIRELESS && facesChanged) {
-            if(!dirty)selectQuickFace();
+            cacheNeighbors();
             rebuildWidgets();
         }
         recent = lastTransfer();
-        if (page == Page.PORTS && faceButtons[0] != null) refreshFaceTips();
+
 
         if (page == Page.STATUS && hadTransfer != (recent != null)) rebuildWidgets();
         if (reloadTargets) {
@@ -257,7 +266,14 @@ public final class GuiPipeline extends Screen {
 
     @Override protected void init() {
         blockIcon = minecraft.level.getBlockState(pos).getBlock().asItem().getDefaultInstance();
+        hovering = null;
+        java.util.Arrays.fill(faceButtons,null);
         left = (width - WIDTH) / 2;
+        if (facesPage()) {
+            preview.front();
+            cacheNeighbors();
+            left = Math.min(left, 34);
+        }
         top = (height - HEIGHT) / 2;
         tab(0, Page.PORTS, "configuration");
         if (!heat) tab(1, Page.RULES, "sorting");
@@ -292,7 +308,18 @@ public final class GuiPipeline extends Screen {
             case VERIFY -> {verify();return;}
             case MANUAL -> wireless();
             case DIRECTORY -> {
-                browser.widgets(left,top,this::addRenderableWidget,() -> go(Page.WIRELESS),this::rebuildWidgets);
+                browser.widgets(left,top,this::addRenderableWidget,() -> go(Page.WIRELESS),this::rebuildWidgets,name->{
+                    if (name.isEmpty()) {
+                        config.frequency="";
+                        config.wireless=false;
+                        changed();
+                        go(Page.WIRELESS);
+                    } else chooseFrequency(name);
+                });
+                if (browser.editor!=null) {
+                    addRenderableWidget(browser.editor);
+                    setInitialFocus(browser.editor);
+                }
                 if (browser.search!=null) addRenderableWidget(browser.search);
                 return;
             }
@@ -318,29 +345,32 @@ public final class GuiPipeline extends Screen {
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
-        super.renderBackground(g, mx, my, delta);
+        if (!facesPage()) super.renderBackground(g, mx, my, delta);
+        else g.fill(0,0,width,height,hovering == null ? 0x52000000 : 0x16000000);
         GuiUtils.renderBackgroundTexture(g, GuiMekanism.BASE_BACKGROUND, 4, 4, left, top, WIDTH, HEIGHT, 256, 256);
         g.renderItem(blockIcon, left + 7, top + 5);
         Component title = tr(page.name().toLowerCase(Locale.ROOT));
-        if (page==Page.DIRECTORY && browser.details()) title=tr("segments");
+        if (page==Page.DIRECTORY)title=RadioDrawing.text("channels");
         if (page==Page.PICK)title=quickText("pick_for",tr(kind));
         if (page==Page.VERIFY)title=quickText("confirm");
         if (page==Page.MANUAL)title=tr("wireless");
         if (heat && page == Page.STORAGE) title = tr("thermal");
-        line(g, mx, my, 27, 10, page==Page.PICK?189:130, title, false);
+        line(g, mx, my, 27, 10, page==Page.PICK?189:page==Page.DIRECTORY?61:130, title, false);
         g.fill(left + 8, top + 24, left + WIDTH - 8, top + 25, 0xFF929292);
         g.fill(left + 8, top + 25, left + WIDTH - 8, top + 26, 0xFFEDEDED);
         if (page==Page.DIRECTORY) {
             browser.background(g,font,left,top);
             return;
         }
-        if(page==Page.PICK)return;
+        if (page==Page.WIRELESS) {
+            inner(g,8,52,103,140);
+            inner(g,114,52,124,140);
+            return;
+        }
+        if (page==Page.PICK) return;
         inner(g, 8, 165, 230, 29);
         Component status = message != null ? message : dirty ? tr("changed") : state();
-        if(page==Page.WIRELESS && message==null && !dirty) {
-            status=!config.wireless?tr("radio_idle"):!config.enabled?tr("disabled"):
-                  picker.data.isEmpty()?tr("query"):ChannelPicker.live(picker.data.getCompound("live"),kind);
-        } else if (recent != null && page != Page.STATUS) status = tr("neighbor", status, recent);
+        if (recent != null && page != Page.STATUS) status = tr("neighbor", status, recent);
         line(g, mx, my, 13, 170, 220, status, true);
         line(g, mx, my, 13, 181, 220, heat ? tr("temperature", snapshot.getLong("rate"))
               : tr("summary", snapshot.getLong("rate"), unit, snapshot.getInt("pending")), true);
@@ -414,27 +444,10 @@ public final class GuiPipeline extends Screen {
         return tr("neighbor", name, info.startsWith("pipe.mekanismarmory.") ? Component.translatable(info) : info);
     }
 
-    private void refreshFaceTips() {
-        for (Direction d : SIDES) {
-            int i = d.ordinal();
-            hint(faceButtons[i], tr("neighbor", neighbor(d), tr("mode." + config.ports[i].mode)));
-        }
-    }
-
     private void ports() {
         var port = config.ports[side.ordinal()];
         display(8, 31, 230, () -> neighbor(side));
-        for (Direction d : SIDES) {
-            int x = switch (d) { case WEST -> 9; case EAST -> 67; case NORTH -> 67; case SOUTH -> 9; default -> 38; };
-            int y = switch (d) { case UP, NORTH -> 57; case DOWN, SOUTH -> 107; default -> 82; };
-            int mode = config.ports[d.ordinal()].mode;
-            faceButtons[d.ordinal()] = button(x, y, 27, 23, side(d), () -> { side = d; rebuildWidgets(); })
-                  .accent(MODE_COLORS[mode]);
-            if (side == d) addRenderableOnly((g, mx, my, delta) ->
-                  g.renderOutline(left+x-1, top+y-1, 29, 25, 0xFF268A77));
-        }
-        refreshFaceTips();
-        addRenderableOnly((g, mx, my, delta) -> g.renderItem(blockIcon, left + 43, top + 85));
+        faceGrid(55, 21, 25);
         hint(button(8, 137, 87, 20, tr("mode." + port.mode), () -> edit(() ->
               port.mode = heat && port.mode < 4 ? 4 : (port.mode + 1) % 6)), tr("mode_tip." + port.mode))
               .accent(MODE_COLORS[port.mode]);
@@ -708,9 +721,7 @@ public final class GuiPipeline extends Screen {
     private final ChannelPicker picker=new ChannelPicker();
     private final GuiPipelineButton[] choices=new GuiPipelineButton[5];
     private GuiPipelineButton use,previous,following,recommend;
-    private Direction quickFace;
-    private int quickMode=3, previousMode;
-    private boolean staged;
+    private int quickMode;
 
     private static Component quickText(String key,Object... args) {
         return ChannelPicker.text(key,args);
@@ -730,52 +741,106 @@ public final class GuiPipeline extends Screen {
         return !info.isEmpty() && !info.endsWith(".no_access") && !info.endsWith(".trunk");
     }
 
+    private boolean facesPage() {
+        return page==Page.PORTS || page==Page.WIRELESS;
+    }
+
+    private void cacheNeighbors() {
+        for (var d : SIDES) {
+            var target = pos.relative(d);
+            adjacent[d.ordinal()] = minecraft.level.hasChunkAt(target)
+                  ? minecraft.level.getBlockState(target).getBlock().asItem().getDefaultInstance() : ItemStack.EMPTY;
+        }
+    }
+
+    void capture(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (facesPage() && hovering != null) preview.capture(event,pos);
+    }
+
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
+        Direction hover = null;
+        if (facesPage()) for (Direction d : SIDES) {
+            var b = faceButtons[d.ordinal()];
+            if (b != null && b.isMouseOver(mx,my)) { hover=d; break; }
+        }
+        long now = net.minecraft.Util.getMillis();
+        if (hover != hovering) { hovering=hover; hoverSince=now; }
+        if (hover != null && now-hoverSince >= 300) {
+            // Keep the controls stationary and expose the world, even at GUI scale 4.
+            g.fill(0,0,width,height,0x18000000);
+            preview.draw(g,pos,hover,config.ports[hover.ordinal()].mode);
+            if (page == Page.WIRELESS) inner(g,8,52,103,140);
+            for (var b : faceButtons) b.render(g,mx,my,delta);
+            inner(g,8,30,230,18);
+            line(g,mx,my,13,35,220,neighbor(hover),true);
+        } else {
+            if (hover!=null) preview.draw(g,pos,hover,config.ports[hover.ordinal()].mode);
+            super.render(g,mx,my,delta);
+        }
+    }
+
+    private void faceGrid(int y, int w, int h) {
+        for (int i=0;i<6;i++) {
+            Direction d = preview.relative(i);
+            int col = i==0 || i==5 ? 1 : i-1;
+            int row = i==0 ? 0 : i==5 ? 2 : 1;
+            Component relative = RadioDrawing.text("face"+i);
+            Component caption = i==0 || i==5 ? relative : relative.copy().append("·").append(side(d));
+            int x0=left+8+col*w, y0=top+y+row*h;
+            var b=new GuiPipelineButton(x0,y0,w-1,h-1,caption,()->{
+                if (side == d) return;
+                side=d;
+                selectQuickFace();
+                picker.search("");
+                rebuildWidgets();
+            }) {
+                @Override public void renderWidget(GuiGraphics g,int mx,int my,float delta) {
+                    super.renderWidget(g,mx,my,delta);
+                    int mode=config.ports[d.ordinal()].mode;
+                    if (side==d) g.renderOutline(x0,y0,w-1,h-1,SELECTED);
+                    var item=adjacent[d.ordinal()];
+                    if(!item.isEmpty()) g.renderItem(item,x0+(w-16)/2,y0+1);
+                    else g.renderOutline(x0+(w-9)/2,y0+4,8,8,0xFF999999);
+                    if(mode>0 && mode<4) RadioDrawing.arrow(g,x0+3,y0+8,8,mode==3,mode==3?RadioDrawing.OUT:RadioDrawing.IN,-1);
+                    var txt=GuiPipeline.this.font;
+                    float scale=Math.min(1F, Math.min((w-3F)/Math.max(1,txt.width(caption)),(h-17F)/10F));
+                    g.pose().pushPose();
+                    g.pose().translate(x0+(w-1)/2F,y0+16,170);
+                    g.pose().scale(scale,scale,1);
+                    g.drawString(txt,caption,-txt.width(caption)/2,0,side==d?SELECTED:0xFFFFFFFF,false);
+                    g.pose().popPose();
+                }
+            };
+            // Draw the relative label once under the item instead of the default scrolling text.
+            b.setMessage(Component.empty());
+            faceButtons[d.ordinal()]=addRenderableWidget(b);
+        }
+    }
+
     private void selectQuickFace() {
-        staged=false;
-        quickMode=3;
-        quickFace=null;
-        int n=0;
-        for(Direction d:SIDES) {
-            if(!usable(d))continue;
-            int mode=config.ports[d.ordinal()].mode;
-            if(mode>0 && mode<4) {
-                quickFace=d;
-                quickMode=mode;
-                break;
-            }
-            quickFace=++n==1?d:null;
-        }
-        if(quickFace!=null)previousMode=config.ports[quickFace.ordinal()].mode;
+        quickMode=config.ports[side.ordinal()].mode;
     }
 
-    private void stagePort() {
-        if(!heat && quickFace!=null && config.wireless) {
-            side=quickFace;
-            config.ports[quickFace.ordinal()].mode=quickMode;
-            staged=true;
-        }
-    }
-
-    private void chooseFace(Direction d) {
-        if(staged)config.ports[quickFace.ordinal()].mode=previousMode;
-        quickFace=d;
-        previousMode=config.ports[d.ordinal()].mode;
-        stagePort();
+    private void mode(int value) {
+        if(value==quickMode)return;
+        config.ports[side.ordinal()].mode=value;
+        quickMode=value;
+        picker.search("");
         changed();
         rebuildWidgets();
     }
 
     private void chooseFrequency(String name) {
         if(name.isBlank())return;
-        config.frequency=name;
-        config.wireless=config.enabled=true;
-        stagePort();
-        changed();
+        if (!config.frequency.equals(name) || !config.wireless || !config.enabled) {
+            config.frequency=name;
+            config.wireless=config.enabled=true;
+            changed();
+        }
         go(Page.WIRELESS);
     }
 
     private Component targetName(Direction d) {
-        if(d==null)return quickText("select_face");
         var id=snapshot.getList("neighbors",Tag.TAG_STRING).getString(d.ordinal());
         return tr("neighbor",side(d),Component.translatable(id));
     }
@@ -785,78 +850,124 @@ public final class GuiPipeline extends Screen {
         return Component.literal(font.plainSubstrByWidth(title.getString(),width-font.width("…"))+"…");
     }
 
-    private Component route() {
-        if(heat)return tr(snapshot.getInt("wirelessTier")==2?"scope_all":"scope_local");
-        var channel=config.frequency.isEmpty()?tr("frequency"):Component.literal(config.frequency);
-        return quickMode==3?quickText("flow",channel,targetName(quickFace)):quickText("flow",targetName(quickFace),channel);
+    private void refreshRadioStatus() {
+        var live=picker.data.getCompound("live");
+        liveRate=heat?tr("temperature",snapshot.getLong("rate")):
+              Component.literal(ChannelBrowser.speed(kind,snapshot.getLong("rate")));
+        liveStatus=picker.data.isEmpty()?null:live.getDouble("rate")>0?RadioDrawing.text("active"):ChannelPicker.live(live,kind);
+    }
+
+    private void wirelessFaces() {
+        for (int i=0;i<6;i++) {
+            Direction d=preview.relative(i);
+            var relative=RadioDrawing.text("face"+i);
+            var caption=compact(i==0 || i==5 ? relative : relative.copy().append(" · ").append(side(d)),58);
+            var item=adjacent[d.ordinal()];
+            var row=new GuiPipelineButton(left+11,top+56+i*22,97,22,caption,()->{
+                if (side==d) return;
+                side=d;
+                selectQuickFace();
+                picker.search("");
+                rebuildWidgets();
+            }) {
+                @Override public void renderWidget(GuiGraphics g,int mx,int my,float delta) {
+                    int x=getX(), y=getY(), mode=config.ports[d.ordinal()].mode;
+                    RadioDrawing.row(g,x,y,width,height,side==d,isHoveredOrFocused());
+                    if (!item.isEmpty()) g.renderItem(item,x+4,y+3);
+                    else g.renderOutline(x+8,y+7,8,8,0xFF818788);
+                    g.drawString(GuiPipeline.this.font,caption,x+23,y+7,
+                          side==d?SELECTED:item.isEmpty()?RadioDrawing.OFF:0xFFFFFFFF,false);
+                    if (!heat && mode>0 && mode<4) RadioDrawing.arrow(g,x+83,y+11,10,mode==3,
+                          mode==3?RadioDrawing.OUT:RadioDrawing.IN,-1);
+                }
+            };
+            faceButtons[d.ordinal()]=addRenderableWidget(row);
+        }
     }
 
     private void quick() {
-        display(8,31,230,this::route);
-        if(!heat) {
-            int x=8;
-            for(int mode:new int[]{3,1,2}) {
-                hint(button(x,52,75,18,mode==3?quickText("deliver"):tr("mode."+mode),()->{
-                    quickMode=mode;
-                    stagePort();
-                    picker.search("");
-                    changed();
-                    rebuildWidgets();
-                }).accent(quickMode==mode?SELECTED:0),tr("mode_tip."+mode));
-                x+=77;
-            }
-            int n=0;
-            for(Direction d:SIDES)if(usable(d)) {
-                hint(button(8+n%3*77,73+n/3*18,75,17,compact(targetName(d),68),()->chooseFace(d))
-                      .accent(d==quickFace?SELECTED:0),neighbor(d));
-                n++;
-            }
-            if(n==0)label(8,81,230,quickText("no_face"));
-            else if(n<=3)label(8,94,230,tr("mode_tip."+quickMode));
-        } else paragraph(10,56,225,4,()->tr("radio_heat"));
-        display(8,110,151,()->config.wireless?Component.literal(config.frequency):quickText("none"));
-        button(161,110,77,18,quickText("select"),()->{picker.search("");go(Page.PICK);});
-        recommend=button(8,130,230,16,tr("query"),()->{
-            if(config.wireless) {
-                if(staged)config.ports[quickFace.ordinal()].mode=previousMode;
-                staged=false;
-                config.wireless=false;
-                changed();
-                rebuildWidgets();
-            } else {
-                var row=picker.suggestion();
-                if(row!=null)chooseFrequency(row.getString("name"));
-                else {picker.search("");go(Page.PICK);}
-            }
-        });
-        updateRecommendation();
-        button(8,148,114,15,tr("directory"),()->{
+        var channel=config.frequency.isBlank()?quickText("select"):Component.literal(config.frequency);
+        hint(button(8,30,142,19,compact(channel,132),()->{picker.search("");go(Page.PICK);}),channel)
+              .accent(config.wireless && config.enabled ? SELECTED : 0);
+        hint(button(152,30,19,19,Component.empty(),()->edit(()->{
+            if(config.wireless)config.enabled=!config.enabled;
+            else config.enabled=config.wireless=true;
+        })),tr(config.enabled && config.wireless?"radio_off":"radio_on")).active=!config.frequency.isBlank();
+        addRenderableOnly((g,mx,my,delta)->RadioDrawing.power(g,left+156,top+34,config.enabled && config.wireless));
+        icon(174,30,"inventory",14,"directory",()->{
             browser.open(snapshot.getCompound("config"),kind);
             go(Page.DIRECTORY);
         });
-        button(124,148,114,15,quickText("advanced"),()->go(Page.MANUAL));
+        hint(button(196,30,18,18,Component.literal("×"),()->edit(()->{
+            config.wireless=false;
+            config.frequency="";
+        })),quickText("disconnect")).active=!config.frequency.isBlank();
+        hint(button(218,30,19,19,Component.empty(),()->go(Page.MANUAL)).icon("configuration",15),quickText("advanced"));
+        wirelessFaces();
+        var target = targetName(side);
+        addRenderableOnly((g,mx,my,delta)->line(g,mx,my,120,59,112,target,true));
+        if (!heat) {
+            int i=0;
+            for (int m:new int[]{1,2,3,5}) {
+                int x=119+i%2*58, y=72+i/2*20;
+                var b=hint(button(x,y,56,18,RadioDrawing.text("mode"+m),()->mode(m))
+                      .accent(quickMode==m?SELECTED:0),tr("mode_tip."+m));
+                b.active=usable(side)||m==5;
+                i++;
+            }
+        } else {
+            button(119,74,114,18,tr("thermal"),()->go(Page.STORAGE));
+            addRenderableOnly((g,mx,my,delta)->line(g,mx,my,120,98,112,
+                  tr(snapshot.getInt("wirelessTier")==2?"scope_all":"scope_local"),true));
+        }
+        recommend=button(119,168,114,18,tr("query"),()->{
+            var row=picker.suggestion();
+            if(config.wireless && !dirty) {
+                browser.open(snapshot.getCompound("config"),kind);
+                go(Page.DIRECTORY);
+            } else if(!config.wireless && row!=null)chooseFrequency(row.getString("name"));
+            else {picker.search("");go(Page.PICK);}
+        });
+        updateRecommendation();
+        addRenderableOnly((g,mx,my,delta)->{
+            boolean enabled=config.wireless && config.enabled;
+            boolean flow=enabled && !dirty && picker.data.getCompound("live").getDouble("rate")>0;
+            boolean input=quickMode==1 || quickMode==2;
+            RadioDrawing.icon(g,"frequency",left+122,top+116,16);
+            g.renderItem(blockIcon,left+214,top+116);
+            long tick=flow?minecraft.level.getGameTime():-1;
+            if (heat || quickMode==3)RadioDrawing.arrow(g,left+142,top+(heat?121:124),68,true,enabled?RadioDrawing.ON:RadioDrawing.OFF,tick);
+            if (heat || input)RadioDrawing.arrow(g,left+142,top+(heat?127:124),68,false,enabled?RadioDrawing.IN:RadioDrawing.OFF,tick);
+            if (!heat && !input && quickMode!=3)g.fill(left+171,top+124,left+181,top+125,RadioDrawing.OFF);
+            var state=message!=null?message:dirty?tr("changed"):!config.wireless?quickText("none"):
+                  !config.enabled?tr("disabled"):liveStatus==null?tr("query"):liveStatus;
+            line(g,mx,my,120,138,112,state,true);
+            line(g,mx,my,120,152,112,liveRate,true);
+        });
         button(8,198,72,18,tr("ports"),()->go(Page.PORTS));
         button(82,198,72,18,tr("reset"),this::reset);
-        boolean ready=dirty && (!config.wireless || heat || quickFace!=null)
-              && (config.wireless || snapshot.getCompound("config").getBoolean("wireless"));
-        hint(button(156,198,82,18,tr("apply"),this::applyQuick).accent(ready?SELECTED:0),
-              !config.wireless && !snapshot.getCompound("config").getBoolean("wireless")?quickText("select"):
-                    quickFace==null && !heat?quickText("select_face"):tr("apply")).active=ready;
+        button(156,198,82,18,tr("apply"),this::applyQuick).accent(dirty?SELECTED:0).active=dirty;
     }
 
     private void updateRecommendation() {
         var row=picker.suggestion();
-        var title=config.wireless?quickText("disconnect"):row!=null?
-              quickText("join",row.getString("name"),ChannelPicker.peer(row)):quickText("channels");
-        recommend.setMessage(compact(title,222));
+        var title=!config.wireless && row!=null?quickText("join",row.getString("name"),ChannelPicker.peer(row))
+              :config.wireless?quickText("flow",Component.literal(config.frequency),targetName(side)):quickText("channels");
+        if(config.wireless && (quickMode==1 || quickMode==2))title=quickText("flow",targetName(side),Component.literal(config.frequency));
+        if(config.wireless && (heat || quickMode<1 || quickMode>3))title=heat?tr("thermal"):neighbor(side);
+        recommend.setMessage(compact(config.wireless?dirty?quickText("channels"):tr("directory"):title,106));
         hint(recommend,title);
+        refreshRadioStatus();
     }
 
     private void applyQuick() {
         var saved=snapshot.getCompound("config");
         boolean switchChannel=config.wireless!=saved.getBoolean("wireless") ||
               config.wireless && !config.frequency.equals(saved.getString("frequency"));
-        if(config.wireless && !heat && (quickFace==null || !usable(quickFace))) {
+        if(switchChannel && config.wireless && !heat && config.enabled && java.util.Arrays.stream(SIDES).noneMatch(d->{
+            int mode=config.ports[d.ordinal()].mode;
+            return mode>0 && mode<4 && usable(d);
+        })) {
             message=quickText("select_face");
             return;
         }
@@ -868,7 +979,7 @@ public final class GuiPipeline extends Screen {
             message=quickText("review_rules");
             return;
         }
-        if(saved.getBoolean("wireless") || previousMode!=0 && staged || !config.rules.isEmpty())go(Page.VERIFY);
+        if((switchChannel && saved.getBoolean("wireless")) || !config.rules.isEmpty())go(Page.VERIFY);
         else send("apply");
     }
 
@@ -876,16 +987,19 @@ public final class GuiPipeline extends Screen {
         var old=PipeConfig.read(snapshot.getCompound("config"));
         display(8,32,230,()->quickText("flow",old.wireless?old.frequency:quickText("none"),
               config.wireless?config.frequency:quickText("disconnect")));
-        if(!heat && staged) {
-            display(8,55,230,()->targetName(quickFace));
-            display(8,77,230,()->quickText("flow",tr("mode."+previousMode),tr("mode."+quickMode)));
-        }
         var affected=new java.util.StringJoiner(", ");
-        for(Direction d:SIDES) {
+        int y=70;
+        for (Direction d:SIDES) {
             int mode=config.ports[d.ordinal()].mode;
-            if(mode>0 && mode<4)affected.add(side(d).getString());
+            int prior=old.ports[d.ordinal()].mode;
+            if (mode>0 && mode<4 || prior>0 && prior<4)affected.add(side(d).getString());
+            if (mode!=prior) {
+                var delta=side(d).copy().append("   ").append(quickText("flow",tr("mode."+prior),tr("mode."+mode)));
+                label(12,y,222,delta);
+                y+=14;
+            }
         }
-        paragraph(10,105,225,4,()->quickText("shared",affected.length()==0?"—":affected.toString()));
+        if(affected.length()>0)display(8,52,230,()->RadioDrawing.text("faces",affected.toString()));
         button(8,198,110,18,quickText("cancel"),()->go(Page.WIRELESS));
         button(122,198,116,18,quickText("confirm"),()->send("apply"));
     }
@@ -997,12 +1111,17 @@ public final class GuiPipeline extends Screen {
     }
 
     @Override public boolean keyPressed(int key,int scan,int modifiers) {
+        if (page==Page.DIRECTORY && browser.editor!=null && (key==org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER ||
+              key==org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER || key==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE)) {
+            browser.finishLabel(key!=org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE,this::rebuildWidgets);
+            return true;
+        }
         if(page==Page.PICK && (key==org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key==org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)
               && getFocused() instanceof EditBox && use.active) {
             chooseFrequency(picker.prefix);
             return true;
         }
-        if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (page==Page.VERIFY || page==Page.PICK)) {
+        if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (page==Page.VERIFY || page==Page.PICK || page==Page.DIRECTORY)) {
             go(Page.WIRELESS);
             return true;
         }
@@ -1016,7 +1135,7 @@ public final class GuiPipeline extends Screen {
             return true;
         }
         if (page==Page.DIRECTORY && dy!=0) {
-            browser.scroll(dy>0?-1:1);
+            browser.scroll(mx<left+113,dy>0?-1:1);
             return true;
         }
         return super.mouseScrolled(mx,my,dx,dy);
@@ -1046,7 +1165,9 @@ public final class GuiPipeline extends Screen {
     }
 
     public Rect2i bounds(int scaledWidth, int scaledHeight) {
-        return new Rect2i((scaledWidth - WIDTH) / 2 - 25, (scaledHeight - HEIGHT) / 2, WIDTH + 50, HEIGHT);
+        // JEI may cache this area across page changes. Reserve the dock and centered rule editor.
+        int center=(scaledWidth-WIDTH)/2, dock=Math.min(center,34);
+        return new Rect2i(dock-25,(scaledHeight-HEIGHT)/2,WIDTH+50+center-dock,HEIGHT);
     }
 
     public Rect2i sampleArea(Object value) {

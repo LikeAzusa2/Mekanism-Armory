@@ -96,8 +96,7 @@ public final class ArmoryStructureBuilder {
         }
         int centre = kind.sizeX / 2;
         put(result, kind, anchor, forward, new BlockPos(centre, 1, 0),
-              parts.get(StructurePart.CONTROLLER).block.get().defaultBlockState()
-                    .setValue(BlockStateProperties.FACING, forward.getOpposite()), null);
+              parts.get(StructurePart.CASING).block.get().defaultBlockState(), null);
         port(result, kind, anchor, forward, centre - 2, 1, ArmoryPortMode.ENERGY_INPUT);
         port(result, kind, anchor, forward, centre - 1, 1, ArmoryPortMode.PRIMARY_INPUT);
         if (kind != MegastructureKind.SYNTHESIS) port(result, kind, anchor, forward, centre + 1, 1, ArmoryPortMode.SECONDARY_INPUT);

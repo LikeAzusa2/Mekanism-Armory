@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "mekanismarmory:singularity_energy_cube"
+    },
+    "C": {
+      "item": "mekanismarmory:singularity_control_circuit"
+    },
+    "P": {
+      "item": "mekanismarmory:phase_induction_provider"
+    }
+  },
+  "pattern": [
+    "CPC",
+    "P#P",
+    "CPC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mekanismarmory:singularity_induction_provider"
+  }
+}

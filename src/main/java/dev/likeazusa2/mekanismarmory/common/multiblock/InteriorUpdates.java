@@ -36,6 +36,12 @@ public final class InteriorUpdates {
         }
     }
 
+    public @Nullable Tower towerShell(BlockPos pos) {
+        var list = towers.get(ChunkPos.asLong(pos));
+        if (list != null) for (Tower owner : list) if (owner.covers(pos)) return owner;
+        return null;
+    }
+
     public @Nullable Tower towerAt(BlockPos pos) {
         var list = towers.get(ChunkPos.asLong(pos));
         if (list != null) for (Tower tower : list) if (tower.owns(pos)) return tower;
@@ -57,6 +63,12 @@ public final class InteriorUpdates {
         }
     }
 
+    public @Nullable Cell cellShell(BlockPos pos) {
+        var list = cells.get(ChunkPos.asLong(pos));
+        if (list != null) for (Cell owner : list) if (owner.covers(pos)) return owner;
+        return null;
+    }
+
     public @Nullable Cell cellAt(BlockPos pos) {
         var list = cells.get(ChunkPos.asLong(pos));
         if (list != null) for (Cell cell : list) if (cell.owns(pos)) return cell;
@@ -76,6 +88,12 @@ public final class InteriorUpdates {
                 }
             }
         }
+    }
+
+    public @Nullable Rotor rotorShell(BlockPos pos) {
+        var list = rotors.get(ChunkPos.asLong(pos));
+        if (list != null) for (Rotor owner : list) if (owner.covers(pos)) return owner;
+        return null;
     }
 
     public @Nullable Rotor rotorAt(BlockPos pos) {
@@ -115,7 +133,14 @@ public final class InteriorUpdates {
         }
     }
 
+    public void recheck(BlockPos pos) { assembly.request(pos); }
+
+    final ProcessingCasing.Assembly assembly = new ProcessingCasing.Assembly();
+
     public void changed(ServerLevel level, BlockPos pos, BlockState before, BlockState after) {
+        if (!before.is(after.getBlock()) || after.hasProperty(BlockStateProperties.HORIZONTAL_AXIS) && before != after) {
+            assembly.changed(pos, after);
+        }
         if (!rotors.isEmpty() && before != after) {
             var list = rotors.get(ChunkPos.asLong(pos));
             if (list != null) for (Rotor rotor : list) rotor.changed(pos, before, after);

@@ -8,12 +8,14 @@ import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockData;
 import dev.likeazusa2.mekanismarmory.common.multiblock.CoronaGenerator;
 import dev.likeazusa2.mekanismarmory.common.multiblock.CoronaTracks;
+import dev.likeazusa2.mekanismarmory.common.multiblock.StructurePart;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -26,16 +28,24 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /** The controller submits one instance. All frames share the same strips and analytic stellar envelope. */
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT)
 public final class CoronaField {
-    static final RenderType TYPE = RenderType.create("armory_corona", DefaultVertexFormat.POSITION_TEX_COLOR,
-          VertexFormat.Mode.QUADS, 65_536, false, false, RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(IndustrialFieldMaterial::coronaShader))
-                .setTextureState(new RenderStateShard.TextureStateShard(
-                      MekanismArmory.id("textures/effect/corona_plasma.png"), true, false))
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST).setCullState(RenderStateShard.NO_CULL)
-                .setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(false));
+    // Only the analytic photosphere writes depth. Transparent rays and the outer glow must not
+    // occlude glass or weather in the empty corners of the enclosing mesh.
+    static final RenderType SURFACE = layer("armory_photosphere", true);
+    static final RenderType TYPE = layer("armory_corona", false);
 
-    private record Field(Vec3 center, double distanceSq, boolean rotated, float level, float ignition) {}
+    private static RenderType layer(String name, boolean solid) {
+        return RenderType.create(name, DefaultVertexFormat.POSITION_TEX_COLOR,
+              VertexFormat.Mode.QUADS, solid ? 4096 : 65_536, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(IndustrialFieldMaterial::coronaShader))
+                    .setTextureState(new RenderStateShard.TextureStateShard(
+                          MekanismArmory.id("textures/effect/corona_plasma.png"), true, false))
+                    .setTransparencyState(solid ? RenderStateShard.NO_TRANSPARENCY : RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST).setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(solid ? RenderStateShard.COLOR_DEPTH_WRITE : RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false));
+    }
+
+    private record Field(Vec3 center, double distanceSq, boolean rotated, boolean reverseBridge, float level, float ignition) {}
     // Style and detail are bytes. The other color channels carry per-instance load and ignition progress.
     private record Vertex(float x, float y, float z, float u, float v, int style, int detail) {}
     private static final List<Field> PENDING = new ArrayList<>();
@@ -44,7 +54,8 @@ public final class CoronaField {
     private static final Vertex[] BEAMS = beams();
     private static final Vertex[] ORBITS = orbits(80);
     private static final Vertex[] DISTANT_ORBITS = orbits(32);
-    private static final Vertex[] STAR = star();
+    private static final Vertex[] STAR = star(19);
+    private static final Vertex[] HALO = star(22);
     private static final Vertex[] PROMINENCES = prominences(14);
     private static final Vertex[] DISTANT_PROMINENCES = prominences(7);
     private static float fogStart, fogEnd;
@@ -57,8 +68,9 @@ public final class CoronaField {
             for (int x = -10; x <= 10; x++) {
                 int mask = CoronaTracks.ringMask(x, h);
                 if (mask == 0) continue;
-                // The inlay fills from the foot of each ring up both sides of the arch.
-                int phase = (int) Math.round(Math.atan2(Math.abs(x), -h) / Math.PI * 255);
+                // Each stepped half-ring is 40 blocks long. Bit 6 reverses local U on westbound runs.
+                int phase = h <= 0 ? 10 + h + Math.abs(x) : 30 + h - Math.abs(x);
+                if ((x < 0) != (h > 0)) phase |= 64;
                 // The diagonal bridges cover the inner track faces at the four corners.
                 panel(vertices, x, h, -3, Direction.NORTH, mask, phase);
                 panel(vertices, x, h, 3, Direction.SOUTH, mask, phase);
@@ -68,7 +80,43 @@ public final class CoronaField {
                 }
             }
         }
+        bridges(vertices);
         return vertices.toArray(Vertex[]::new);
+    }
+
+    // Bake a single narrow strip along each uninterrupted exposed face of a bridge. The local
+    // depth coordinate runs between the two rings even after the whole generator is rotated.
+    private static void bridges(List<Vertex> vertices) {
+        Direction[] sides = {Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN};
+        for (int x = -9; x <= 9; ++x) {
+            for (int h = -9; h <= 9; ++h) {
+                int y = h + CoronaGenerator.CENTER_Y;
+                // A one-block pole support has no longitudinal CTM connection or painted stripe.
+                if (CoronaGenerator.role(x, y, 1) != StructurePart.ENERGY_BRIDGE) continue;
+                for (Direction face : sides) {
+                    int dx = face.getStepX(), dy = face.getStepY();
+                    int start = -3;
+                    for (int z = -2; z <= 3; ++z) {
+                        var adjacent = CoronaGenerator.role(x + dx, y + dy, z);
+                        if (CoronaGenerator.role(x, y, z) == StructurePart.ENERGY_BRIDGE
+                              && (adjacent == null || adjacent == StructurePart.GLASS)) {
+                            if (start == -3) start = z;
+                        } else if (start != -3) {
+                            // End tiles reserve six of their sixteen pixels for the metal cap.
+                            float first = start - .5F + (start == -2 ? .375F : 0);
+                            float last = z - .5F - (z == 3 ? .375F : 0);
+                            for (int i = 0; i < 4; ++i) {
+                                float depth = i < 2 ? first : last;
+                                float across = (i == 0 || i == 3) ? -.125F : .125F;
+                                vertices.add(new Vertex(x + dx * .503F + dy * across, h + dy * .503F + dx * across,
+                                      depth, depth, across, 23, 0));
+                            }
+                            start = -3;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static void panel(List<Vertex> vertices, int x, int y, int z, Direction face, int style, int detail) {
@@ -109,7 +157,8 @@ public final class CoronaField {
                     float u = (i + (corner == 0 || corner == 3 ? 0 : 1)) / (float) segments;
                     float v = corner < 2 ? -1 : 1;
                     double a = u * 2 * Math.PI;
-                    double radius = (ring == 0 ? 3.42 : 4.5) + .16 * v;
+                    // Keep both orbits just outside the 4.8875-block photosphere.
+                    double radius = (ring == 0 ? 5.066 : 5.2955) + .098 * v;
                     vertices.add(new Vertex((float) (radius * Math.cos(a)), (float) (radius * Math.sin(a)),
                           (float) ((ring == 0 ? .17 : -.23) * Math.sin(a)), u, v, 18, ring));
                 }
@@ -136,7 +185,7 @@ public final class CoronaField {
         return vertices.toArray(Vertex[]::new);
     }
 
-    private static Vertex[] star() {
+    private static Vertex[] star(int style) {
         List<Vertex> vertices = new ArrayList<>(24);
         // A convex, outward-wound hull. The fragment shader evaluates only the exit faces, so it also
         // works when the camera is inside. The three low bits identify each corner in world axes.
@@ -147,13 +196,13 @@ public final class CoronaField {
             for (int i = 0; i < 4; i++) {
                 Vec3 p = n.add(u.scale(i == 0 || i == 3 ? -1 : 1)).add(v.scale(i < 2 ? -1 : 1));
                 int corner = (p.x > 0 ? 1 : 0) + (p.y > 0 ? 2 : 0) + (p.z > 0 ? 4 : 0);
-                vertices.add(new Vertex((float) p.x * 4, (float) p.y * 4, (float) p.z * 4, 0, 0, 19, corner));
+                vertices.add(new Vertex((float) p.x * 4, (float) p.y * 4, (float) p.z * 4, 0, 0, style, corner));
             }
         }
         return vertices.toArray(Vertex[]::new);
     }
 
-    static void submit(ArmoryMultiblockData data, float intensity) {
+    static void submit(ArmoryMultiblockData data, BlockPos controller, float intensity, float ignition) {
         if (IndustrialFieldMaterial.coronaShader() == null) return;
         var min = data.getMinPos();
         var max = data.getMaxPos();
@@ -164,8 +213,10 @@ public final class CoronaField {
         fogStart = RenderSystem.getShaderFogStart();
         fogEnd = RenderSystem.getShaderFogEnd();
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        float ignition = (float) data.ignitionTicks / ArmoryMultiblockData.CORONA_IGNITION_TICKS;
-        PENDING.add(new Field(center, center.distanceToSqr(camera), data.rotated, intensity, ignition));
+        // The mesh's +Z is world +Z or, after a quarter turn, world -X. Start every bridge
+        // on the controller ring even when the same bounds are built from the opposite end.
+        boolean reverseBridge = data.rotated ? controller.getX() < center.x : controller.getZ() > center.z;
+        PENDING.add(new Field(center, center.distanceToSqr(camera), data.rotated, reverseBridge, intensity, ignition));
     }
 
     @SubscribeEvent
@@ -197,6 +248,15 @@ public final class CoronaField {
             RenderSystem.setShaderFogStart(fogStart);
             RenderSystem.setShaderFogEnd(fogEnd);
             if (PENDING.size() > 1) PENDING.sort(FAR_FIRST);
+            if (!LATE_COMPOSITE) {
+                VertexConsumer surface = null;
+                for (var field : PENDING) {
+                    if (field.ignition <= .45F) continue;
+                    if (surface == null) surface = buffers.getBuffer(SURFACE);
+                    draw(surface, field.center.subtract(event.getCamera().getPosition()), field, STAR, 1);
+                }
+                if (surface != null) buffers.endBatch(SURFACE);
+            }
             var out = buffers.getBuffer(TYPE);
             for (var field : PENDING) {
                 Vec3 offset = field.center.subtract(event.getCamera().getPosition());
@@ -207,7 +267,10 @@ public final class CoronaField {
                 }
                 if (field.ignition > .45F) {
                     draw(out, offset, field, field.distanceSq < 42 * 42 ? ORBITS : DISTANT_ORBITS, 1);
-                    draw(out, offset, field, STAR, 1);
+                    // Iris has already composited world translucency. Its final framebuffer may not
+                    // retain our depth writes, so cover the beams in draw order with the solid disk.
+                    if (LATE_COMPOSITE) draw(out, offset, field, STAR, 1);
+                    draw(out, offset, field, HALO, 1);
                     if (field.distanceSq < 54 * 54 && field.ignition > .6F) {
                         draw(out, offset, field, field.distanceSq < 28 * 28 ? PROMINENCES : DISTANT_PROMINENCES, 1);
                     }
@@ -229,13 +292,17 @@ public final class CoronaField {
     private static void draw(VertexConsumer out, Vec3 offset, Field field, Vertex[] mesh, float fade) {
         int power = Math.round(255 * field.level * fade);
         int ignition = Math.round(255 * field.ignition);
-        boolean rotate = field.rotated && mesh != STAR;
+        // The two UV floats on the sphere hull are unused by its analytic mapping. Keep
+        // sub-tick precision here instead of visibly quantizing radius to an eight-bit channel.
+        boolean sphere = mesh == STAR || mesh == HALO;
+        boolean rotate = field.rotated && !sphere;
         for (Vertex vertex : mesh) {
             float x = rotate ? -vertex.z : vertex.x;
             float z = rotate ? vertex.x : vertex.z;
+            float u = vertex.style == 23 && field.reverseBridge ? -vertex.u : vertex.u;
             out.addVertex((float) offset.x + x, (float) offset.y + vertex.y, (float) offset.z + z)
-                  .setUv(vertex.u, vertex.v).setColor(vertex.style, power, ignition,
-                        vertex.detail | (rotate && (vertex.style == 17 || vertex.style >= 20) ? 128 : 0));
+                  .setUv(sphere ? field.ignition : u, sphere ? field.level : vertex.v).setColor(vertex.style, power, ignition,
+                        vertex.detail | (rotate && (vertex.style == 17 || vertex.style == 20 || vertex.style == 21) ? 128 : 0));
         }
     }
 }

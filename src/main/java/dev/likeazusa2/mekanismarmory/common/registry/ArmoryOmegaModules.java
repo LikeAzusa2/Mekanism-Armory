@@ -175,9 +175,10 @@ public final class ArmoryOmegaModules {
      * @param key    numeric config path
      */
     public static double number(@Nullable LivingEntity entity, OmegaModule.Kind kind, String key) {
-        kind.requireNumericKey(key);
         IModule<OmegaModule> module = installed(entity, kind);
-        return module != null && module.isEnabled() ? module.getCustomInstance().number(key) : 0.0D;
+        if (module != null && module.isEnabled()) return module.getCustomInstance().number(key);
+        kind.requireNumericKey(key);
+        return 0.0D;
     }
 
     /**
@@ -196,9 +197,10 @@ public final class ArmoryOmegaModules {
      * @param key    boolean config path
      */
     public static boolean flag(@Nullable LivingEntity entity, OmegaModule.Kind kind, String key) {
-        kind.requireBooleanKey(key);
         IModule<OmegaModule> module = installed(entity, kind);
-        return module != null && module.isEnabled() && module.getCustomInstance().flag(key);
+        if (module != null && module.isEnabled()) return module.getCustomInstance().flag(key);
+        kind.requireBooleanKey(key);
+        return false;
     }
 
     /**
