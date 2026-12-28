@@ -79,6 +79,10 @@ public final class PackSupply {
         var left = original.copy();
         PackStock.insert(pack, left);
         int amount = original.getCount() - left.getCount();
+        if (amount > 0) {
+            dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(p, "ch1_ammo_packs");
+            new dev.likeazusa2.mekanismarmory.common.codex.CodexProgress(p).discover("ch2_ammo_craft");
+        }
         p.awardStat(Stats.ITEM_PICKED_UP.get(original.getItem()), amount);
         p.getInventory().setChanged();
         if (left.isEmpty()) {
@@ -100,6 +104,7 @@ public final class PackSupply {
     }
 
     public static void shot(ServerPlayer player, ItemStack weapon, GunMode mode) {
+        dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(player, mode == null ? "ch2_pistol" : "ch2_rifle");
         if (mode == GunMode.LASER || mode != null && GunState.getMode(weapon) != mode) return;
         replenish(player, weapon, Ammo.selected(weapon));
     }

@@ -55,6 +55,19 @@ final class Wireless {
         final Map<Scope,Routes> byScope = new HashMap<>();
         long version, neighborVersion;
         long heatTick = Long.MIN_VALUE;
+        private int nextProof;
+
+        // A channel can have thousands of members; confirm a successful transaction once per channel, not per endpoint.
+        void delivered(MinecraftServer server, int tick) {
+            if (tick < nextProof) return;
+            var owner = server.getPlayerList().getPlayer(key.owner);
+            if (owner == null) {
+                nextProof = tick + 200;
+                return;
+            }
+            nextProof = Integer.MAX_VALUE;
+            dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(owner, "ch3_wireless");
+        }
 
         void invalidate() {
             version++;
@@ -222,7 +235,9 @@ final class Wireless {
         a.buffer.setHeat(a.buffer.getHeat()-transfer);
         b.buffer.setHeat(b.buffer.getHeat()+transfer);
         int now=a.getLevel().getServer().getTickCount();
-        PipeState.find(a.getTransmitterTile()).recordHeat(now,Math.abs(transfer));
+        var sender = PipeState.find(a.getTransmitterTile());
+        sender.recordHeat(now,Math.abs(transfer));
+        if (sender.channel != null) sender.channel.delivered(a.getLevel().getServer(), now);
         PipeState.find(b.getTransmitterTile()).recordHeat(now,Math.abs(transfer));
     }
 }

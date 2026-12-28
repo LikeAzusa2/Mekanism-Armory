@@ -22,5 +22,6 @@ public final class OmegaAbilityKeyMappings {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(OmegaAbilityInput.FOLD_KEY);
+        event.register(dev.likeazusa2.mekanismarmory.client.horizon.HorizonRecall.KEY);
     }
 }

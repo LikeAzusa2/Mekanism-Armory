@@ -79,6 +79,17 @@ public final class ArmoryStructureBuilder {
         return new Result(true, "built", lunar && kind == MegastructureKind.CONDENSER ? anchor.relative(forward, 3) : anchor.above());
     }
 
+    /** Read-only shell template, including the same maintenance access, ports and inward-facing coils as the builder. */
+    public static void preview(MegastructureKind kind, Direction forward, boolean full,
+          java.util.function.BiConsumer<BlockPos, BlockState> output) {
+        if (kind == MegastructureKind.CORONA || !forward.getAxis().isHorizontal()) throw new IllegalArgumentException();
+        for (var placement : plan(kind, BlockPos.ZERO, forward).values()) {
+            output.accept(placement.pos, full && placement.focusSlot
+                  ? ArmoryMegastructures.family(kind).get(StructurePart.FOCUS_COIL).block.get().defaultBlockState()
+                  : placement.state);
+        }
+    }
+
     private static Map<BlockPos, Placement> plan(MegastructureKind kind, BlockPos anchor, Direction forward) {
         var parts = ArmoryMegastructures.family(kind);
         Map<BlockPos, Placement> result = new LinkedHashMap<>();

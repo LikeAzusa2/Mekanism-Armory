@@ -80,6 +80,7 @@ public final class ArmoryCreativeTabs {
               dev.likeazusa2.mekanismarmory.common.pack.AmmoPack.ITEMS.forEach(pack -> output.accept(pack.asStack()));
 
               // Tools and crafting materials.
+              output.accept(ArmoryItems.FIELD_CODEX.asStack());
               output.accept(ArmoryItems.MULTIBLOCK_BUILDER.asStack());
               output.accept(ArmoryIndustryItems.WIRELESS_LINKER.asStack());
               ArmoryIndustryItems.MATERIALS.forEach(material -> output.accept(material.asStack()));
@@ -108,6 +109,7 @@ public final class ArmoryCreativeTabs {
               dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Distillation.display(output);
               dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.Electrolysis.display(output);
               dev.likeazusa2.mekanismarmory.common.multiblock.rotary.PhaseRotary.display(output);
+              dev.likeazusa2.mekanismarmory.common.horizon.HorizonBlocks.display(output);
 
               // Tiered blocks, grouped by function.
               dev.likeazusa2.mekanismarmory.common.factory.ArmoryFactories.display(output);

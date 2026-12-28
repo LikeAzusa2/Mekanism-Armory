@@ -304,6 +304,7 @@ public final class FactoryRadio {
                 end.state().count(end.side().ordinal(),moved,false);
                 end.state().countWireless(tick,moved);
                 state.countWireless(tick,moved);
+                if (state.channel != null) state.channel.delivered(host.getLevel().getServer(), tick);
                 next[slot]=routes.nextReceiver=(start+i+1)%n;
                 return (int)moved;
             }

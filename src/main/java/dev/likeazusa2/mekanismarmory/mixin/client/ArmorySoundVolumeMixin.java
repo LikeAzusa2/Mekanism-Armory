@@ -17,6 +17,7 @@ abstract class ArmorySoundVolumeMixin {
           require = 2)
     private float armory$localVolume(float volume, SoundInstance sound) {
         ResourceLocation id = sound.getLocation();
+        volume *= dev.likeazusa2.mekanismarmory.client.horizon.HorizonClient.gain(id);
         return MekanismArmory.MOD_ID.equals(id.getNamespace()) ? volume * ArmoryAudio.gain(id.getPath()) : volume;
     }
 }

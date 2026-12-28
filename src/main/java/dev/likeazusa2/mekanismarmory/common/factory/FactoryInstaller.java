@@ -126,6 +126,7 @@ public final class FactoryInstaller extends Item {
             return InteractionResult.FAIL;
         }
         if (!player.isCreative()) context.getItemInHand().shrink(1);
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.upgraded(server, storage);
         return InteractionResult.CONSUME;
     }
 

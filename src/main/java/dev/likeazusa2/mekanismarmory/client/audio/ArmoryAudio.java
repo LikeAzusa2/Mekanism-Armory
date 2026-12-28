@@ -16,6 +16,7 @@ public final class ArmoryAudio {
     private static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue LIQUID_GLASS;
     public static final ModConfigSpec.BooleanValue LUNAR_LENSING;
+    private static final ModConfigSpec.BooleanValue FLAT_CODEX;
     private static volatile int[] preview;
 
     static {
@@ -29,12 +30,24 @@ public final class ArmoryAudio {
               .define("rendering.liquidGlass", true);
         LUNAR_LENSING = builder.comment("Bend the world around an active Lunar Array within 56 blocks.")
               .define("rendering.lunarLensing", true);
+        FLAT_CODEX = builder.comment("Use the field terminal without hands or mechanical recoil.")
+              .define("rendering.flatFieldCodex", false);
         SPEC = builder.build();
     }
 
     public ArmoryAudio(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ArmorySoundScreen(parent));
+    }
+
+    public static boolean flatCodex() {
+        return SPEC.isLoaded() && FLAT_CODEX.get();
+    }
+
+    public static void toggleFlatCodex() {
+        if (!SPEC.isLoaded()) return;
+        FLAT_CODEX.set(!FLAT_CODEX.get());
+        SPEC.save();
     }
 
     public static float gain(String path) {

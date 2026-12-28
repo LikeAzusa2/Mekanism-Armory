@@ -24,6 +24,16 @@ public final class SniperPlayerPose {
     private static final Map<ModelPart, Vector3f> ORIGINAL_SCALES = new WeakHashMap<>();
     private SniperPlayerPose() { }
 
+    /** Native skin or equipped arm in tablet space. The palm pivots independently of the pointer. */
+    public static void renderTabletArm(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player,
+          PlayerModel<?> model, HumanoidArm side, Vector3f direction) {
+        Vector3f local = SniperNativeArms.handLocal(player, side);
+        Quaternionf rotation = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), direction.normalize());
+        Vector3f pivot = rotation.transform(local).negate();
+        SniperNativeArms.render(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, player, model, side,
+              new SniperNativeArms.Solution(pivot, rotation, 1, 1));
+    }
+
     public static void restoreNativeScales(PlayerModel<?> model) {
         for (ModelPart part : new ModelPart[]{model.rightArm,model.leftArm,model.rightSleeve,model.leftSleeve}) {
             Vector3f original = ORIGINAL_SCALES.remove(part);

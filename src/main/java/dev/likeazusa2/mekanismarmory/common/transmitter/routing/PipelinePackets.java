@@ -166,6 +166,7 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         String prefix=data.getString("prefix"),name=data.getString("details");
         if(tier<1 || prefix.length()>24 || name.length()>24 || LAST_PICKER.getOrDefault(player,now-1)==now)return;
         LAST_PICKER.put(player,now);
+        new dev.likeazusa2.mekanismarmory.common.codex.CodexProgress(player).discover("ch3_wireless");
         var result=name.isEmpty()?WirelessDirectory.choices(player.serverLevel(),pos,player.getUUID(),kind,tier,
               sending,prefix,data.getInt("page"),current):
               WirelessDirectory.page(player.getServer(),player.getUUID(),kind,name,data.getInt("page"));

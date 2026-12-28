@@ -79,6 +79,7 @@ public abstract class ProcessingController extends BlockEntity {
     public abstract boolean covers(BlockPos pos);
 
     protected abstract boolean processingVisual();
+    public final boolean processing() { return processingVisual(); }
 
     public final boolean muted() { return muted; }
 

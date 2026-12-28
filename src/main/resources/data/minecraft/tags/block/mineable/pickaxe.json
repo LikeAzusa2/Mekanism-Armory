@@ -387,6 +387,19 @@
     "mekanismarmory:phase_induction_cell",
     "mekanismarmory:phase_induction_provider",
     "mekanismarmory:singularity_induction_cell",
-    "mekanismarmory:singularity_induction_provider"
+    "mekanismarmory:singularity_induction_provider",
+    "mekanismarmory:starrock",
+    "mekanismarmory:deep_starrock",
+    "mekanismarmory:fractured_starrock",
+    "mekanismarmory:outpost_hull",
+    "mekanismarmory:outpost_frame",
+    "mekanismarmory:outpost_deck",
+    "mekanismarmory:outpost_glass",
+    "mekanismarmory:outpost_light_strip",
+    "mekanismarmory:outpost_stairs",
+    "mekanismarmory:outpost_slab",
+    "mekanismarmory:observation_terminal",
+    "mekanismarmory:emergency_return_beacon",
+    "mekanismarmory:return_beacon_pylon"
   ]
 }

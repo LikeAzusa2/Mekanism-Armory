@@ -137,7 +137,7 @@ public final class PipeState {
         total+=Math.min(Long.MAX_VALUE-total,amount);
     }
 
-    long throughput(int tick) {
+    public long throughput(int tick) {
         if (!config.wireless) return rate;
         int period=tick/20;
         return period==lastSample ? rate : period==lastSample+1 ? total : 0;

@@ -359,6 +359,7 @@ public abstract class ArmoryIndustryTile extends TileEntityConfigurableMachine {
             completing = false;
             resetJob();
         }
+        dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.completed(this);
     }
 
     public MachineEnergyContainer<ArmoryIndustryTile> getEnergyContainer() {

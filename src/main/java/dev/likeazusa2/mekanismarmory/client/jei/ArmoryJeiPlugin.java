@@ -63,6 +63,18 @@ import net.minecraft.world.item.crafting.RecipeManager;
 /** Loaded by JEI's client plugin discovery; common initialization never references this class. */
 @JeiPlugin
 public final class ArmoryJeiPlugin implements IModPlugin {
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
+        dev.likeazusa2.mekanismarmory.client.codex.CodexScreen.recipes = stack -> runtime.getRecipesGui().show(
+              runtime.getJeiHelpers().getFocusFactory().createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT,
+                    mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack));
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        dev.likeazusa2.mekanismarmory.client.codex.CodexScreen.recipes = null;
+    }
+
     public static final RecipeType<IndustryRecipeView> PRECISION = new RecipeType<>(
           MekanismArmory.id("precision_processor"), IndustryRecipeView.class);
     public static final RecipeType<IndustryRecipeView> ASSEMBLY = new RecipeType<>(

@@ -94,6 +94,7 @@ public final class AtomicEdgeItem extends ItemEnergized implements IModuleContai
                 }
             }
             ArmorySounds.at(level, target.getBoundingBox().getCenter(), ArmorySounds.EDGE_STRIKE, .36F);
+            if (attacker instanceof net.minecraft.server.level.ServerPlayer p) dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(p, "ch2_edge");
         }
         return true;
     }

@@ -299,6 +299,7 @@ public final class SniperActions {
                 dev.likeazusa2.mekanismarmory.common.omega.ability.OmegaAbilities.afterSuccessfulShot(player, session.stack, projectile.getUUID());
                 PackSupply.replenish(player, session.stack, spec.ammoType() == SniperAmmoType.NULLPOINT ? Ammo.PHASE : Ammo.STAR);
                 SniperFeedback.release(projectile, player);
+                dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(player, "ch2_sniper");
             }
         }
         return spawned;

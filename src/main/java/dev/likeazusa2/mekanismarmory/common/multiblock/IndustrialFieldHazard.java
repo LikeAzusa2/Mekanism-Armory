@@ -12,11 +12,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /** One spatial query per operating structure per pulse. No per-block tickers or client damage. */
-final class IndustrialFieldHazard {
+public final class IndustrialFieldHazard {
     private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
           MekanismArmory.id("industrial_field"));
     private static final int PERIOD = 2;
@@ -27,6 +28,17 @@ final class IndustrialFieldHazard {
 
     private final AABB interior;
     private final BlockPos lunarBase;
+    private ArmoryMultiblockData sourceArray;
+    private static final java.util.Map<IndustrialFieldHazard, ResourceKey<Level>> ACTIVE = new java.util.WeakHashMap<>();
+
+    public static boolean unsafe(ServerLevel level, AABB box) {
+        for (var entry : ACTIVE.entrySet()) {
+            IndustrialFieldHazard field = entry.getKey();
+            if (field != null && entry.getValue() == level.dimension() && field.nextPulse >= level.getGameTime() - 1
+                  && field.nextPulse <= level.getGameTime() + PERIOD && field.interior.intersects(box) && field.touches(box)) return true;
+        }
+        return false;
+    }
     private final BlockPos coronaCenter;
     private final boolean rotated;
     private long nextPulse = Long.MIN_VALUE;
@@ -42,6 +54,7 @@ final class IndustrialFieldHazard {
             interior = CoronaGenerator.fieldBounds(coronaCenter, rotated);
         } else if (data.kind == MegastructureKind.CONDENSER && data.getBounds().height() == LunarArray.HEIGHT) {
             coronaCenter = null;
+            sourceArray = data;
             lunarBase = min.offset(LunarArray.RADIUS, 0, LunarArray.RADIUS);
             interior = LunarArray.fieldBounds(lunarBase);
         } else {
@@ -83,6 +96,7 @@ final class IndustrialFieldHazard {
     void tick(ServerLevel level, long synthesisJoules) {
         long now = level.getGameTime();
         if (now < nextPulse) return;
+        if (nextPulse == Long.MIN_VALUE) ACTIVE.put(this, level.dimension());
         nextPulse = now + PERIOD;
         var contacts = level.getEntities((Entity) null, interior, this::exposed);
         if (contacts.isEmpty()) return;
@@ -98,6 +112,8 @@ final class IndustrialFieldHazard {
             Entity root = contact instanceof PartEntity<?> part ? part.getParent() : contact;
             if (lunarBase != null) {
                 // exposed() already checked the parent. Do not send a second lethal hit after a verdict.
+                if (root instanceof net.minecraft.server.level.ServerPlayer player
+                      && dev.likeazusa2.mekanismarmory.common.horizon.HorizonTransit.inPassage(player, sourceArray)) continue;
                 QuantumExecutionDeathLogic.executeLunarField(level, (LivingEntity) root);
             } else if (contact.hurt(source, damage) && coronaCenter != null) {
                 if (!root.fireImmune()) root.igniteForSeconds(BURN_SECONDS);
@@ -110,11 +126,15 @@ final class IndustrialFieldHazard {
         if (!(root instanceof LivingEntity living) || !living.isAlive() || living.isSpectator()
               || living instanceof ArmorStand || living instanceof Player player && player.isCreative()
               || contact == root && root.isMultipartEntity()) return false;
+        return touches(contact.getBoundingBox());
+    }
+
+    private boolean touches(AABB box) {
         if (channels != null) {
-            for (AABB channel : channels) if (channel.intersects(contact.getBoundingBox())) return true;
+            for (AABB channel : channels) if (channel.intersects(box)) return true;
             return false;
         }
-        if (coronaCenter != null) return CoronaGenerator.touchesField(coronaCenter, rotated, contact.getBoundingBox());
-        return lunarBase == null || LunarArray.touchesField(lunarBase, contact.getBoundingBox());
+        if (coronaCenter != null) return CoronaGenerator.touchesField(coronaCenter, rotated, box);
+        return lunarBase == null || LunarArray.touchesField(lunarBase, box);
     }
 }

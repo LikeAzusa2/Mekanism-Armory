@@ -1,0 +1,11 @@
+{
+  "type": "mekanismarmory:beyond_the_horizon",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "mekanismarmory:silent_wastes"
+    },
+    "settings": "mekanismarmory:beyond_the_horizon"
+  }
+}

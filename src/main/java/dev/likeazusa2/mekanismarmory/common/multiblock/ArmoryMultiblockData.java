@@ -18,6 +18,7 @@ import mekanism.common.util.CableUtils;
 import mekanism.common.util.ChemicalUtil;
 import mekanism.common.util.WorldUtils;
 import mekanism.generators.common.registries.GeneratorsChemicals;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -52,6 +53,12 @@ public final class ArmoryMultiblockData extends MultiblockData {
     net.minecraft.core.BlockPos shellMaster;
     public boolean rotated;
     private IndustrialFieldHazard hazard;
+    private HorizonGate gate;
+    private boolean stableHorizon;
+    private boolean paidFullBatch;
+    // A one-tick output pulse may fall between two observation samples.
+    private long lastOutput = Long.MIN_VALUE;
+    public boolean recentOutput(long tick) { return lastOutput >= tick - 10 && lastOutput <= tick; }
     private final List<EnergyOutputTarget> energyTargets = new ArrayList<>();
     private final List<CapabilityOutputTarget<IChemicalHandler>> chemicalTargets = new ArrayList<>();
 
@@ -95,12 +102,22 @@ public final class ArmoryMultiblockData extends MultiblockData {
         if (world.isClientSide || !isFormed()) return packet;
         int oldStatus = status; long oldEnergy = lastEnergy, oldProduced = lastProduced;
         lastEnergy = 0; lastProduced = 0;
+        paidFullBatch = false;
         if (!enabled) state(Status.DISABLED);
         else switch (kind) {
             case FUSION -> fusion();
             case SYNTHESIS -> synthesize();
             case CONDENSER -> condense();
             case CORONA -> generateCorona();
+        }
+        if (lastEnergy > 0 || lastProduced > 0) lastOutput = world.getGameTime();
+        if (lunar && world instanceof ServerLevel level) {
+            if (gate == null) gate = new HorizonGate(this, level);
+            gate.update(paidFullBatch);
+            if (stableHorizon != gate.open()) {
+                stableHorizon = gate.open();
+                packet = true;
+            }
         }
         if (kind == MegastructureKind.CORONA) {
             CoronaOutput output = (CoronaOutput) energy;
@@ -239,6 +256,7 @@ public final class ArmoryMultiblockData extends MultiblockData {
         secondaryTank.shrinkStack(50 * units, Action.EXECUTE);
         energy.extract(cost, Action.EXECUTE, AutomationType.INTERNAL);
         lastEnergy = -cost;
+        paidFullBatch = lanes == LUNAR_MAX_PARALLEL;
         if (next == total) {
             outputTank.insert(ArmoryChemicals.DARK_MATTER.asStack(lanes), Action.EXECUTE, AutomationType.INTERNAL);
             lastProduced += lanes;
@@ -250,6 +268,14 @@ public final class ArmoryMultiblockData extends MultiblockData {
         }
         state(Status.RUNNING);
         markDirty();
+    }
+
+    public boolean horizonOpen() {
+        return gate == null ? stableHorizon : gate.open();
+    }
+
+    public boolean isMaintenanceDeck(BlockPos floor) {
+        return lunar && floor.getY() == getMinPos().getY() && locations.contains(floor);
     }
 
     public boolean operating() {
@@ -277,12 +303,15 @@ public final class ArmoryMultiblockData extends MultiblockData {
         }
     }
 
-    public void setEnabled(boolean value) { if (enabled != value) { enabled = value; markDirty(); } }
+    public void setEnabled(boolean value) { if (enabled != value) { enabled = value; if (!value && gate != null) gate.close(); markDirty(); } }
     @Override public void remove(Level world, mekanism.common.lib.multiblock.Structure oldStructure) {
         // Native invalidation clears inventoryID before its end-of-tick cache flush. Preserve same-tick transfers and paid work first.
         if (!world.isClientSide && inventoryID != null) {
             dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures.family(kind).manager.handleDirtyMultiblock(this);
         }
+        if (gate != null) gate.close();
+        gate = null;
+        stableHorizon = false;
         hazard = null;
         super.remove(world, oldStructure);
     }
@@ -296,6 +325,7 @@ public final class ArmoryMultiblockData extends MultiblockData {
     @Override public void writeUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
         super.writeUpdateTag(tag, provider); tag.putInt("armory_status", status); tag.putLong("armory_power", lastEnergy);
         tag.putBoolean("armory_muted", muted);
+        if (lunar) tag.putBoolean("armory_horizon", stableHorizon);
         if (kind == MegastructureKind.SYNTHESIS) tag.putLong("armory_coils", focusCoils);
         tag.putBoolean("armory_rotated", rotated); tag.putInt("armory_ignition", ignitionTicks);
     }
@@ -303,6 +333,7 @@ public final class ArmoryMultiblockData extends MultiblockData {
         super.readUpdateTag(tag, provider); status = tag.getInt("armory_status"); lastEnergy = tag.getLong("armory_power");
         lunar = kind == MegastructureKind.CONDENSER && getBounds() != null && getBounds().height() == LunarArray.HEIGHT;
         muted = tag.getBoolean("armory_muted");
+        stableHorizon = lunar && tag.getBoolean("armory_horizon");
         if (kind == MegastructureKind.SYNTHESIS) focusCoils = tag.getLong("armory_coils") & SynthesisCoils.FULL;
         rotated = tag.getBoolean("armory_rotated"); ignitionTicks = tag.getInt("armory_ignition");
     }

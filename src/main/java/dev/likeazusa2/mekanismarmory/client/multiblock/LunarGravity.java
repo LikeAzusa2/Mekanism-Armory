@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.client.audio.ArmoryAudio;
+import dev.likeazusa2.mekanismarmory.client.horizon.HorizonClient;
 import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.client.Minecraft;
@@ -89,7 +90,7 @@ public final class LunarGravity {
                 poses.pushPose();
                 poses.translate(offset.x, offset.y, offset.z);
                 LunarStreams.draw(poses, buffers, f.local, f.charge, d2);
-                LunarField.draw(poses, buffers, f.time, f.charge);
+                LunarField.draw(poses, buffers, f.time, f.charge, HorizonClient.approach(f.center));
                 poses.popPose();
                 if (warp && d2 < 56 * 56 && d2 > 4 && f.charge > .22F) {
                     include(target, view, projection, offset);

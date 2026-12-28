@@ -112,6 +112,7 @@ public final class VectorFoldAbility {
      * @return {@code true} if the player really teleported (and paid)
      */
     public static boolean fold(ServerPlayer player) {
+        if (dev.likeazusa2.mekanismarmory.common.horizon.HorizonTransit.pulling(player)) return false;
         if (player == null || !(player.level() instanceof ServerLevel level)) {
             return false;
         }

@@ -48,10 +48,12 @@ public final class MekanismArmory {
         ArmorySniperItems.register();
         ArmoryPistolItems.register();
         ArmorySniperEntities.register(modBus);
+        dev.likeazusa2.mekanismarmory.common.codex.CodexProgress.register(modBus);
         ArmoryIndustryItems.register();
         dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules.register();
         dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaItems.register();
         ArmoryIndustryRegistration.register(modBus);
+        dev.likeazusa2.mekanismarmory.common.horizon.HorizonBlocks.register(modBus);
         dev.likeazusa2.mekanismarmory.common.factory.ArmoryFactories.register(modBus);
         dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines.register(modBus, container);
         dev.likeazusa2.mekanismarmory.common.tank.ArmoryTanks.register(modBus);

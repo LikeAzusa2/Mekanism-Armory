@@ -818,5 +818,17 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "horizon.enter": {
+    "subtitle": "subtitles.mekanismarmory.horizon.enter",
+    "sounds": [{"name": "mekanismarmory:horizon/enter"}]
+  },
+  "horizon.return": {
+    "subtitle": "subtitles.mekanismarmory.horizon.return",
+    "sounds": [{"name": "mekanismarmory:horizon/return"}]
+  },
+  "horizon.land": {
+    "subtitle": "subtitles.mekanismarmory.horizon.land",
+    "sounds": [{"name": "mekanismarmory:horizon/land"}]
   }
 }

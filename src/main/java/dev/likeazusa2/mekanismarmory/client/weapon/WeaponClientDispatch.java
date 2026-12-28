@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.client.weapon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.likeazusa2.mekanismarmory.client.codex.CodexHands;
 import dev.likeazusa2.mekanismarmory.client.gun.MekaRifleArmPose;
 import dev.likeazusa2.mekanismarmory.client.gun.MekaRifleFirstPersonArms;
 import dev.likeazusa2.mekanismarmory.client.pistol.PistolClient;
@@ -87,12 +88,14 @@ public final class WeaponClientDispatch {
         SniperPlayerPose.restoreNativeScales(model);
     }
     public static void posePlayerModel(PlayerModel<?> model, AbstractClientPlayer player) {
+        if (CodexHands.pose(model, player)) return;
         Client client = forStack(player.getMainHandItem());
         if (client != null) client.pose(model,player);
     }
 
     public static boolean drawHeld(PlayerModel<?> model, AbstractClientPlayer player, ItemStack stack, HumanoidArm hand,
                                    ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (CodexHands.drawHeld(model, player, stack, hand, pose, buffers, light)) return true;
         Client client = forStack(player.getMainHandItem());
         return client != null && client.drawHeld(model,player,stack,hand,context,pose,buffers,light);
     }

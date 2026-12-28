@@ -45,6 +45,9 @@ public final class PackMenu extends MekanismItemContainer {
     private void save() {
         if (ready && !getLevel().isClientSide) {
             PackStock.save(stack, storage.stream().map(BasicInventorySlot::getStack).toList());
+            if (inv.player instanceof net.minecraft.server.level.ServerPlayer p && PackStock.of(stack).used() > 0) {
+                dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(p, "ch1_ammo_packs");
+            }
             inv.setChanged();
         }
     }

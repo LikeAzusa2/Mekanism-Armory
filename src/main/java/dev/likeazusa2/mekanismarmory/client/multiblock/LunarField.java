@@ -53,15 +53,16 @@ final class LunarField {
         return mesh;
     }
 
-    static void draw(PoseStack poses, MultiBufferSource buffers, double time, float charge) {
+    static void draw(PoseStack poses, MultiBufferSource buffers, double time, float charge, float approach) {
         if (shader == null) return;
         var pose = poses.last();
+        int phase = Math.round(255 * approach);
         var out = buffers.getBuffer(FIELD);
         float cycle = (float) ((time % 240) * (2 * Math.PI / 240));
         for (int i = 0; i < HULL.length; i += 3) {
             int x = HULL[i], y = HULL[i + 1], z = HULL[i + 2];
             out.addVertex(pose, x * .125F, y * .125F, z * .125F).setUv(charge, cycle)
-                  .setColor(x + 128, y + 128, z + 128, 255);
+                  .setColor(x + 128, y + 128, z + 128, phase);
         }
     }
 

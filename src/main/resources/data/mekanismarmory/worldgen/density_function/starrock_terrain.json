@@ -1,0 +1,70 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:y_clamped_gradient",
+    "from_y": 30,
+    "to_y": 110,
+    "from_value": 40,
+    "to_value": -40
+  },
+  "argument2": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:clamp",
+        "min": -18,
+        "max": 0,
+        "input": {
+          "type": "minecraft:add",
+          "argument1": -18,
+          "argument2": {
+            "type": "minecraft:mul",
+            "argument1": 124,
+            "argument2": {
+              "type": "minecraft:abs",
+              "argument": {
+                "type": "minecraft:noise",
+                "noise": "mekanismarmory:starrock_fault",
+                "xz_scale": 1,
+                "y_scale": 0
+              }
+            }
+          }
+        }
+      },
+      "argument2": {
+        "type": "minecraft:clamp",
+        "min": -12,
+        "max": 17,
+        "input": {
+          "type": "minecraft:add",
+          "argument1": {
+            "type": "minecraft:mul",
+            "argument1": 22,
+            "argument2": {
+              "type": "minecraft:noise",
+              "noise": "mekanismarmory:starrock_relief",
+              "xz_scale": 1,
+              "y_scale": 0
+            }
+          },
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": {
+              "type": "minecraft:mul",
+              "argument1": 4,
+              "argument2": {
+                "type": "minecraft:noise",
+                "noise": "mekanismarmory:starrock_grain",
+                "xz_scale": 1,
+                "y_scale": 0
+              }
+            },
+            "argument2": "mekanismarmory:starrock_crater"
+          }
+        }
+      }
+    }
+  }
+}

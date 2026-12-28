@@ -3,6 +3,7 @@ package dev.likeazusa2.mekanismarmory.common.registry;
 import dev.likeazusa2.mekanismarmory.common.transmitter.PipelineAlloy;
 import dev.likeazusa2.mekanismarmory.common.transmitter.PipelineTier;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.codex.FieldCodexItem;
 import dev.likeazusa2.mekanismarmory.common.item.AtomicEdgeItem;
 import dev.likeazusa2.mekanismarmory.common.item.MultiblockBuilderItem;
 import mekanism.api.functions.ConstantPredicates;
@@ -46,6 +47,8 @@ public final class ArmoryItems {
     public static final ItemRegistryObject<ItemModule> MODULE_GRAVITATIONAL_CONFINEMENT_UNIT = ITEMS.registerModule(ArmoryModules.GRAVITATIONAL_CONFINEMENT_UNIT, Rarity.EPIC);
 
     public static final ItemRegistryObject<ItemModule> MODULE_QUANTUM_JUDGMENT_UNIT = ITEMS.registerModule(ArmoryModules.QUANTUM_JUDGMENT_UNIT, Rarity.EPIC);
+
+    public static final ItemRegistryObject<FieldCodexItem> FIELD_CODEX = ITEMS.registerItem("field_codex", FieldCodexItem::new);
 
     public static final ItemRegistryObject<MultiblockBuilderItem> MULTIBLOCK_BUILDER = ITEMS.registerUnburnable("multiblock_builder", MultiblockBuilderItem::new);
 

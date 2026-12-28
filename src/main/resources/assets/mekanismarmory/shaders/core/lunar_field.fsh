@@ -16,6 +16,7 @@ flat in vec3 rightAxis;
 flat in vec3 upAxis;
 flat in vec4 params;    // distance, phase, horizon radius, startup
 flat in float azimuth;
+flat in float approach;
 flat in vec4 diskView;  // sine, cosine, hemisphere, detail
 out vec4 fragColor;
 
@@ -60,7 +61,8 @@ void main() {
     if (SceneRect.z > 0. && toward > 0. && !inCore && impact < 6.9 && charge > .22 && distanceToCenter < 56. && distanceToCenter > 2.) {
         float strength = smoothstep(.22,.95,charge)*smoothstep(2.,3.6,distanceToCenter)*(1.-smoothstep(38.,56.,distanceToCenter));
         float falloff = 1.-smoothstep(3.4,6.9,impact);
-        float deflect = strength*falloff * min(1.62, 1.39*radius*radius/max(.001,impact*impact));
+        float boost = smoothstep(0.,.66,approach);
+        float deflect = strength*falloff * min(1.62 + .25*boost, (1.39 + .94*boost)*radius*radius/max(.001,impact*impact));
         vec3 bent = ray - (ray + toward*axis)*deflect;
         vec4 source = ProjMat * ModelViewMat * vec4(bent,0.);
         vec4 planeClip = ProjMat * ModelViewMat * vec4(ray*closest,1.);
@@ -128,7 +130,9 @@ void main() {
         float a = atan(disk.y,disk.x) + azimuth;
         float hot = peak((r-inner)/.97);
         float warp = r + .062*sin(3.*a+2.*t-r*1.4) + .045*sin(5.*a-r*2.+t);
-        float spiral = 8.*warp + 2.*a - t;
+        float stretch = smoothstep(.52, .95, approach);
+        warp = mix(warp, inner + .22 * (warp - inner), stretch);
+        float spiral = 8.*warp + 2.*a - t - stretch*9.;
         float bands = .5+.5*cos(spiral);
         float flow = .58+.42*sin(a*4.+warp*3.-t*3.);
         float radialPixel = pixel*max(.33,abs(disk.y)/r)/max(.025,plane) * (diskHit/distanceToCenter);

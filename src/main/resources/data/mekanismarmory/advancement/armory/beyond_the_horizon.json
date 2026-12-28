@@ -1,0 +1,21 @@
+{
+  "parent": "mekanismarmory:armory/lunar_array",
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:starrock",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.beyond_the_horizon.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.beyond_the_horizon.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

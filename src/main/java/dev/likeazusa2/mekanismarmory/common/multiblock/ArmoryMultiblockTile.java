@@ -115,7 +115,7 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
         boolean active = isMaster() && getMultiblock().operating();
         // The array first energizes the emitters, then forms the horizon and its lensed disk.
         float step = lunar ? 1F / 44 : 0.08F;
-        float target = active ? 1F : 0F;
+        float target = active || lunar && isMaster() && getMultiblock().horizonOpen() ? 1F : 0F;
         var data = getMultiblock();
         if (data.kind == MegastructureKind.CORONA) {
             // The server normally confirms five ticks at once. Play those ticks continuously, never

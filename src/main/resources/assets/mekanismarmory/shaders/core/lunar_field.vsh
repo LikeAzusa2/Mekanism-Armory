@@ -12,6 +12,7 @@ flat out vec3 upAxis;
 flat out vec4 params;
 flat out vec4 diskView;
 flat out float azimuth;
+flat out float approach;
 
 void main() {
     // LevelRenderer supplies camera-relative coordinates. Subtracting the local
@@ -24,6 +25,7 @@ void main() {
     upAxis = cross(axis, rightAxis);
     azimuth = atan(rightAxis.z,rightAxis.x);
     float charge = UV0.x;
+    approach = Color.a;
     float radius = 2.67 * smoothstep(.12, .85, charge);
     params = vec4(d, UV0.y, radius, charge);
     // Give the thin disk a finite apparent thickness at grazing angles.

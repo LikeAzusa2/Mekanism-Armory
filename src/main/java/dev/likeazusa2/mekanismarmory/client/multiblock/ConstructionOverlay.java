@@ -7,6 +7,7 @@ import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockTile;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryPortMode;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryStructureBlock;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
+import dev.likeazusa2.mekanismarmory.common.multiblock.CodexPlan;
 import dev.likeazusa2.mekanismarmory.common.multiblock.StructureGuide;
 import dev.likeazusa2.mekanismarmory.common.multiblock.StructureGuide.Issue;
 import dev.likeazusa2.mekanismarmory.common.multiblock.StructureGuide.Problem;
@@ -37,6 +38,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -48,6 +50,30 @@ import org.joml.Vector4f;
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT)
 public final class ConstructionOverlay {
     private static @Nullable ConstructionOverlay active;
+    private static @Nullable CodexProjection codex;
+    private static boolean consumingUse;
+
+    public static void beginProjection(CodexPlan plan) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        active = null;
+        codex = new CodexProjection(level, plan);
+    }
+
+    public static @Nullable CodexProjection projection() { return codex; }
+
+    @SubscribeEvent
+    public static void pinProjection(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem()) return;
+        if (consumingUse) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        } else if (codex != null) {
+            if (codex.intercept(Minecraft.getInstance(), event)) codex = null;
+            consumingUse = event.isCanceled();
+        }
+    }
+
     private static boolean pressed;
     private static @Nullable Component prompt;
 
@@ -101,6 +127,7 @@ public final class ConstructionOverlay {
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (pressed) return;
         pressed = true;
+        codex = null;
         active = active != null && active.anchor.equals(event.getPos()) && active.level == level
               ? null : new ConstructionOverlay(level, block, event.getHitVec());
     }
@@ -109,7 +136,8 @@ public final class ConstructionOverlay {
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
-        if (!mc.options.keyUse.isDown()) pressed = false;
+        if (!mc.options.keyUse.isDown()) pressed = consumingUse = false;
+        if (codex != null && !codex.tick(mc)) codex = null;
         prompt = null;
         if (player == null || mc.level == null || !player.isAlive() || player.isSpectator()) {
             active = null;
@@ -243,11 +271,12 @@ public final class ConstructionOverlay {
 
     @SubscribeEvent
     public static void overlay(RenderGuiLayerEvent.Pre event) {
-        if (!event.getName().equals(VanillaGuiLayers.CROSSHAIR) || active == null && prompt == null) return;
+        if (!event.getName().equals(VanillaGuiLayers.CROSSHAIR) || active == null && prompt == null && codex == null) return;
         var mc = Minecraft.getInstance();
         if (!visible(mc)) return;
         GuiGraphics gui = event.getGuiGraphics();
-        if (active != null && active.report != null) active.draw(gui, mc);
+        if (codex != null) codex.draw(gui, mc);
+        else if (active != null && active.report != null) active.draw(gui, mc);
         else if (prompt != null) {
             int w = Math.min(mc.font.width(prompt), gui.guiWidth() - 24);
             var lines = mc.font.split(prompt, w + 1);
@@ -294,7 +323,9 @@ public final class ConstructionOverlay {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || active == null
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (codex != null && visible(Minecraft.getInstance())) codex.render(event, Minecraft.getInstance());
+        if (active == null
               || active.report == null || active.next == null || !visible(Minecraft.getInstance())) return;
         var camera = event.getCamera().getPosition();
         if (active.obscured) {

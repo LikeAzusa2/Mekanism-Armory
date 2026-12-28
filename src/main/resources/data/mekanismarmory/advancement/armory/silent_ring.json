@@ -1,0 +1,21 @@
+{
+  "parent": "mekanismarmory:armory/beyond_the_horizon",
+  "display": {
+    "icon": {
+      "id": "mekanismarmory:star_ring_fragment",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.mekanismarmory.silent_ring.title"
+    },
+    "description": {
+      "translate": "advancements.mekanismarmory.silent_ring.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

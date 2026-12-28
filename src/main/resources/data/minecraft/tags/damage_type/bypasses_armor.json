@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "mekanismarmory:industrial_field"
+    "mekanismarmory:industrial_field",
+    "mekanismarmory:vacuum"
   ]
 }

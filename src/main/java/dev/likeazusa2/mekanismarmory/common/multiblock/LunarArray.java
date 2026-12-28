@@ -113,7 +113,7 @@ public final class LunarArray {
         return Math.abs(y - DISK_Y) <= CORE_HALF_HEIGHT && x * x + z * z <= radius * radius;
     }
 
-    static AABB fieldBounds(BlockPos base) {
+    public static AABB fieldBounds(BlockPos base) {
         BlockPos center = base.above(DISK_Y);
         return new AABB(center.getX() - DISK_RADIUS, center.getY() - CORE_HALF_HEIGHT, center.getZ() - DISK_RADIUS,
               center.getX() + DISK_RADIUS + 1, center.getY() + CORE_HALF_HEIGHT + 1, center.getZ() + DISK_RADIUS + 1);
@@ -121,7 +121,7 @@ public final class LunarArray {
 
     // Called after the fieldBounds query. The nearest overlapping cell decides whether any
     // clearance cell touches the body, including a tall creature crossing the disk with its head.
-    static boolean touchesField(BlockPos base, AABB box) {
+    public static boolean touchesField(BlockPos base, AABB box) {
         int disk = base.getY() + DISK_Y;
         int radius = box.maxY > disk && box.minY < disk + 1 ? DISK_RADIUS : CORE_RADIUS;
         int x = nearestCell(base.getX(), box.minX, box.maxX);

@@ -1,0 +1,49 @@
+{
+  "vertex": "mekanismarmory:horizon_sky",
+  "fragment": "mekanismarmory:horizon_sky",
+  "attributes": [
+    "Position"
+  ],
+  "samplers": [{"name": "StarChart"}, {"name": "BlackHole"}, {"name": "OrbitalRing"}],
+  "uniforms": [
+    {
+      "name": "InverseView",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Phase",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "Detail",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1
+      ]
+    }
+  ]
+}

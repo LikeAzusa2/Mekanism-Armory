@@ -65,6 +65,9 @@ public final class ArmorySounds {
     public static final SoundEventRegistryObject<SoundEvent> QUANTUM_CHARGE = EVENTS.register("quantum.charge");
     public static final SoundEventRegistryObject<SoundEvent> QUANTUM_RELEASE = EVENTS.register("quantum.release");
 
+    public static final SoundEventRegistryObject<SoundEvent> HORIZON_ENTER = EVENTS.register("horizon.enter");
+    public static final SoundEventRegistryObject<SoundEvent> HORIZON_RETURN = EVENTS.register("horizon.return");
+    public static final SoundEventRegistryObject<SoundEvent> HORIZON_LAND = EVENTS.register("horizon.land");
     public static final SoundEventRegistryObject<SoundEvent> OMEGA_FOLD_OUT = EVENTS.register("omega.fold_out");
     public static final SoundEventRegistryObject<SoundEvent> OMEGA_FOLD_IN = EVENTS.register("omega.fold_in");
     public static final SoundEventRegistryObject<SoundEvent> OMEGA_SHIELD_BREAK = EVENTS.register("omega.shield_break");

@@ -358,6 +358,7 @@ final class RouteEngine {
                 if (s.config.wireless) {
                     int tick=tile.getLevel().getServer().getTickCount();
                     s.countWireless(tick,actual);
+                    if (s.channel != null) s.channel.delivered(tile.getLevel().getServer(), tick);
                     end.state().countWireless(tick,actual);
                 } else if (end.state()!=s) s.total += Math.min(Long.MAX_VALUE-s.total,actual);
                 s.lastResource = end.state().lastResource = batch.id();

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "mekanismarmory:block/outpost_slab"
+    },
+    "type=top": {
+      "model": "mekanismarmory:block/outpost_slab_top"
+    },
+    "type=double": {
+      "model": "mekanismarmory:block/outpost_deck"
+    }
+  }
+}

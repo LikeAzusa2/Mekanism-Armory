@@ -60,6 +60,7 @@ public final class ArmoryMultiblockClient {
         var models = event.getModels();
         CoronaWindowModel.install(models);
         TrayConnectedModel.install(event);
+        OutpostModel.install(event);
         CellModel.install(event);
         var lunarIcon = event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS,
               MekanismArmory.id("block/megastructures/lunar_array_controller_led")));
