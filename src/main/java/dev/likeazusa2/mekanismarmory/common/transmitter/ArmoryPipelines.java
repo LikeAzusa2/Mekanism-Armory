@@ -79,6 +79,7 @@ public final class ArmoryPipelines {
     }
 
     public static void register(IEventBus bus, ModContainer container) {
+        bus.addListener(PipelineTier::migrateRates);
         container.registerConfig(ModConfig.Type.SERVER, PipelineTier.SPEC, "mekanismarmory-transmitters.toml");
         for (PipelineTier tier : PipelineTier.values()) {
             new Entry<>(Kind.UNIVERSAL_CABLE, tier, CableTier.ULTIMATE, MekanismLang.DESCRIPTION_CABLE, true,
