@@ -29,10 +29,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
-import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.recipes.basic.BasicChemicalConversionRecipe;
-import mekanism.api.recipes.basic.BasicEnrichingRecipe;
-import mekanism.api.recipes.basic.BasicMetallurgicInfuserRecipe;
 import mekanism.client.recipe_viewer.jei.MekanismJEI;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -57,8 +53,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Loaded by JEI's client plugin discovery; common initialization never references this class. */
 @JeiPlugin
@@ -150,12 +144,6 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         if (level != null) {
             level.getRecipeManager().getAllRecipesFor(ArmoryIndustryRecipes.TYPE.get()).stream()
                   .map(IndustryRecipeView::from).forEach(recipes::add);
-            // Mekanism already indexes all three native machine categories, including solid infusion sources.
-            var manager = level.getRecipeManager();
-            registerInfusionInfo(registration, manager, "radiance", "radiance", "radiant");
-            registerInfusionInfo(registration, manager, "resonance", "polonium", "resonant");
-            registerInfusionInfo(registration, manager, "phase", "antimatter", "phase");
-            registerInfusionInfo(registration, manager, "singularity", "dark_matter", "singularity");
         }
         registration.addRecipes(PRECISION, recipes.stream().filter(recipe -> !recipe.assembler()).toList());
         recipes.addAll(IndustryRecipeView.magazineRecipes());
@@ -169,41 +157,6 @@ public final class ArmoryJeiPlugin implements IModPlugin {
             registration.addRecipes(PIPELINE_UPGRADE, PipelineUpgradeView.UPGRADES);
         }
         registerDescriptions(registration);
-    }
-
-    private static void registerInfusionInfo(IRecipeRegistration registration, RecipeManager manager, String chemical, String enrichment, String alloy) {
-        String conversion = "chemical_conversion/" + chemical + "/";
-        // Omit only the comparison if a pack removes a step or changes the one-to-one processing chain.
-        if (!(recipe(manager, conversion + "from_item") instanceof BasicChemicalConversionRecipe direct)
-              || !(recipe(manager, conversion + "from_enriched") instanceof BasicChemicalConversionRecipe concentrated)
-              || !(recipe(manager, "enriching/enriched/" + enrichment) instanceof BasicEnrichingRecipe enriching)
-              || !(recipe(manager, "metallurgic_infusing/alloy/" + alloy) instanceof BasicMetallurgicInfuserRecipe infusing)
-              || infusing.perTickUsage() || infusing.isIncomplete()) {
-            return;
-        }
-        var inputs = enriching.getInput().getRepresentations();
-        if (inputs.size() != 1) {
-            return;
-        }
-        ItemStack raw = inputs.getFirst();
-        ItemStack enriched = enriching.getOutputRaw();
-        ItemStack product = infusing.getOutputRaw();
-        ChemicalStack normal = direct.getOutputRaw();
-        ChemicalStack rich = concentrated.getOutputRaw();
-        var medium = infusing.getChemicalInput();
-        if (raw.getCount() != 1 || enriched.getCount() != 1 || product.getCount() != 1 || !direct.test(raw)
-              || !concentrated.test(enriched) || !ChemicalStack.isSameChemical(normal, rich) || !medium.testType(normal)) {
-            return;
-        }
-        Component info = Component.translatable("jei.mekanismarmory.info.alloy_infusion", raw.getHoverName(), normal.getAmount(),
-              normal.getTextComponent(), enriched.getHoverName(), rich.getAmount(), product.getHoverName(), medium.amount());
-        registration.addItemStackInfo(List.of(raw.copy(), enriched.copy(), product.copy()), info);
-        registration.addIngredientInfo(normal.copyWithAmount(medium.amount()), MekanismJEI.TYPE_CHEMICAL, info);
-    }
-
-    private static Recipe<?> recipe(RecipeManager manager, String path) {
-        var holder = manager.byKey(MekanismArmory.id(path));
-        return holder.isPresent() ? holder.get().value() : null;
     }
 
     private static void registerDescriptions(IRecipeRegistration registration) {

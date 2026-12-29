@@ -38,6 +38,7 @@ import mekanism.common.content.gear.HUDElement.HUDColor;
 import mekanism.common.tags.MekanismTags;
 import mekanism.common.util.StorageUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -60,10 +61,15 @@ public final class WeaponHud {
         public ResourceLocation texture() { return texture; }
     }
 
+    /** Chat keeps the world HUD visible without enabling any gameplay input. */
+    public static boolean hudVisible(Minecraft mc) {
+        return !mc.options.hideGui && (mc.screen == null || mc.screen instanceof ChatScreen);
+    }
+
     /** Called by the client-only ModuleContainer mixin, including its empty-container return. */
     public static List<IHUDElement> elements(Player player, ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
-        if (player != mc.player || mc.level == null || mc.screen != null || mc.options.hideGui
+        if (player != mc.player || mc.level == null || !hudVisible(mc)
               || !player.isAlive() || player.isSpectator() || !MekanismConfig.client.enableHUD.get()
               || !player.getItemBySlot(EquipmentSlot.HEAD).is(MekanismTags.Items.MEKASUIT_HUD_RENDERER)) {
             return List.of();

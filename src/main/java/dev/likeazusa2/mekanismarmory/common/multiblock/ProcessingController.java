@@ -13,6 +13,20 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Only the controller owns a voice. Reuse its quantized visual update, including for late joiners. */
 public abstract class ProcessingController extends BlockEntity {
+    // One inventory per structure, independent of the number of ports or resonant components.
+    public static final int POWER = 1_000_000_000;
+    protected static final int MB_PER_BLOCK = 1_000_000;
+
+    public abstract int tankCapacity();
+
+    public final int energyCapacity() {
+        return POWER + tankCapacity();
+    }
+
+    protected final int fillPercent(int amount) {
+        return (int) Math.min(100L, Math.ceilDiv(100L * amount, tankCapacity()));
+    }
+
     private final ArmorySounds.Cycle cycle;
     private ProcessingSounds audio;
     private boolean muted;
@@ -21,7 +35,12 @@ public abstract class ProcessingController extends BlockEntity {
     private UUID inventoryId;
     private IndustrialFieldHazard hazard;
 
+    // A single work tick can fall between both the visual sync and the codex's ten-tick poll.
+    private long lastWork = Long.MIN_VALUE;
+    public final boolean recentWork(long tick) { return lastWork >= tick - 10 && lastWork <= tick; }
+
     protected final void pulseField() {
+        lastWork = level.getGameTime();
         if (hazard != null && level instanceof net.minecraft.server.level.ServerLevel server) hazard.tick(server, 0);
     }
 
@@ -41,6 +60,7 @@ public abstract class ProcessingController extends BlockEntity {
     }
 
     private void releaseInventory() {
+        lastWork = Long.MIN_VALUE;
         hazard = null;
         if (cache != null) {
             cache.release(this);
@@ -80,6 +100,24 @@ public abstract class ProcessingController extends BlockEntity {
 
     protected abstract boolean processingVisual();
     public final boolean processing() { return processingVisual(); }
+
+    /** Read-only, requested by a nearby field codex. Never changes the selected recipe or refreshes caches. */
+    public abstract void writeDiagnostics(CompoundTag out);
+
+    protected static void writeDiagnostics(CompoundTag out, int status, boolean enabled, boolean power, boolean fuel) {
+        out.putBoolean("enabled", enabled);
+        out.putBoolean("power", power || status == 8);
+        out.putBoolean("fuel", fuel || status == 8);
+        out.putBoolean("running", status == 8);
+        out.putString("status", switch (status) {
+            case 1 -> "disabled";
+            case 2 -> "no_fuel";
+            case 6 -> "no_power";
+            case 7 -> "output_full";
+            case 8 -> "running";
+            default -> "idle";
+        });
+    }
 
     public final boolean muted() { return muted; }
 

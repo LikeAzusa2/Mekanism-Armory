@@ -819,6 +819,18 @@
       }
     ]
   },
+  "horizon.scan": {
+    "subtitle": "subtitles.mekanismarmory.horizon.scan",
+    "sounds": [{"name": "mekanismarmory:horizon/scan"}]
+  },
+  "horizon.interference": {
+    "subtitle": "subtitles.mekanismarmory.horizon.interference",
+    "sounds": [{"name": "mekanismarmory:horizon/interference"}]
+  },
+  "horizon.lock": {
+    "subtitle": "subtitles.mekanismarmory.horizon.lock",
+    "sounds": [{"name": "mekanismarmory:horizon/lock"}]
+  },
   "horizon.enter": {
     "subtitle": "subtitles.mekanismarmory.horizon.enter",
     "sounds": [{"name": "mekanismarmory:horizon/enter"}]
@@ -826,6 +838,10 @@
   "horizon.return": {
     "subtitle": "subtitles.mekanismarmory.horizon.return",
     "sounds": [{"name": "mekanismarmory:horizon/return"}]
+  },
+  "horizon.ambience": {
+    "subtitle": "subtitles.mekanismarmory.horizon.ambience",
+    "sounds": [{"name": "mekanismarmory:horizon/ambience", "stream": true}]
   },
   "horizon.land": {
     "subtitle": "subtitles.mekanismarmory.horizon.land",

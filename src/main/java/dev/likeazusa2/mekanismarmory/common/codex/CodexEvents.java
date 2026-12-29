@@ -3,6 +3,8 @@ package dev.likeazusa2.mekanismarmory.common.codex;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.gun.GunCollision;
 import dev.likeazusa2.mekanismarmory.common.horizon.HorizonTransit;
+import dev.likeazusa2.mekanismarmory.common.machine.ArmoryIndustryJob;
+import dev.likeazusa2.mekanismarmory.common.machine.ArmoryMagazineOperations;
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryMultiblockTile;
 import dev.likeazusa2.mekanismarmory.common.multiblock.HorizonGate;
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
@@ -47,7 +49,7 @@ public final class CodexEvents {
         final BlockPos pos;
         final String node;
         long until;
-        boolean built;
+        boolean built, confirmed;
 
         Observation(BlockPos pos, String node, long until, boolean built) {
             this.pos = pos;
@@ -63,7 +65,8 @@ public final class CodexEvents {
         boolean watching, dirty;
         HorizonGate gate;
         long seen;
-        CompoundTag previous;
+        CompoundTag previous, machine;
+        BlockPos inspected;
         Session(InteractionHand hand) { this.hand = hand; }
         boolean held(ServerPlayer p) { return p.isAlive() && !p.isRemoved() && p.getItemInHand(hand).getItem() instanceof FieldCodexItem; }
     }
@@ -104,11 +107,60 @@ public final class CodexEvents {
             if (!node.isEmpty()) {
                 book.discover(node);
                 observe(p, pos, node, false);
+                if (node.startsWith("ch4_") || processNode(node)) {
+                    session.inspected = pos.immutable();
+                    sampleMachine(p, session);
+                }
             } else target = "";
         }
+        session.dirty = false;
         OPEN.put(p, session);
         PacketDistributor.sendToPlayer(p, new CodexPacket.Update("open", node, book.opening(target)));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new CodexPacket.Pose(p.getId(), true, false));
+    }
+
+    static void appendMachine(ServerPlayer player, CompoundTag out) {
+        var session = OPEN.get(player);
+        if (session != null && session.machine != null) out.put("machine", session.machine.copy());
+    }
+
+    private static boolean processNode(String id) {
+        return id.equals("ch3_electrolysis") || id.equals("ch3_distill_rotary");
+    }
+
+    private static ProcessingController processingOwner(ServerPlayer p, BlockPos pos) {
+        var index = ((InteriorUpdates.Access) p.serverLevel()).armory$interiorUpdates();
+        ProcessingController owner = index.towerShell(pos);
+        if (owner == null) owner = index.cellShell(pos);
+        if (owner == null) owner = index.rotorShell(pos);
+        return owner;
+    }
+
+    private static void sampleMachine(ServerPlayer p, Session session) {
+        BlockPos pos = session.inspected;
+        var level = p.serverLevel();
+        CompoundTag reading = null;
+        if (pos.closerToCenterThan(p.position(), 18) && level.hasChunkAt(pos)) {
+            String node = CodexIndex.node(path(level.getBlockState(pos)));
+            if (level.getBlockEntity(pos) instanceof ArmoryMultiblockTile shell) {
+                reading = new CompoundTag();
+                var data = shell.getMultiblock();
+                reading.putString("node", shell.isLunarArray() ? "ch4_lunar" : node);
+                if (data.isFormed()) data.writeDiagnostics(reading);
+                else reading.putString("status", "unformed");
+            } else if (processNode(node)) {
+                reading = new CompoundTag();
+                reading.putString("node", node);
+                var owner = processingOwner(p, pos);
+                if (owner != null) owner.writeDiagnostics(reading);
+                else reading.putString("status", "unformed");
+            }
+        }
+        if (reading == null) session.inspected = null;
+        if (!java.util.Objects.equals(reading, session.machine)) {
+            session.machine = reading;
+            session.dirty = true;
+        }
     }
 
     private static void close(ServerPlayer p) {
@@ -165,9 +217,12 @@ public final class CodexEvents {
         if (!gate.data.operating() && !gate.open()) return;
         if (p.isSpectator()) return;
         int level = gate.open() ? 3 : 2;
-        if (p.getData(CodexProgress.DATA).getInt("signal") >= level) return;
+        var progress = p.getData(CodexProgress.DATA);
+        boolean full = gate.data.fullLoadPaid();
+        if (progress.getInt("signal") >= level && (!full || progress.getBoolean("fullLoad"))) return;
         var book = new CodexProgress(p);
         boolean changed = book.signal(level);
+        if (full) changed |= book.fullLoad();
         if (changed) {
             book.discover("ch4_lunar");
             if (gate.open()) book.equipment(p);
@@ -229,6 +284,7 @@ public final class CodexEvents {
                     s.check = p.tickCount;
                     checklist(p, s);
                 }
+                if (s.inspected != null && p.tickCount % 10 == 0) sampleMachine(p, s);
                 if (s.dirty) {
                     s.dirty = false;
                     PacketDistributor.sendToPlayer(p, new CodexPacket.Update("sync", "", new CodexProgress(p).snapshot()));
@@ -246,6 +302,7 @@ public final class CodexEvents {
 
     public static void upgraded(ServerPlayer p, boolean storage) {
         changed(p, new CodexProgress(p).manufacture(storage ? "ch3_storage" : "ch3_factories"));
+        if (storage) verified(p, "ch3_storage");
     }
 
     private static void item(ServerPlayer p, ItemStack stack, boolean crafted) {
@@ -254,7 +311,14 @@ public final class CodexEvents {
     }
 
     @SubscribeEvent public static void craft(PlayerEvent.ItemCraftedEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) item(p, event.getCrafting(), true);
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getCrafting().isEmpty()) return;
+        // A crafted upgrade proves use of an alloy, not that the player personally infused it.
+        var matrix = event.getInventory();
+        for (int i = 0; i < matrix.getContainerSize(); i++) {
+            String path = CodexIndex.path(matrix.getItem(i));
+            if (path.startsWith("alloy_")) verified(p, CodexIndex.node(path));
+        }
+        item(p, event.getCrafting(), true);
     }
 
     @SubscribeEvent public static void pickup(ItemEntityPickupEvent.Post event) {
@@ -297,7 +361,8 @@ public final class CodexEvents {
         if (!(node.startsWith("ch4_") || node.startsWith("ch3_") || node.equals("ch1_processor") || node.equals("ch1_assembler"))) return;
         var previous = OBSERVING.get(p);
         boolean placed = built || previous != null && previous.built && previous.pos.equals(pos) && previous.node.equals(node);
-        OBSERVING.put(p, new Observation(pos.immutable(), node, p.level().getGameTime() + (placed ? 100 : 2400), placed));
+        boolean part = processNode(node) || node.startsWith("ch4_");
+        OBSERVING.put(p, new Observation(pos.immutable(), node, p.level().getGameTime() + (placed && part ? 100 : 2400), placed));
     }
 
     private static boolean inspect(ServerPlayer p, Observation obs) {
@@ -318,25 +383,40 @@ public final class CodexEvents {
             var data = shell.getMultiblock();
             formed = data.isFormed();
             running = formed && data.recentOutput(level.getGameTime());
-            if (running && data.lunar) changed(p, new CodexProgress(p).signal(data.horizonOpen() ? 3 : 2));
+            if (formed && data.lunar && (data.operating() || data.horizonOpen())) {
+                var book = new CodexProgress(p);
+                changed(p, book.signal(data.horizonOpen() ? 3 : 2));
+                if (data.fullLoadPaid()) changed(p, book.fullLoad());
+            }
             if (running && node.equals("ch4_condenser")) changed(p, new CodexProgress(p).signal(1));
-        } else if (node.equals("ch3_electrolysis") || node.equals("ch3_distill_rotary")) {
-            var index = ((InteriorUpdates.Access) level).armory$interiorUpdates();
-            ProcessingController owner = index.towerShell(obs.pos);
-            if (owner == null) owner = index.cellShell(obs.pos);
-            if (owner == null) owner = index.rotorShell(obs.pos);
+        } else if (processNode(node)) {
+            ProcessingController owner = processingOwner(p, obs.pos);
             formed = owner != null;
-            running = formed && owner.processing();
+            running = formed && owner.recentWork(level.getGameTime());
         } else if (tile instanceof dev.likeazusa2.mekanismarmory.common.pump.IndustrialPump pump) {
             running = pump.usage() > 0 || !pump.throughput().isEmpty();
         } else if (tile instanceof mekanism.common.tile.transmitter.TileEntityTransmitter pipe) {
+            var network = pipe.getTransmitter().getTransmitterNetwork();
+            running = network != null && network.getTransmitters().size() > 1;
             var state = dev.likeazusa2.mekanismarmory.common.transmitter.routing.PipeState.find(pipe);
             if (state != null && state.config.wireless && state.throughput(p.server.getTickCount()) > 0) {
                 verified(p, "ch3_wireless");
                 running = true;
             }
+        } else if (node.equals("ch3_storage")) {
+            running = switch (tile) {
+                case mekanism.common.tile.TileEntityBin bin -> bin.getBinSlot().getCount() > 0;
+                case mekanism.common.tile.TileEntityChemicalTank tank -> !tank.getChemicalTank().isEmpty();
+                case mekanism.common.tile.TileEntityFluidTank tank -> tank.fluidTank.getFluidAmount() > 0;
+                case mekanism.common.tile.TileEntityEnergyCube cube -> cube.getEnergyContainer().getEnergy() > 0;
+                case null, default -> false;
+            };
         } else if (node.equals("ch3_factories") && tile instanceof mekanism.common.tile.base.TileEntityMekanism factory) {
             running = factory.getActive();
+        }
+        if (formed && !obs.confirmed) {
+            obs.confirmed = true;
+            verified(p, "ch4_multiblock_basics");
         }
         if (formed && obs.built) {
             changed(p, new CodexProgress(p).manufacture(node));
@@ -348,14 +428,24 @@ public final class CodexEvents {
         return running;
     }
 
-    public static void completed(net.minecraft.world.level.block.entity.BlockEntity machine) {
+    public static void completed(net.minecraft.world.level.block.entity.BlockEntity machine, ArmoryIndustryJob job) {
         if (OBSERVING.isEmpty()) return;
         OBSERVING.entrySet().removeIf(entry -> {
             var p = entry.getKey();
             if (p == null) return true;
             var watched = entry.getValue();
             if (p.level() != machine.getLevel() || !watched.pos.equals(machine.getBlockPos()) || !watched.pos.closerToCenterThan(p.position(), 18)) return false;
-            verified(p, CodexIndex.node(path(machine.getBlockState())));
+            String node = CodexIndex.node(path(machine.getBlockState()));
+            if (!node.equals(watched.node)) return true;
+            verified(p, node);
+            if (node.equals("ch1_assembler") && !job.program().equals(ArmoryMagazineOperations.UNLOAD)) {
+                for (var result : job.outputs()) {
+                    if (ArmoryMagazineOperations.isMagazine(result)) {
+                        changed(p, new CodexProgress(p).manufacture("ch2_ammo_craft"));
+                        break;
+                    }
+                }
+            }
             return true;
         });
     }

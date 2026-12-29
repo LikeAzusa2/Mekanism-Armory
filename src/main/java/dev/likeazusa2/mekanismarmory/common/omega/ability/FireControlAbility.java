@@ -28,15 +28,15 @@ import org.jetbrains.annotations.Nullable;
  *
  * <h2>Admissibility</h2>
  * The assist only ever runs on a server-valid aiming state: the exact main-hand weapon stack, a live non-spectator player
- * with no open menu and no reload in progress. For the rifle the native ADS use ({@link MekaRifleItem#use}) is the authority.
- * For the sniper the native charge phase is the authority: {@link SniperPhase#CHARGING}/{@link SniperPhase#CHARGED} is
+ * with no open menu and no reload in progress. Both weapons require native ADS use for trajectory correction.
+ * The sniper additionally requires a valid charge phase: {@link SniperPhase#CHARGING}/{@link SniperPhase#CHARGED} is
  * admissible right before its authorised shot, while {@link SniperPhase#FIRE}, {@link SniperPhase#BOLT} and
  * {@link SniperPhase#RECOVERY} are not.
  *
  * <h2>Aim correction</h2>
  * {@link #beforeShot(ServerPlayer, ItemStack)} returns a {@link ShotScope} that temporarily rotates the server yaw/pitch
  * toward the best legal target within the configured range, cone and visibility. The rotation is bounded by the configured
- * {@code assist_speed} times the ticks spent aiming or charging. Shots in one tick share that allowance. The actual applied
+ * {@code assist_speed} times the ticks spent aiming. Shots in one tick share that allowance. The actual applied
  * angle is charged at {@value #ENERGY_PER_DEGREE} Joules per degree (rounded up). A shot with no target or no correction
  * pays nothing. The scope restores the exact previous yaw, pitch and interpolation rotations in {@link ShotScope#close()},
  * even on an exception, so no correction ever persists as a free camera or ordinary aim change.
@@ -166,9 +166,8 @@ public final class FireControlAbility {
         if (speed <= 0.0D) return;
         AssistBudget allowance = budgetFor(player);
         // A launch borrows the time already spent aiming, without ever rotating the player's camera.
-        // In particular, a charged sniper has tracked for 30 ticks before its one and only shot.
-        int aimedTicks = weapon.getItem() instanceof MekaSniperItem
-              ? SniperActions.chargeTicks(player) : player.getTicksUsingItem();
+        // Charging the sniper without looking through the scope earns no correction time.
+        int aimedTicks = player.getTicksUsingItem();
         double budget = Math.min(MAX_CONE, speed * Math.max(1, aimedTicks)) - allowance.spent;
         if (budget <= 0.0D) return;
         IEnergyContainer helmet = OmegaEnergy.energy(scope.helmet);
@@ -280,15 +279,8 @@ public final class FireControlAbility {
     }
 
     private static boolean adsEligible(ServerPlayer player, ItemStack weapon) {
-        if (weapon.getItem() instanceof MekaRifleItem) {
-            return player.isUsingItem() && player.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND
-                  && player.getUseItem().getItem() instanceof MekaRifleItem;
-        }
-        if (weapon.getItem() instanceof MekaSniperItem) {
-            SniperPhase phase = SniperActions.phase(player);
-            return phase == SniperPhase.CHARGING || phase == SniperPhase.CHARGED;
-        }
-        return false;
+        return player.isUsingItem() && player.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+              && player.getUseItem() == weapon;
     }
 
     // ------------------------------------------------------------------ target selection

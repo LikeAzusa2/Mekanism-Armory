@@ -22,7 +22,16 @@ import mekanism.api.chemical.ChemicalStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class Rotor extends ProcessingController {
-    public static final int CAPACITY = 8_000_000, POWER = 1_000_000_000;
+    // Native cache and NBT retain the largest legal inventory across disassembly and downsizing.
+    public static final int MAX_TANK = tankCapacity(8);
+
+    public static int tankCapacity(int rings) {
+        int size = Math.clamp(rings, 1, 8);
+        return 7 * 8 * (2 * size + 1) * MB_PER_BLOCK;
+    }
+
+    @Override public int tankCapacity() { return tankCapacity(rings); }
+
     private final Map<BlockPos, RotorPort> ports = new HashMap<>();
     private RotorRecipes index;
     private RecipeManager manager;
@@ -151,6 +160,12 @@ public final class Rotor extends ProcessingController {
     @Override public void setRemoved() { detach(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { detach(); super.onChunkUnloaded(); }
 
+    @Override public void writeDiagnostics(CompoundTag out) {
+        out.putBoolean("rotary", true);
+        writeDiagnostics(out, status, !paused, energy >= RotorRecipes.cost(),
+              stored[feed] >= (plan == null ? 1 : plan.input()));
+    }
+
     @Override protected boolean processingVisual() { return rings > 0 && visual != 0; }
 
     void tick() {
@@ -184,8 +199,8 @@ public final class Rotor extends ProcessingController {
     }
 
     private void syncVisual(int next) {
-        int fluidFill = rings == 0 ? 0 : Math.ceilDiv(stored[0] * 100, CAPACITY);
-        int gasFill = rings == 0 ? 0 : Math.ceilDiv(stored[1] * 100, CAPACITY);
+        int fluidFill = rings == 0 ? 0 : fillPercent(stored[0]);
+        int gasFill = rings == 0 ? 0 : fillPercent(stored[1]);
         // The beam still needs both tints when the last batch emptied one side.
         Product fluidType = next != 0 || fluidFill > 0 ? contents[0] : Product.EMPTY;
         Product gasType = next != 0 || gasFill > 0 ? contents[1] : Product.EMPTY;
@@ -211,8 +226,8 @@ public final class Rotor extends ProcessingController {
         if (energy < cost) return 6;
         int out = 1 - feed;
         int count = Math.min(capacity(), Math.min((int)(energy / cost), Math.min(stored[feed] / plan.input(),
-              (CAPACITY - stored[out]) / plan.output())));
-        if (count == 0) return 7;
+              (tankCapacity() - stored[out]) / plan.output())));
+        if (count <= 0) return 7;
         rate = count;
         stored[feed] -= count * plan.input();
         energy -= (int)(count * cost);
@@ -265,11 +280,11 @@ public final class Rotor extends ProcessingController {
         }
         contents[0] = Product.of(FluidStack.parseOptional(lookup, tag.getCompound("Fluid")));
         contents[1] = Product.of(ChemicalStack.parseOptional(lookup, tag.getCompound("Gas")));
-        energy = Math.clamp(tag.getInt("Energy"), 0, POWER);
+        energy = Math.clamp(tag.getInt("Energy"), 0, POWER + MAX_TANK);
         feed = tag.getBoolean("Condensing") ? 1 : 0;
         paused = tag.getBoolean("Paused");
         for (int i = 0; i < 2; i++) {
-            stored[i] = contents[i].empty() ? 0 : Math.clamp(tag.getInt("Amount" + i), 0, CAPACITY);
+            stored[i] = contents[i].empty() ? 0 : Math.clamp(tag.getInt("Amount" + i), 0, MAX_TANK);
             selected[i] = tag.contains("Recipe" + i) ? ResourceLocation.tryParse(tag.getString("Recipe" + i)) : null;
         }
         dirty = replan = true;

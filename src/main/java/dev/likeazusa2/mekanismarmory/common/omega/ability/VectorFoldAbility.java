@@ -180,6 +180,7 @@ public final class VectorFoldAbility {
             OmegaEnergy.refund(payer, cost - actualCost);
         }
         READY_AT.put(player, now(player) + COOLDOWN_TICKS);
+        dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(player, "ch5_fold");
         ArmorySounds.at(level, from, ArmorySounds.OMEGA_FOLD_OUT, .45F);
         ArmorySounds.play(player, ArmorySounds.OMEGA_FOLD_IN, .56F);
         return true;

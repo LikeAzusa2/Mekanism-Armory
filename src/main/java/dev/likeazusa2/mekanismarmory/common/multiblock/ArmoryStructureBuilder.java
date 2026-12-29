@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,7 +34,7 @@ public final class ArmoryStructureBuilder {
             }
             for (var pos : corona.clearance()) {
                 if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
-                if (!level.isEmptyBlock(pos)) return new Result(false, "occupied", pos);
+                if (!isClear(level.getBlockState(pos))) return new Result(false, "occupied", pos);
             }
             var extra = corona.firstExtra(level);
             if (extra != null) return new Result(false, "occupied", extra);
@@ -46,7 +47,7 @@ public final class ArmoryStructureBuilder {
             for (var offset : LunarArray.clearance()) {
                 BlockPos pos = array.base().offset(offset);
                 if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
-                if (!level.isEmptyBlock(pos)) return new Result(false, "occupied", pos);
+                if (!isClear(level.getBlockState(pos))) return new Result(false, "occupied", pos);
             }
         } else plan = plan(kind, anchor, forward);
         // Validate the complete volume before placing even the first block; existing inventories are never replaced.
@@ -77,6 +78,32 @@ public final class ArmoryStructureBuilder {
         }
         // Native world ticks perform formation. Do not force formed state or seed a temporary inventory.
         return new Result(true, "built", lunar && kind == MegastructureKind.CONDENSER ? anchor.relative(forward, 3) : anchor.above());
+    }
+
+    public static Result processing(ServerLevel level, Player player, CodexPlan.Kind kind, BlockPos anchor, Direction forward) {
+        if (!player.isCreative() || player.isSpectator()) return new Result(false, "creative_only", anchor);
+        if (!kind.adjustable()) throw new IllegalArgumentException("Expected a processing structure");
+        var plan = new CodexPlan(new CodexPlan.Spec(kind, kind.max, true, forward.getOpposite()));
+        // Preflight both the shell and required empty spaces before touching the world.
+        for (var cell : plan.cells) {
+            var pos = anchor.offset(cell.pos());
+            var failure = check(level, player, pos, false);
+            if (failure != null) return failure;
+        }
+        for (var offset : plan.clear) {
+            var failure = check(level, player, anchor.offset(offset), true);
+            if (failure != null) return failure;
+        }
+        for (var cell : plan.cells) level.setBlockAndUpdate(anchor.offset(cell.pos()), cell.state());
+        return new Result(true, "built", anchor);
+    }
+
+    private static Result check(ServerLevel level, Player player, BlockPos pos, boolean empty) {
+        if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) return new Result(false, "bounds", pos);
+        if (!level.hasChunkAt(pos)) return new Result(false, "unloaded", pos);
+        if (!level.mayInteract(player, pos)) return new Result(false, "protected", pos);
+        var state = level.getBlockState(pos);
+        return state.hasBlockEntity() || !(empty ? isClear(state) : state.canBeReplaced()) ? new Result(false, "occupied", pos) : null;
     }
 
     /** Read-only shell template, including the same maintenance access, ports and inward-facing coils as the builder. */

@@ -12,6 +12,8 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 public final class RotorMenu extends ProcessingMenu<Rotor> {
+    @Override public int tankCapacity() { return Rotor.tankCapacity(rings()); }
+
     public static final int EXTRA_HEIGHT = 56;
     private final int[] data = new int[12];
     private Product fluid = Product.EMPTY, gas = Product.EMPTY;

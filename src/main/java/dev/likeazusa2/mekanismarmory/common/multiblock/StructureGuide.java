@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures;
 import java.util.ArrayList;
 import java.util.List;
@@ -184,7 +185,7 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
                 }
             }
             for (var pos : corona.clearance()) {
-                if (!level.isEmptyBlock(pos)) missing.add(new Issue(pos, Problem.CLEAR, null, null));
+                if (!isClear(level.getBlockState(pos))) missing.add(new Issue(pos, Problem.CLEAR, null, null));
             }
             if (missing.isEmpty()) {
                 BlockPos extra = corona.firstExtra(level);
@@ -208,7 +209,7 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             }
             for (var offset : LunarArray.clearance()) {
                 var pos = array.base().offset(offset);
-                if (!level.isEmptyBlock(pos)) missing.add(new Issue(pos, Problem.CLEAR, null, null));
+                if (!isClear(level.getBlockState(pos))) missing.add(new Issue(pos, Problem.CLEAR, null, null));
             }
             return new Report(Status.LOADED, correct, array.cells().size(), count, List.copyOf(missing));
         }
@@ -230,7 +231,7 @@ public record StructureGuide(MegastructureKind kind, BlockPos center, boolean ro
             if (edges == 0) {
                 var expected = internals.get(local);
                 if (expected == null) {
-                    if (state.isAir()) {
+                    if (isClear(state)) {
                         if (showCoils && focusSlot(local)) optional.add(new Issue(pos.immutable(), Problem.MISSING, StructurePart.FOCUS_COIL, null));
                     } else if (actual != StructurePart.FOCUS_COIL || !focusSlot(local)) {
                         issues.add(new Issue(pos.immutable(), Problem.CLEAR, null, null));

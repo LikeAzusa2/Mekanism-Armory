@@ -159,10 +159,20 @@ public final class PipelineRouting {
     }
 
     public static boolean apply(TileEntityTransmitter tile, PipeConfig settings, UUID actor) {
+        return apply(tile,settings,actor,null);
+    }
+
+    // A pasted layout can reference an output before its segment has been committed.
+    static boolean apply(TileEntityTransmitter tile, PipeConfig settings, UUID actor, UUID[] reserved) {
         if (!Wireless.canEdit(tile,actor)) return false;
         if (kind(tile) == null || tile.isRemoved() || tile.getLevel() == null || tile.getLevel().isClientSide) return false;
         PipeState state = PipeState.find(tile);
-        if (state == null) state = new PipeState();
+        if (state == null) {
+            state = new PipeState();
+            if (reserved != null) for(int i=0;i<6;i++)if(reserved[i]!=null)state.ids[i]=reserved[i];
+        } else if(reserved!=null) {
+            for(int i=0;i<6;i++)if(reserved[i]!=null && !state.ids[i].equals(reserved[i]))return false;
+        }
         if (state.busy || !state.pending.isEmpty() && !settings.enabled) return false;
         var next = PipeConfig.read(settings.write());
         if (next.wireless && (actor==null || next.frequency.isBlank() || Wireless.tier(tile)==0)) return false;
@@ -300,16 +310,23 @@ public final class PipelineRouting {
                 return kind(tile).block(dev.likeazusa2.mekanismarmory.common.transmitter.PipelineTier.RADIANT);
             }
             public CompoundTag getConfigurationData(HolderLookup.Provider lookup, Player player) {
-                var state = PipeState.find(tile);
                 var tag = new CompoundTag();
                 if (!Wireless.canEdit(tile,player.getUUID())) return tag;
-                tag.put("routing", (state == null ? new PipeConfig() : state.config).write());
+                var copy = PipelineTuner.config(tile).write();
+                copy.remove("frequency");
+                copy.remove("wireless");
+                tag.put("routing",copy);
                 return tag;
             }
             public void setConfigurationData(HolderLookup.Provider lookup, Player player, CompoundTag data) {
                 if (!player.mayBuild() || !data.contains("routing")) return;
                 try {
-                    if (apply(tile,PipeConfig.read(data.getCompound("routing")),player.getUUID())) return;
+                    var copy=PipeConfig.read(data.getCompound("routing"));
+                    var current=PipelineTuner.config(tile);
+                    copy.wireless=current.wireless;
+                    copy.frequency=current.frequency;
+                    if(current.wireless)copy.enabled=current.enabled;
+                    if (apply(tile,copy,player.getUUID())) return;
                 } catch (IllegalArgumentException ignored) {}
                 player.displayClientMessage(Component.translatable("pipe.mekanismarmory.invalid"), false);
             }

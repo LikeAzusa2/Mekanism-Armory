@@ -44,6 +44,32 @@ public final class WirelessDirectory extends SavedData {
         }
     }
 
+    // Explicit channels exist before their first endpoint. They never create a live routing group.
+    private final Map<UUID,Set<Channel>> created=new HashMap<>();
+
+    static boolean reserve(MinecraftServer server, UUID owner, Kind kind, String name, boolean remove) {
+        var directory=get(server);
+        var key=new Channel(name,kind.id);
+        var binding=new Binding(owner,key);
+        var channels=directory.players.get(owner);
+        var group=channels==null?null:channels.entries.get(key);
+        var saved=directory.created.get(owner);
+        if (remove) {
+            if (group==null || !group.entries.isEmpty() || saved==null || !saved.remove(key)) return false;
+            if (saved.isEmpty()) directory.created.remove(owner);
+            directory.labels.remove(binding);
+            directory.favorites.remove(binding);
+            directory.prune(binding);
+        } else {
+            if (group!=null) return true;
+            if (saved!=null && saved.size()>=128) return false;
+            directory.created.computeIfAbsent(owner,id->new HashSet<>()).add(key);
+            directory.ensure(binding);
+        }
+        directory.setDirty();
+        return true;
+    }
+
     private final Set<Binding> favorites=new HashSet<>();
     private final Map<Binding,String> labels=new HashMap<>();
 
@@ -154,9 +180,16 @@ public final class WirelessDirectory extends SavedData {
 
     private boolean put(GlobalPos pos,Binding binding) {
         if (!locations.computeIfAbsent(pos,k->new HashSet<>()).add(binding)) return false;
+        var group=ensure(binding);
+        group.entries.put(pos,true);
+        group.keys=null;
+        return true;
+    }
+
+    private Index<GlobalPos,Boolean> ensure(Binding binding) {
         var channels=players.computeIfAbsent(binding.owner,k -> new Index<>(
               Comparator.comparing(Channel::name).thenComparing(Channel::kind)));
-        var group=channels.entries.computeIfAbsent(binding.channel,k -> {
+        return channels.entries.computeIfAbsent(binding.channel,k -> {
             channels.keys=null;
             var index=byKind.computeIfAbsent(binding.owner,id->new HashMap<>())
                   .computeIfAbsent(k.kind,id->new Index<>(Comparator.comparing(Channel::name)));
@@ -165,9 +198,6 @@ public final class WirelessDirectory extends SavedData {
             index.keys=null;
             return members;
         });
-        group.entries.put(pos,true);
-        group.keys=null;
-        return true;
     }
 
     private boolean remove(GlobalPos pos) {
@@ -182,17 +212,20 @@ public final class WirelessDirectory extends SavedData {
         var group=channels.entries.get(binding.channel);
         group.entries.remove(pos);
         group.keys=null;
-        if (group.entries.isEmpty()) {
-            var types=byKind.get(binding.owner);
-            var index=types.get(binding.channel.kind);
-            index.entries.remove(binding.channel);
-            index.keys=null;
-            if (index.entries.isEmpty()) types.remove(binding.channel.kind);
-            if (types.isEmpty()) byKind.remove(binding.owner);
-            channels.entries.remove(binding.channel);
-            channels.keys=null;
-            if (channels.entries.isEmpty()) players.remove(binding.owner);
-        }
+        if (group.entries.isEmpty() && !created.getOrDefault(binding.owner,Set.of()).contains(binding.channel)) prune(binding);
+    }
+
+    private void prune(Binding binding) {
+        var channels=players.get(binding.owner);
+        var types=byKind.get(binding.owner);
+        var index=types.get(binding.channel.kind);
+        index.entries.remove(binding.channel);
+        index.keys=null;
+        if (index.entries.isEmpty()) types.remove(binding.channel.kind);
+        if (types.isEmpty()) byKind.remove(binding.owner);
+        channels.entries.remove(binding.channel);
+        channels.keys=null;
+        if (channels.entries.isEmpty()) players.remove(binding.owner);
     }
 
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider lookup) {
@@ -210,12 +243,14 @@ public final class WirelessDirectory extends SavedData {
         var pinned=new ListTag();
         var preferences=new HashSet<>(favorites);
         preferences.addAll(labels.keySet());
+        created.forEach((owner,keys)->keys.forEach(key->preferences.add(new Binding(owner,key))));
         for (var b:preferences) {
             var row=new CompoundTag();
             row.putUUID("owner",b.owner);
             row.putString("kind",b.channel.kind);
             row.putString("name",b.channel.name);
             row.putBoolean("pin",favorites.contains(b));
+            if (created.getOrDefault(b.owner,Set.of()).contains(b.channel)) row.putBoolean("created",true);
             if (labels.containsKey(b)) row.putString("label",labels.get(b));
             pinned.add(row);
         }
@@ -234,10 +269,20 @@ public final class WirelessDirectory extends SavedData {
         for (var e:tag.getList("favorites",Tag.TAG_COMPOUND)) {
             var row=(CompoundTag)e;
             var binding=new Binding(row.getUUID("owner"),new Channel(row.getString("name"),row.getString("kind")));
+            if (row.getBoolean("created")) {
+                directory.created.computeIfAbsent(binding.owner,id->new HashSet<>()).add(binding.channel);
+                directory.ensure(binding);
+            }
             if (row.getBoolean("pin")) directory.favorites.add(binding);
             if (row.contains("label")) directory.labels.put(binding,row.getString("label"));
         }
         return directory;
+    }
+
+    // Only on explicit creation, not on tick or page refresh.
+    static int pageOf(MinecraftServer server, UUID owner, Kind kind, String name) {
+        var directory=get(server);
+        return directory.channels(owner,directory.players.get(owner),"").indexOf(new Channel(name,kind.id))/PAGE_SIZE;
     }
 
     public static CompoundTag page(MinecraftServer server,UUID owner,String kind,String name,int page) {

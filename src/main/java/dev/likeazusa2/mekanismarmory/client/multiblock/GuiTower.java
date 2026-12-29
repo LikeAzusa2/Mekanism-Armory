@@ -4,7 +4,6 @@ import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Distillation
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Tower;
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.TowerMenu;
 import java.util.List;
-import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.client.gui.GuiMekanism;
@@ -17,7 +16,8 @@ import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiChemicalGauge;
 import mekanism.client.gui.element.gauge.GuiFluidGauge;
 import mekanism.client.render.MekanismRenderer;
-import mekanism.common.capabilities.fluid.BasicFluidTank;
+import mekanism.common.capabilities.chemical.VariableCapacityChemicalTank;
+import mekanism.common.capabilities.fluid.VariableCapacityFluidTank;
 import mekanism.common.util.text.EnergyDisplay;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,10 +28,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public final class GuiTower extends GuiMekanism<TowerMenu> {
-    private final List<IExtendedFluidTank> liquids = List.of(BasicFluidTank.create(Tower.INPUT, null),
-          BasicFluidTank.create(Tower.CAPACITY, null), BasicFluidTank.create(Tower.CAPACITY, null), BasicFluidTank.create(Tower.CAPACITY, null));
-    private final List<IChemicalTank> chemicals = List.of(BasicChemicalTank.output(Tower.CAPACITY, null),
-          BasicChemicalTank.output(Tower.CAPACITY, null), BasicChemicalTank.output(Tower.CAPACITY, null));
+    private final List<IExtendedFluidTank> liquids = List.of(VariableCapacityFluidTank.input(() -> menu.tankCapacity(), stack -> true, null),
+          VariableCapacityFluidTank.input(() -> menu.tankCapacity(), stack -> true, null),
+          VariableCapacityFluidTank.input(() -> menu.tankCapacity(), stack -> true, null),
+          VariableCapacityFluidTank.input(() -> menu.tankCapacity(), stack -> true, null));
+    private final List<IChemicalTank> chemicals = List.of(VariableCapacityChemicalTank.output(() -> menu.tankCapacity(), stack -> true, null),
+          VariableCapacityChemicalTank.output(() -> menu.tankCapacity(), stack -> true, null),
+          VariableCapacityChemicalTank.output(() -> menu.tankCapacity(), stack -> true, null));
     private final GuiFluidGauge[] fluidGauges = new GuiFluidGauge[3];
     private final GuiChemicalGauge[] gasGauges = new GuiChemicalGauge[3];
     private final ToggleButton[] toggles = new ToggleButton[3];
@@ -60,15 +63,17 @@ public final class GuiTower extends GuiMekanism<TowerMenu> {
     @Override protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new MultiblockMuteButton(this, inventoryLabelY - 8, menu));
-        addRenderableWidget(new GuiFluidGauge(() -> liquids.getFirst(), () -> liquids, GaugeType.STANDARD, this, 7, 19));
+        addRenderableWidget(new GuiFluidGauge(() -> liquids.getFirst(), () -> liquids, GaugeType.STANDARD, this, 7, 19) {
+            @Override public int getScaledLevel() { return Math.min(getHeight() - 2, super.getScaledLevel()); }
+        });
         addRenderableWidget(new GuiInnerScreen(this, 28, 19, 69, 61, this::status)
               .padding(4).spacing(3).textScale(.84F).centerY());
         addRenderableWidget(new GuiInnerScreen(this, 7, 84, 90, 18, () -> List.of(menu.value(0) == 0 ?
               text("unformed") : text("layers", menu.value(0)))));
         for (int i = 0; i < 3; i++) addColumn(i, 100 + 21 * i);
         addRenderableWidget(new GuiVerticalPowerBar(this, new IBarInfoHandler() {
-            @Override public Component getTooltip() { return EnergyDisplay.of(menu.value(5), Tower.POWER).getTextComponent(); }
-            @Override public double getLevel() { return (double) menu.value(5) / Tower.POWER; }
+            @Override public Component getTooltip() { return EnergyDisplay.of(menu.value(5), menu.energyCapacity()).getTextComponent(); }
+            @Override public double getLevel() { return Math.min(1D, (double) menu.value(5) / menu.energyCapacity()); }
         }, 163, 19, 61));
         addRenderableWidget(new MekanismButton(this, 7, 105, 18, 16, Component.literal("◀"), (b,x,y) -> {
             page = (page + 2) % 3;
@@ -85,6 +90,7 @@ public final class GuiTower extends GuiMekanism<TowerMenu> {
     private void addColumn(int col, int x) {
         fluidGauges[col] = addRenderableWidget(new GuiFluidGauge(() -> liquids.get(col + 1), () -> liquids,
               GaugeType.STANDARD, this, x, 19) {
+            @Override public int getScaledLevel() { return Math.min(getHeight() - 2, super.getScaledLevel()); }
             @Override public void onClick(double mx, double my, int button) { pick(col); }
             @Override public void renderContents(GuiGraphics g) {
                 super.renderContents(g);
@@ -94,6 +100,7 @@ public final class GuiTower extends GuiMekanism<TowerMenu> {
         });
         gasGauges[col] = addRenderableWidget(new GuiChemicalGauge(() -> chemicals.get(col), () -> chemicals,
               GaugeType.STANDARD, this, x, 19) {
+            @Override public int getScaledLevel() { return Math.min(getHeight() - 2, super.getScaledLevel()); }
             @Override public void onClick(double mx, double my, int button) { pick(col); }
             @Override public void renderContents(GuiGraphics g) {
                 super.renderContents(g);
@@ -122,7 +129,7 @@ public final class GuiTower extends GuiMekanism<TowerMenu> {
         int id = slot(col);
         var label = text("outlet", id + 1, name(menu.product(id)));
         if (menu.value(6 + id) == 0) return List.of(label, text("choose"));
-        return List.of(label, Component.literal(menu.value(6 + id) + " / " + Tower.CAPACITY + " mB"), text("locked"));
+        return List.of(label, Component.literal(menu.value(6 + id) + " / " + menu.tankCapacity() + " mB"), text("locked"));
     }
 
     private void emptyIcon(GuiGraphics g, int col, int x, int y) {

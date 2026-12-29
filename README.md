@@ -83,7 +83,7 @@ Mek 的灌注、富集、粉碎、熔炼、提纯、压射、压缩、融合、�
 
 ## 环境与构建
 
-需要 Java 21、Minecraft 1.21.1、NeoForge 21.1.268，以及 Mekanism 和 Mekanism: Generators 10.7.19.85。JEI、Mekanism Extras（MekE）和 Mekanism More Machine（MekMM）均为可选联动。
+需要 Java 21、Minecraft 1.21.1、NeoForge 21.1.194 或更高版本（开发环境使用 21.1.268），以及 Mekanism 和 Mekanism: Generators 10.7.19.85。JEI、Mekanism Extras（MekE）和 Mekanism More Machine（MekMM）均为可选联动。
 
 Windows：
 

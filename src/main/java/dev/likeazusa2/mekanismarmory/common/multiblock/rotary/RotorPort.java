@@ -27,7 +27,7 @@ final class RotorPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     }
 
     @Override public int getTanks() { return mode == 1 ? 1 : 0; }
-    @Override public int getTankCapacity(int tank) { return tank == 0 && mode == 1 ? Rotor.CAPACITY : 0; }
+    @Override public int getTankCapacity(int tank) { return tank == 0 && mode == 1 ? rotor.tankCapacity() : 0; }
     @Override public FluidStack getFluidInTank(int tank) {
         return tank == 0 && mode == 1 && live() ? rotor.contents[0].fluid().copyWithAmount(rotor.stored[0]) : FluidStack.EMPTY;
     }
@@ -37,7 +37,7 @@ final class RotorPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     }
     @Override public int fill(FluidStack stack, FluidAction action) {
         if (mode != 1 || rotor.feed != 0 || stack.isEmpty() || !live()) return 0;
-        int n = Math.min(Rotor.CAPACITY - rotor.stored[0], stack.getAmount());
+        int n = Math.min(rotor.tankCapacity() - rotor.stored[0], stack.getAmount());
         if (n <= 0) return 0;
         var type = rotor.contents[0];
         if (!FluidStack.isSameFluidSameComponents(stack, type.fluid())) type = Product.of(stack);
@@ -61,7 +61,7 @@ final class RotorPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     }
 
     @Override public int getChemicalTanks() { return mode == 2 ? 1 : 0; }
-    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && mode == 2 ? Rotor.CAPACITY : 0; }
+    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && mode == 2 ? rotor.tankCapacity() : 0; }
     @Override public boolean isValid(int tank, ChemicalStack stack) {
         return tank == 0 && mode == 2 && rotor.feed == 1 && live() && rotor.accepts(Product.of(stack));
     }
@@ -71,7 +71,7 @@ final class RotorPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     @Override public void setChemicalInTank(int tank, ChemicalStack stack) { }
     @Override public ChemicalStack insertChemical(int tank, ChemicalStack stack, Action action) {
         if (tank != 0 || mode != 2 || rotor.feed != 1 || stack.isEmpty() || !live()) return stack;
-        int n = (int)Math.min(Rotor.CAPACITY - rotor.stored[1], stack.getAmount());
+        int n = (int)Math.min(rotor.tankCapacity() - rotor.stored[1], stack.getAmount());
         if (n <= 0) return stack;
         var type = rotor.contents[1];
         if (!ChemicalStack.isSameChemical(stack, type.chemical())) type = Product.of(stack);
@@ -93,11 +93,11 @@ final class RotorPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     @Override public int getEnergyContainerCount() { return mode == 0 ? 1 : 0; }
     @Override public long getEnergy(int i) { return i == 0 && mode == 0 && live() ? rotor.energy : 0; }
     @Override public void setEnergy(int i, long energy) { }
-    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? Rotor.POWER : 0; }
-    @Override public long getNeededEnergy(int i) { return getMaxEnergy(i) - getEnergy(i); }
+    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? rotor.energyCapacity() : 0; }
+    @Override public long getNeededEnergy(int i) { return Math.max(0, getMaxEnergy(i) - getEnergy(i)); }
     @Override public long insertEnergy(int i, long energy, Action action) {
         if (i != 0 || mode != 0 || energy <= 0 || !live()) return energy;
-        int accepted = (int) Math.min(Rotor.POWER - rotor.energy, energy);
+        int accepted = (int) Math.min(getNeededEnergy(i), energy);
         if (action.execute() && accepted > 0) {
             rotor.energy += accepted;
             rotor.setChanged();

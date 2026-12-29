@@ -82,6 +82,7 @@ public final class ArmoryCreativeTabs {
               // Tools and crafting materials.
               output.accept(ArmoryItems.FIELD_CODEX.asStack());
               output.accept(ArmoryItems.MULTIBLOCK_BUILDER.asStack());
+              output.accept(ArmoryIndustryItems.PIPELINE_TUNER.asStack());
               output.accept(ArmoryIndustryItems.WIRELESS_LINKER.asStack());
               ArmoryIndustryItems.MATERIALS.forEach(material -> output.accept(material.asStack()));
               output.accept(ArmoryItems.ALLOY_CARBURIZED.asStack());

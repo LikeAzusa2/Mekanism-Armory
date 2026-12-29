@@ -158,7 +158,7 @@ public final class DistillationRoutes {
                 long upstream = needed / divisor, downstream = previous.output / divisor;
                 long totalInput = previous.input * upstream;
                 long work = previous.work * upstream + downstream;
-                if (totalInput > Tower.INPUT || work > Tower.POWER / Tower.JOULES || produced > Tower.CAPACITY / downstream) continue;
+                if (totalInput > Tower.MAX_TANK || work > (Tower.POWER + Tower.MAX_TANK) / Tower.JOULES || produced > Tower.MAX_TANK / downstream) continue;
                 var route = new Route(product, (int) totalInput, (int) (produced * downstream), (int) work,
                       previous.steps + 1, product.gas() ? type : product.fluid);
                 found.put(product, route);

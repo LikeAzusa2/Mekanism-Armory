@@ -31,19 +31,18 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID)
 public final class ProcessingCache extends MultiblockCache<MultiblockData> {
     public enum Family {
-        CELL(1, 2, Cell.INPUT, Cell.CAPACITY, Cell.POWER),
-        TOWER(1 + Tower.SLOTS, Tower.SLOTS, Tower.INPUT, Tower.CAPACITY, Tower.POWER),
-        ROTOR(1, 1, Rotor.CAPACITY, Rotor.CAPACITY, Rotor.POWER);
+        CELL(1, 2, Cell.MAX_TANK),
+        TOWER(1 + Tower.SLOTS, Tower.SLOTS, Tower.MAX_TANK),
+        ROTOR(1, 1, Rotor.MAX_TANK);
 
         public final MultiblockManager<MultiblockData> manager;
-        final int fluids, gases, input, capacity, power;
+        final int fluids, gases, capacity, power;
         private final Set<UUID> retired = new HashSet<>();
         private final Map<String, Long2ObjectOpenHashMap<UUID>> members = new HashMap<>();
 
-        Family(int fluids, int gases, int input, int capacity, int power) {
-            this.input = input;
+        Family(int fluids, int gases, int capacity) {
             this.capacity = capacity;
-            this.power = power;
+            this.power = ProcessingController.POWER + capacity;
             this.fluids = fluids;
             this.gases = gases;
             manager = new MultiblockManager<>("armory_processing_" + name().toLowerCase(java.util.Locale.ROOT),
@@ -103,7 +102,7 @@ public final class ProcessingCache extends MultiblockCache<MultiblockData> {
         cache.id = family.manager.getUniqueInventoryID();
         cache.getEnergyContainers(null).add(BasicEnergyContainer.create(family.power, null));
         for (int i = 0; i < family.fluids; i++) {
-            cache.getFluidTanks(null).add(BasicFluidTank.create(i == 0 ? family.input : family.capacity, null));
+            cache.getFluidTanks(null).add(BasicFluidTank.create(family.capacity, null));
         }
         for (int i = 0; i < family.gases; i++) cache.getChemicalTanks(null).add(BasicChemicalTank.create(family.capacity, null));
         return cache;

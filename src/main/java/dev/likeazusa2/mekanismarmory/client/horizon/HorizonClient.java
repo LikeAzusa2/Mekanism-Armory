@@ -2,7 +2,11 @@ package dev.likeazusa2.mekanismarmory.client.horizon;
 
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.horizon.HorizonPacket;
+import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
 import mekanism.common.config.MekanismConfig;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -18,6 +22,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 @EventBusSubscriber(modid = MekanismArmory.MOD_ID, value = Dist.CLIENT)
 public final class HorizonClient {
@@ -29,7 +34,22 @@ public final class HorizonClient {
     private static BlockPos source;
     private static volatile float volume = 1f;
 
+    private static SoundInstance sweep, interference;
+
     private HorizonClient() {}
+
+    private static SoundInstance visor(SoundEvent event, float volume) {
+        var sound = new SimpleSoundInstance(event.getLocation(), SoundSource.PLAYERS, volume, 1F,
+              SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        Minecraft.getInstance().getSoundManager().play(sound);
+        return sound;
+    }
+
+    private static void stopScan() {
+        if (sweep != null) Minecraft.getInstance().getSoundManager().stop(sweep);
+        if (interference != null) Minecraft.getInstance().getSoundManager().stop(interference);
+        sweep = interference = null;
+    }
 
     static Component text(String key, Object... args) {
         return Component.translatable("gui.mekanismarmory.horizon." + key, args);
@@ -44,7 +64,20 @@ public final class HorizonClient {
                       && (mc.options.hideGui || !MekanismConfig.client.enableHUD.get())) {
                     mc.player.playSound(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, .35f, 1.4f);
                 }
-                prompt = 16;
+                if (!recall && packet.extra() < 0) {
+                    boolean fresh = prompt == 0 || missing >= 0 || !packet.pos().equals(source);
+                    int next = packet.value();
+                    HorizonScan.update(fresh, next);
+                    if (fresh || next == 0 || next < progress) stopScan();
+                    // Only server-confirmed edges start voices. A late packet cannot replay the attack.
+                    if (next == 1 && sweep == null) sweep = visor(ArmorySounds.HORIZON_SCAN.get(), .56F);
+                    if (next == 9 && interference == null && !mc.options.hideGui && MekanismConfig.client.enableHUD.get()) {
+                        interference = visor(ArmorySounds.HORIZON_INTERFERENCE.get(), .38F);
+                    }
+                } else stopScan();
+                // While holding, the server reports every tick. Drop a stale partial sweep
+                // quickly if the player releases sneak or turns away between offers.
+                prompt = !recall && packet.value() > 0 && packet.value() < 30 ? 4 : 16;
                 if (!recall) source = packet.pos();
                 progress = packet.value();
                 missing = packet.extra();
@@ -59,7 +92,12 @@ public final class HorizonClient {
 
     private static void transition(Travel next) {
         stage = next;
-        if (next == Travel.ENTER) HorizonSky.prepare();
+        if (next == Travel.ENTER) {
+            // Chunk preparation can delay entry past tick 30. Sync the lock to the actual pull.
+            stopScan();
+            visor(ArmorySounds.HORIZON_LOCK.get(), .56F);
+            HorizonSky.prepare();
+        } else stopScan();
         if (next != Travel.ENTER) source = null;
         start = Util.getMillis();
         prompt = 0;
@@ -85,11 +123,15 @@ public final class HorizonClient {
 
     private static float elapsed() { return (Util.getMillis() - start) * .001f; }
 
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { transition(Travel.OFF); }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        HorizonAmbience.clear();
+        transition(Travel.OFF);
+    }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+        HorizonAmbience.update(Minecraft.getInstance(), stage == Travel.RETURN);
         if (stage != Travel.ENTER) HorizonSky.releaseIfAway();
-        if (prompt > 0) prompt--;
+        if (prompt > 0 && --prompt == 0) stopScan();
         if (stage == Travel.OFF) return;
         float t = elapsed();
         if (t > 18 || (stage == Travel.LAND && t >= 1.15f)) transition(Travel.OFF);
@@ -106,6 +148,12 @@ public final class HorizonClient {
         double amount = Mth.clamp(elapsed() / (stage == Travel.ENTER ? 3 : 1.65), 0, 1);
         double scale = Minecraft.getInstance().options.fovEffectScale().get();
         event.setFOV(event.getFOV() * (1 + scale * .30 * amount * amount));
+    }
+
+    @SubscribeEvent public static void project(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        boolean ready = stage == Travel.OFF && prompt > 0 && !recall && missing < 0;
+        if (ready || stage == Travel.ENTER && elapsed() < .38F) HorizonScan.project(event, source);
     }
 
     @SubscribeEvent public static void render(RenderGuiEvent.Post event) {
@@ -135,12 +183,15 @@ public final class HorizonClient {
                     opacity = Math.max(opacity, Mth.clamp((float) (4.25 - distance) * .8f, 0, 1));
                 }
                 HorizonSky.tunnel(stage == Travel.RETURN ? -t : t, opacity, (float) w / h);
+                if (stage == Travel.ENTER && t < .38F && !mc.options.hideGui && mc.screen == null
+                      && MekanismConfig.client.enableHUD.get()) HorizonScan.draw(g, t);
                 shade = Mth.clamp((f - 3.6f) * 2.5f, 0, 1) * (1 - .55f * Mth.clamp(f - 5, 0, 1));
             }
             if (shade > 0) g.fill(0, 0, w, h, (int) (255 * shade) << 24);
             return;
         }
         if (prompt <= 0 || mc.options.hideGui || mc.screen != null || !MekanismConfig.client.enableHUD.get()) return;
+        if (!recall && missing < 0 && HorizonScan.draw(g, -1)) return;
         int x = w / 2, y = h / 2;
         int tint = !recall && missing > 0 ? 0xFFFFC35E : 0xFF69EDD9;
         var label = recall ? text("recall") : missing > 0 ? text("missing", missing) :

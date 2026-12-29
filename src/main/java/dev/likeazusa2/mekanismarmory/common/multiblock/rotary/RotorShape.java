@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.rotary;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ record RotorShape(BlockPos min, BlockPos max, int rings, int resonant, List<Bloc
                     if (radius > 4) continue;
                     var state = world.getBlockState(cursor.setWithOffset(base, 0, y, 0));
                     if (end || radius < 3) {
-                        if (!state.isAir()) return null;
+                        if (!isClear(state)) return null;
                     } else if (!coil) {
                         if (!state.is(GLASS.get())) return null;
                     } else if (state.is(RESONANT.get())) strong++;

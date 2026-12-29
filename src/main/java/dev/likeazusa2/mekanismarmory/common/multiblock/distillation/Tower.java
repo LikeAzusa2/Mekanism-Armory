@@ -23,7 +23,16 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class Tower extends ProcessingController {
-    public static final int INPUT = 32_000_000, CAPACITY = 2_000_000, POWER = 1_000_000_000;
+    // Native cache and NBT retain the largest legal inventory across disassembly and downsizing.
+    public static final int MAX_TANK = tankCapacity(10);
+
+    public static int tankCapacity(int layers) {
+        int size = Math.clamp(layers, 1, 10);
+        return 7 * 7 * (size + 3) * MB_PER_BLOCK;
+    }
+
+    @Override public int tankCapacity() { return tankCapacity(layers); }
+
     public static final int JOULES = 100;
     // 240 resonant trays × 2 × 450 work / 12 steps per mB of gaseous lithium.
     private static final int WORK_PER_TRAY = 450;
@@ -166,6 +175,23 @@ public final class Tower extends ProcessingController {
         super.onChunkUnloaded();
     }
 
+    @Override public void writeDiagnostics(CompoundTag out) {
+        boolean planned = false, fuel = false, power = false, space = false;
+        for (int bits = enabled; bits != 0; bits &= bits - 1) {
+            int i = Integer.numberOfTrailingZeros(bits);
+            var route = plans[i];
+            if (route == null) continue;
+            planned = true;
+            if (tankCapacity() - stored[i] < route.output()) continue;
+            space = true;
+            fuel |= amount >= route.input();
+            power |= energy / JOULES >= route.work();
+        }
+        int status = active != 0 ? 8 : enabled == 0 ? 1 : amount == 0 ? 2 : !planned ? 0
+              : !space ? 7 : !fuel ? 2 : !power ? 6 : 0;
+        writeDiagnostics(out, status, enabled != 0, space ? power : energy >= JOULES, space ? fuel : amount > 0);
+    }
+
     @Override protected boolean processingVisual() { return layers > 0 && (visual & 1) != 0; }
 
     void tick() {
@@ -211,7 +237,7 @@ public final class Tower extends ProcessingController {
         }
     }
 
-    private int levelOf(int i) { return i < 0 ? 0 : Math.ceilDiv(stored[i] * 100, CAPACITY); }
+    private int levelOf(int i) { return i < 0 ? 0 : fillPercent(stored[i]); }
 
     // Reserve only tray time across ticks. Charge complete batches atomically, never draw intermediates from outputs.
     private void process(int budget) {
@@ -223,7 +249,7 @@ public final class Tower extends ProcessingController {
                 int i = Integer.numberOfTrailingZeros(bits);
                 var route = plans[i];
                 if (route != null && amount >= route.input() && energy / JOULES >= route.work()
-                      && CAPACITY - stored[i] >= route.output()) available |= 1 << i;
+                      && tankCapacity() - stored[i] >= route.output()) available |= 1 << i;
             }
             if (available == 0) break;
             int share = Math.max(1, remaining / Integer.bitCount(available));
@@ -232,7 +258,7 @@ public final class Tower extends ProcessingController {
                 int i = (first + j) % SLOTS;
                 if ((available & 1 << i) == 0) continue;
                 Route route = plans[i];
-                int limit = Math.min((CAPACITY - stored[i]) / route.output(),
+                int limit = Math.min((tankCapacity() - stored[i]) / route.output(),
                       Math.min(amount / route.input(), energy / JOULES / route.work()));
                 if (limit == 0) continue;
                 int allocated = Math.min(Math.min(remaining, share), limit * route.work() - progress[i]);
@@ -304,16 +330,16 @@ public final class Tower extends ProcessingController {
         }
         enabled = tag.contains("Enabled") ? tag.getInt("Enabled") & ((1 << SLOTS) - 1) : 1;
         cursor = Math.floorMod(tag.getInt("Cursor"), SLOTS);
-        energy = Math.clamp(tag.getInt("Energy"), 0, POWER);
+        energy = Math.clamp(tag.getInt("Energy"), 0, POWER + MAX_TANK);
         int code = tag.getInt("Feed");
         input = code == -1 ? FluidStack.parseOptional(lookup, tag.getCompound("InputFluid")) : fluid(code, 1);
-        amount = input.isEmpty() ? 0 : Math.clamp(tag.getInt("Amount"), 0, INPUT);
+        amount = input.isEmpty() ? 0 : Math.clamp(tag.getInt("Amount"), 0, MAX_TANK);
         int[] stocks = tag.getIntArray("Outputs");
         var selections = tag.getList("Products", net.minecraft.nbt.Tag.TAG_COMPOUND);
         defaults();
         for (int i = 0; i < SLOTS; i++) {
             if (i < selections.size()) products[i] = Product.load(lookup, selections.getCompound(i));
-            stored[i] = i < stocks.length && !products[i].empty() ? Math.clamp(stocks[i], 0, CAPACITY) : 0;
+            stored[i] = i < stocks.length && !products[i].empty() ? Math.clamp(stocks[i], 0, MAX_TANK) : 0;
             if (products[i].empty()) enabled &= ~(1 << i);
         }
         dirty = replan = true;

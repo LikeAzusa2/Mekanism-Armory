@@ -64,27 +64,32 @@ public final class ArmoryMultiblockData extends MultiblockData {
 
     public enum Status { IDLE, RUNNING, IGNITING, NO_FUEL, NO_POWER, OUTPUT_FULL, DISABLED }
 
+    private static final int LUNAR_VOLUME = (2 * LunarArray.RADIUS + 1) * (2 * LunarArray.RADIUS + 1) * LunarArray.HEIGHT;
+
+    private long tankCapacity() {
+        return (lunar ? LUNAR_VOLUME : kind.sizeX * kind.sizeY * kind.sizeZ) * 1_000_000L;
+    }
+
     public ArmoryMultiblockData(ArmoryMultiblockTile tile, MegastructureKind kind) {
         super(tile); this.kind = kind;
         boolean corona = kind == MegastructureKind.CORONA;
-        inputTank = VariableCapacityChemicalTank.input(this, () -> corona ? 1_000 : lunar ? LUNAR_MAX_PARALLEL * 1_000L
-              : kind == MegastructureKind.CONDENSER ? 64_000 : 1_000_000,
+        inputTank = VariableCapacityChemicalTank.input(this, this::tankCapacity,
               stack -> corona ? stack.is(ArmoryChemicals.DARK_MATTER) : kind == MegastructureKind.FUSION ? stack.is(GeneratorsChemicals.DEUTERIUM)
                     : kind == MegastructureKind.SYNTHESIS ? stack.is(MekanismChemicals.HYDROGEN) : stack.is(MekanismChemicals.ANTIMATTER),
               ChemicalAttributeValidator.ALWAYS_ALLOW, this);
-        secondaryTank = VariableCapacityChemicalTank.input(this, () -> corona || kind == MegastructureKind.SYNTHESIS ? 0 : 1_000_000,
+        secondaryTank = VariableCapacityChemicalTank.input(this, () -> corona || kind == MegastructureKind.SYNTHESIS ? 0 : tankCapacity(),
               stack -> kind == MegastructureKind.FUSION ? stack.is(GeneratorsChemicals.TRITIUM)
                     : kind == MegastructureKind.CONDENSER && stack.is(MekanismChemicals.LITHIUM), ChemicalAttributeValidator.ALWAYS_ALLOW, this);
         outputTank = kind == MegastructureKind.FUSION
-              ? VariableCapacityChemicalTank.input(this, () -> 64_000, stack -> stack.is(MekanismChemicals.ANTIMATTER), this)
-              : VariableCapacityChemicalTank.output(this, () -> corona ? 0 : kind == MegastructureKind.CONDENSER ? 1_000 : 64_000,
+              ? VariableCapacityChemicalTank.input(this, this::tankCapacity, stack -> stack.is(MekanismChemicals.ANTIMATTER), this)
+              : VariableCapacityChemicalTank.output(this, () -> corona ? 0 : tankCapacity(),
                     stack -> !corona && (kind == MegastructureKind.CONDENSER ? stack.is(ArmoryChemicals.DARK_MATTER) : stack.is(MekanismChemicals.ANTIMATTER)), this);
         chemicalTanks.add(inputTank);
         if (!corona) {
             chemicalTanks.add(secondaryTank);
             chemicalTanks.add(outputTank);
         }
-        energy = corona ? new CoronaOutput(tile, this) : VariableCapacityEnergyContainer.create(() -> lunar ? LUNAR_MAX_PARALLEL * DARK_MATTER_ENERGY : kind.energyCapacity,
+        energy = corona ? new CoronaOutput(tile, this) : VariableCapacityEnergyContainer.create(() -> lunar ? LUNAR_VOLUME * 1_000_000_000L : kind.energyCapacity,
               type -> isFormed(), type -> isFormed(), this);
         energyContainers.add(energy);
         // Only the generator saves a second container. The menu sync schema is shared by all families.
@@ -268,6 +273,45 @@ public final class ArmoryMultiblockData extends MultiblockData {
         }
         state(Status.RUNNING);
         markDirty();
+    }
+
+    public boolean fullLoadPaid() { return paidFullBatch; }
+
+    /** Sample existing containers and cached port modes only. Do not query neighboring capabilities. */
+    public void writeDiagnostics(CompoundTag out) {
+        var current = enabled ? Status.values()[status] : Status.DISABLED;
+        boolean running = current == Status.RUNNING;
+        long units = 1;
+        if (lunar) {
+            int lanes = Math.max(1, lunarParallel);
+            long total = (long) lanes * UNITS_PER_MB;
+            units = Math.max(1, Math.ceilDiv((progress * LUNAR_TICKS / total + 1) * total, LUNAR_TICKS) - progress);
+            out.putInt("parallel", paidFullBatch ? LUNAR_MAX_PARALLEL : lunarParallel);
+        }
+        boolean power = switch (kind) {
+            case CORONA -> ignitionTicks >= CORONA_IGNITION_TICKS || ignitionEnergy.getEnergy() >= CORONA_IGNITION_ENERGY;
+            case FUSION -> ignitionTicks >= 200 || energy.getEnergy() >= IGNITION_ENERGY;
+            case SYNTHESIS -> energy.getEnergy() >= SYNTHESIS_ENERGY;
+            case CONDENSER -> energy.getEnergy() >= units * CONDENSER_ENERGY;
+        };
+        boolean fuel = switch (kind) {
+            case CORONA -> generationRemaining > 0 || !inputTank.isEmpty();
+            case FUSION -> inputTank.getStored() >= 50 && secondaryTank.getStored() >= 50;
+            case SYNTHESIS -> inputTank.getStored() >= 100;
+            case CONDENSER -> inputTank.getStored() >= units * 5 && secondaryTank.getStored() >= units * 50;
+        };
+        out.putBoolean("power", running || current == Status.IGNITING || power);
+        out.putBoolean("fuel", running || fuel);
+        out.putBoolean("enabled", enabled);
+        out.putBoolean("running", running);
+        out.putString("status", current.name().toLowerCase(java.util.Locale.ROOT));
+        out.putBoolean("outputPort", hasOutputPort());
+    }
+
+    private boolean hasOutputPort() {
+        for (var target : energyTargets) if (target.isActive().getAsBoolean()) return true;
+        for (var target : chemicalTargets) if (target.isActive().getAsBoolean()) return true;
+        return false;
     }
 
     public boolean horizonOpen() {

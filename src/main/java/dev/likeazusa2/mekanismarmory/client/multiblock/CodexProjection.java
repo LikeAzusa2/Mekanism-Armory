@@ -1,6 +1,10 @@
 package dev.likeazusa2.mekanismarmory.client.multiblock;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
+import dev.likeazusa2.mekanismarmory.client.codex.BlueprintMesh;
 import dev.likeazusa2.mekanismarmory.common.multiblock.CodexPlan;
+import java.util.HashSet;
+import java.util.Set;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryItems;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -28,7 +33,11 @@ public final class CodexProjection {
     private BlockPos anchor;
     private final Map<Item, Integer> placed = new HashMap<>();
     private final Map<Item, Integer> wrong = new HashMap<>();
-    private final List<BlockPos> obstacles = new ArrayList<>(), missing = new ArrayList<>();
+    private final List<BlockPos> obstacles = new ArrayList<>();
+    private final Set<BlockPos> empty = new HashSet<>(), missing = new HashSet<>();
+    private BlueprintMesh mesh;
+    private BlockPos boundsOrigin;
+    private AABB bounds;
     private int refresh;
     private boolean visible, ready, unknown;
     private Component title = Component.empty(), detail = Component.empty();
@@ -88,6 +97,7 @@ public final class CodexProjection {
         placed.clear();
         wrong.clear();
         obstacles.clear();
+        empty.clear();
         missing.clear();
         icon = ItemStack.EMPTY;
         var lo = anchor.offset(plan.min);
@@ -113,11 +123,12 @@ public final class CodexProjection {
                 count++;
                 continue;
             }
-            if (!state.isAir()) {
+            if (!isClear(state)) {
                 wrong.merge(item, 1, Integer::sum);
                 errors++;
                 if (obstacles.size() < 48) obstacles.add(pos.immutable());
             }
+            if (isClear(state)) empty.add(c.pos());
             boolean priority = item == held;
             if (matching && !priority) continue;
             if (priority && !matching || pos.getY() < lowest) {
@@ -126,13 +137,13 @@ public final class CodexProjection {
                 missing.clear();
                 next = c;
             }
-            if (pos.getY() == lowest && next.state().is(c.state().getBlock()) && state.isAir() && missing.size() < 128) {
-                missing.add(pos.immutable());
+            if (pos.getY() == lowest && next.state().is(c.state().getBlock()) && isClear(state) && missing.size() < 128) {
+                missing.add(c.pos());
             }
         }
         for (var offset : plan.clear) {
             pos.setWithOffset(anchor, offset);
-            if (!level.isEmptyBlock(pos)) {
+            if (!isClear(level.getBlockState(pos))) {
                 errors++;
                 if (obstacles.size() < 48) obstacles.add(pos.immutable());
             }
@@ -173,13 +184,22 @@ public final class CodexProjection {
             if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
             pos = hit.getBlockPos().relative(hit.getDirection());
         }
+        if (!pos.equals(boundsOrigin)) {
+            boundsOrigin = pos.immutable();
+            var min = pos.offset(plan.min);
+            var max = pos.offset(plan.max);
+            bounds = new AABB(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
+        }
+        if (!event.getFrustum().isVisible(bounds)) return;
         var camera = event.getCamera().getPosition();
         var pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
-        var lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         try {
             pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+            if (mesh == null || !mesh.current()) mesh = new BlueprintMesh(plan, 0);
+            mesh.project(pose, buffers, anchor != null, empty, missing);
+            var lines = buffers.getBuffer(RenderType.lines());
             var lo = plan.min;
             var hi = plan.max;
             LevelRenderer.renderLineBox(pose, lines, lo.getX(), lo.getY(), lo.getZ(), hi.getX()+1, hi.getY()+1, hi.getZ()+1, .35F,.85F,1,.42F);
@@ -189,10 +209,6 @@ public final class CodexProjection {
                 for (var p : obstacles) {
                     int x = p.getX()-pos.getX(), y = p.getY()-pos.getY(), z = p.getZ()-pos.getZ();
                     LevelRenderer.renderLineBox(pose, lines, x-.008,y-.008,z-.008,x+1.008,y+1.008,z+1.008,1,.32F,.25F,.9F);
-                }
-                for (var p : missing) {
-                    int x = p.getX()-pos.getX(), y = p.getY()-pos.getY(), z = p.getZ()-pos.getZ();
-                    LevelRenderer.renderLineBox(pose, lines, x+.035,y+.035,z+.035,x+.965,y+.965,z+.965,.32F,1,.63F,.78F);
                 }
             }
         } finally {

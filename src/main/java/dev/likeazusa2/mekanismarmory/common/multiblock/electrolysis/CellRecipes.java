@@ -23,7 +23,7 @@ public final class CellRecipes {
 
         public int cost() {
             long base = Math.max(1, Attribute.get(MekanismBlocks.ELECTROLYTIC_SEPARATOR.get(), AttributeEnergy.class).getUsage());
-            return multiplier > Cell.POWER / base ? Cell.POWER + 1 : (int) (base * multiplier);
+            return multiplier > (Cell.POWER + Cell.MAX_TANK) / base ? (Cell.POWER + Cell.MAX_TANK) + 1 : (int) (base * multiplier);
         }
     }
 
@@ -67,7 +67,7 @@ public final class CellRecipes {
             var ingredient = recipe.getInput();
             if (!ingredient.testType(key.type)) continue;
             long n = ingredient.getNeededAmount(key.type);
-            if (n <= 0 || n > Cell.INPUT || recipe.getEnergyMultiplier() <= 0) continue;
+            if (n <= 0 || n > Cell.MAX_TANK || recipe.getEnergyMultiplier() <= 0) continue;
             var input = stack.copyWithAmount((int) n);
             if (!recipe.test(input)) continue;
             var out = recipe.getOutput(input);

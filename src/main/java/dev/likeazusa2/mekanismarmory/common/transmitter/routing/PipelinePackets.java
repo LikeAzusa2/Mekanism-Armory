@@ -9,8 +9,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.content.network.transmitter.ThermodynamicConductor;
-import mekanism.common.item.ItemConfigurator;
-import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,14 +17,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-@EventBusSubscriber(modid = MekanismArmory.MOD_ID)
 public record PipelinePackets(BlockPos pos, Direction side, String action, CompoundTag data) implements CustomPacketPayload {
     private static final Type<PipelinePackets> TYPE = new Type<>(MekanismArmory.id("pipeline"));
     private static final StreamCodec<FriendlyByteBuf,PipelinePackets> CODEC = StreamCodec.of((buf,p) -> {
@@ -36,7 +29,7 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         buf.writeNbt(p.data);
     },buf -> new PipelinePackets(buf.readBlockPos(),buf.readEnum(Direction.class),buf.readUtf(12),
           (CompoundTag)Objects.requireNonNull(buf.readNbt(NbtAccounter.create(512*1024L)))));
-    private record Session(java.lang.ref.WeakReference<net.minecraft.world.level.block.entity.BlockEntity> tile, long token, long refresh) {}
+    private record Session(java.lang.ref.WeakReference<net.minecraft.world.level.block.entity.BlockEntity> tile, long token, long refresh,boolean radio) {}
     private static final Map<ServerPlayer,Session> OPEN = new WeakHashMap<>();
 
     public Type<PipelinePackets> type() { return TYPE; }
@@ -51,7 +44,9 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
     private static final class Client {
         static void accept(PipelinePackets packet) {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            if (packet.action.equals("linker")) {
+            if (packet.action.startsWith("t")) {
+                dev.likeazusa2.mekanismarmory.client.machine.GuiTuner.receive(packet.action,packet.data);
+            } else if (packet.action.equals("linker")) {
                 mc.setScreen(new dev.likeazusa2.mekanismarmory.client.machine.GuiWirelessLinker(packet.data));
             } else if (packet.action.equals("picker")) {
                 if (mc.screen instanceof dev.likeazusa2.mekanismarmory.client.machine.GuiAlloyFactory factory)
@@ -71,10 +66,6 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
                 else screen.update(packet.data);
             }
         }
-    }
-
-    public static void open(BlockPos pos, Direction side) {
-        PacketDistributor.sendToServer(new PipelinePackets(pos,side,"open",new CompoundTag()));
     }
 
     public static void request(BlockPos pos, String action, CompoundTag snapshot, PipeConfig edited) {
@@ -104,21 +95,8 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         PacketDistributor.sendToServer(new PipelinePackets(pos,Direction.UP,"directory",data));
     }
 
-    @SubscribeEvent
-    public static void interact(PlayerInteractEvent.RightClickBlock event) {
-        var player = event.getEntity();
-        if (player.isSpectator() || player.isShiftKeyDown() || !(event.getItemStack().getItem() instanceof ItemConfigurator tool)
-              || !tool.getMode(event.getItemStack()).isConfigurating()
-              || !(event.getLevel().getBlockEntity(event.getPos()) instanceof TileEntityTransmitter tile)
-              || PipelineRouting.kind(tile) == null) return;
-        var state = PipeState.find(tile);
-        var hit = tile.getSideLookingAt(player);
-        if (hit != null && (state == null || !state.config.enabled || state.config.ports[hit.ordinal()].mode == 0)) return;
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
-        if (player instanceof ServerPlayer server) {
-            new PipelinePackets(event.getPos(),event.getHitVec().getDirection(),"open",new CompoundTag()).handle(server);
-        }
+    static void panel(ServerPlayer p,BlockPos pos,Direction side,boolean radio) {
+        new PipelinePackets(pos,side,radio?"radioOpen":"open",new CompoundTag()).handle(p);
     }
 
     public static void links(BlockPos anchor,long token,String dimension,String kind,String name,int request) {
@@ -192,7 +170,7 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
             if(edit && port!=null && control.radio.supports(port) && control.radio.canEdit(player.getUUID())) {
                 var session=OPEN.get(player);
                 if(session==null || session.tile.get()!=tile) {
-                    session=new Session(new java.lang.ref.WeakReference<>(tile),player.getRandom().nextLong(),0);
+                    session=new Session(new java.lang.ref.WeakReference<>(tile),player.getRandom().nextLong(),0,false);
                     OPEN.put(player,session);
                 }
                 picker(player,control.radio.tier(),port.kind().id,port.sends(),control.radio.name(port),session.token);
@@ -231,6 +209,8 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
     }
 
     private void handle(ServerPlayer player) {
+        if (action.equals("tEdit")) {PipelineTuner.edit(player,data);return;}
+        if (action.equals("tVisual")) {PipelineTuner.visuals(player,data);return;}
         if (action.equals("linkEdit")) {
             WirelessLinker.edit(player, data);
             return;
@@ -244,7 +224,11 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
             return;
         }
         var world = player.serverLevel();
-        if (player.isSpectator() || !player.mayBuild() || !player.isHolding(MekanismItems.CONFIGURATOR.value())
+        boolean open = action.equals("open") || action.equals("radioOpen");
+        Session session = OPEN.get(player);
+        boolean radio = open ? action.equals("radioOpen") : session!=null && session.radio;
+        if (player.isSpectator() || !player.mayBuild() || !player.isHolding(stack -> radio ?
+              stack.getItem() instanceof WirelessLinker : stack.getItem() instanceof PipelineTuner)
               || !player.canInteractWithBlock(pos,1) || !world.hasChunkAt(pos) || !world.mayInteract(player,pos)
               || !(world.getBlockEntity(pos) instanceof TileEntityTransmitter tile) || PipelineRouting.kind(tile) == null
               || !IBlockSecurityUtils.INSTANCE.canAccess(player,world,pos,tile)) return;
@@ -253,10 +237,10 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
             return;
         }
         long now = world.getGameTime();
-        Session session = OPEN.get(player);
-        boolean open = action.equals("open");
+        if(radio && Wireless.tier(tile)==0)return;
+        if(!radio && (action.equals("picker") || action.equals("directory") || action.equals("quick")))return;
         if (open) {
-            session = new Session(new java.lang.ref.WeakReference<>(tile),player.getRandom().nextLong(),now-20);
+            session = new Session(new java.lang.ref.WeakReference<>(tile),player.getRandom().nextLong(),now-20,radio);
             OPEN.put(player,session);
         } else if (session == null || session.tile.get()!=tile || session.token != data.getLong("token")) return;
         String result = "";
@@ -264,14 +248,14 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
         var state = PipeState.find(tile);
         int revision = state == null ? 0 : state.revision;
         switch (action) {
-            case "open" -> {}
+            case "open","radioOpen" -> {}
             case "quick" -> {
                 if(now-session.refresh<5 || Wireless.tier(tile)==0)return;
-                OPEN.put(player,new Session(session.tile,session.token,now));
+                OPEN.put(player,new Session(session.tile,session.token,now,radio));
             }
             case "refresh" -> {
                 if (now - session.refresh < 5) return;
-                OPEN.put(player,new Session(session.tile,session.token,now));
+                OPEN.put(player,new Session(session.tile,session.token,now,radio));
             }
             case "picker" -> {
                 picker(player,Wireless.tier(tile),PipelineRouting.kind(tile).id,data.getBoolean("sending"),
@@ -281,7 +265,7 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
             case "directory" -> {
                 if (Wireless.tier(tile)==0 || session.refresh==now || data.getString("kind").length()>32
                       || data.getString("name").length()>24 || data.getString("prefix").length()>24) return;
-                OPEN.put(player,new Session(session.tile,session.token,now));
+                OPEN.put(player,new Session(session.tile,session.token,now,radio));
                 var server=world.getServer();
                 var owner=player.getUUID();
                 String kind=data.getString("kind"), name=data.getString("name");
@@ -305,6 +289,12 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
                 if (!data.contains("config",Tag.TAG_COMPOUND) || data.sizeInBytes() > 100_000) return;
                 try {
                     var cfg = PipeConfig.read(data.getCompound("config"));
+                    if(!radio){
+                        PipeConfig current=PipelineTuner.config(tile);
+                        cfg.wireless=current.wireless;
+                        cfg.frequency=current.frequency;
+                        if(current.wireless)cfg.enabled=current.enabled;
+                    }
                     if (action.equals("preview")) preview = RouteEngine.preview(tile,cfg);
                     else if (revision != data.getInt("revision")) result = "stale";
                     else result = PipelineRouting.apply(tile,cfg,player.getUUID()) ? "applied" : "invalid";
@@ -312,8 +302,9 @@ public record PipelinePackets(BlockPos pos, Direction side, String action, Compo
             }
             default -> {return;}
         }
-        boolean full=!action.equals("quick") && (!open || Wireless.tier(tile)==0);
+        boolean full=!radio || !action.equals("quick") && (!open || Wireless.tier(tile)==0);
         var reply=snapshot(tile,full,full || open || revision!=data.getInt("revision"));
+        reply.putBoolean("radioPanel",radio);
         reply.putLong("token",session.token);
         if (!result.isEmpty()) reply.putString("result","pipe.mekanismarmory."+result);
         if (preview!=null) reply.put("preview",preview);

@@ -1,6 +1,10 @@
 package dev.likeazusa2.mekanismarmory.client.codex;
 
 import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Set;
+import net.minecraft.client.renderer.MultiBufferSource;
 import dev.likeazusa2.mekanismarmory.common.multiblock.CodexPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 /** Page-scoped baked mesh. No fake level, ticking block entities, framebuffer or shader pack hooks. */
-final class BlueprintMesh {
+public final class BlueprintMesh {
     private record Part(BlockPos pos, List<BakedQuad> faces) {}
     private final List<Part> solid = new ArrayList<>(), glass = new ArrayList<>();
     private final BakedModel generation = Minecraft.getInstance().getModelManager().getMissingModel();
@@ -29,9 +33,9 @@ final class BlueprintMesh {
     private float minX, minY, maxX, maxY;
 
 
-    boolean current() { return generation == Minecraft.getInstance().getModelManager().getMissingModel(); }
+    public boolean current() { return generation == Minecraft.getInstance().getModelManager().getMissingModel(); }
 
-    BlueprintMesh(CodexPlan plan, int layer) {
+    public BlueprintMesh(CodexPlan plan, int layer) {
         var models = Minecraft.getInstance().getBlockRenderer();
         var world = new HashMap<BlockPos, BlockState>();
         for (var cell : plan.cells) {
@@ -105,6 +109,33 @@ final class BlueprintMesh {
         } finally {
             pose.popPose();
             g.disableScissor();
+        }
+    }
+
+    /** One sorted atlas batch. Only the projection tick touches the world. */
+    public void project(PoseStack pose, MultiBufferSource.BufferSource buffers, boolean pinned,
+          Set<BlockPos> empty, Set<BlockPos> focus) {
+        if (pinned && empty.isEmpty()) return;
+        RenderType type = RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
+        var consumer = buffers.getBuffer(type);
+        projectParts(pose, consumer, solid, pinned, empty, focus, .39F);
+        projectParts(pose, consumer, glass, pinned, empty, focus, .29F);
+        buffers.endBatch(type);
+    }
+
+    private static void projectParts(PoseStack pose, VertexConsumer consumer, List<Part> parts, boolean pinned,
+          Set<BlockPos> empty, Set<BlockPos> focus, float alpha) {
+        for (var part : parts) {
+            var p = part.pos;
+            if (pinned && !empty.contains(p)) continue;
+            boolean active = pinned && focus.contains(p);
+            pose.pushPose();
+            pose.translate(p.getX(), p.getY(), p.getZ());
+            for (var face : part.faces) {
+                consumer.putBulkData(pose.last(), face, active ? .55F : .83F, 1, active ? .8F : 1,
+                      active ? .65F : pinned ? alpha * .52F : alpha, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false);
+            }
+            pose.popPose();
         }
     }
 

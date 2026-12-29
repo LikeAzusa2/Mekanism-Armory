@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " C ",
+    "ATA",
+    " E "
+  ],
+  "key": {
+    "C": {
+      "item": "mekanismarmory:radiant_control_circuit"
+    },
+    "A": {
+      "item": "mekanismarmory:alloy_radiant"
+    },
+    "T": {
+      "item": "mekanism:configurator"
+    },
+    "E": {
+      "item": "mekanism:energy_tablet"
+    }
+  },
+  "result": {
+    "id": "mekanismarmory:pipeline_tuner",
+    "count": 1
+  }
+}

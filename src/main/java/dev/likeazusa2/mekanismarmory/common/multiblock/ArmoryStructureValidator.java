@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryMegastructures;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import mekanism.common.lib.math.voxel.VoxelCuboid;
@@ -79,13 +80,18 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
             }
             for (var pos : corona.clearance()) {
                 var state = mekanism.common.util.WorldUtils.getBlockState(world, chunks, pos);
-                if (state.isEmpty() || !state.get().isAir()) return FormationResult.FAIL;
+                if (state.isEmpty() || !isClear(state.get())) return FormationResult.FAIL;
             }
             return FormationResult.SUCCESS;
         }
         if (lunar == null) {
             focusCoils = 0;
-            return super.validate(protocol, chunks);
+            var result = super.validate(protocol, chunks);
+            // Mekanism records every non-air inner cell, including harmless snow, as a component.
+            if (result.isFormed()) {
+                protocol.internalLocations.removeIf(pos -> world.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.SNOW));
+            }
+            return result;
         }
         for (var cell : lunar.cells()) {
             var state = mekanism.common.util.WorldUtils.getBlockState(world, chunks, cell.pos()).orElse(null);
@@ -99,7 +105,7 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
         }
         for (var offset : LunarArray.clearance()) {
             var state = mekanism.common.util.WorldUtils.getBlockState(world, chunks, lunar.base().offset(offset));
-            if (state.isEmpty() || !state.get().isAir()) return FormationResult.FAIL;
+            if (state.isEmpty() || !isClear(state.get())) return FormationResult.FAIL;
         }
         return FormationResult.SUCCESS;
     }
@@ -162,7 +168,7 @@ public final class ArmoryStructureValidator extends CuboidStructureValidator<Arm
         var relative = pos.subtract(cuboid.getMinPos());
         var expected = kind.internals(rotated).get(relative);
         if (expected == null) {
-            if (state.isAir()) return true;
+            if (isClear(state)) return true;
             if (kind != MegastructureKind.SYNTHESIS || !state.is(ArmoryMegastructures.family(kind).get(StructurePart.FOCUS_COIL).block.get())) return false;
             int slot = SynthesisCoils.slot(relative, rotated);
             if (slot < 0) return false;

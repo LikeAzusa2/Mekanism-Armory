@@ -9,10 +9,10 @@ import net.minecraft.core.Direction;
 
 /** Fixed templates. Coordinates are relative to the minimum external corner. */
 public enum MegastructureKind {
-    FUSION("antimatter_fusion_reactor", 9, 7, 9, 64_000_000_000L, 0x59D9F0),
-    SYNTHESIS("antimatter_synthesis_array", 11, 7, 7, 64_000_000_000L, 0x70C9C2),
-    CONDENSER("dark_matter_condenser", 9, 9, 9, 20_000_000_000L, 0xB280E5),
-    CORONA("corona", 21, 23, 9, 4_000_000_000_000L, 0xFFBE59);
+    FUSION("antimatter_fusion_reactor", 9, 7, 9, 0x59D9F0),
+    SYNTHESIS("antimatter_synthesis_array", 11, 7, 7, 0x70C9C2),
+    CONDENSER("dark_matter_condenser", 9, 9, 9, 0xB280E5),
+    CORONA("corona", 21, 23, 9, 0xFFBE59);
 
     // Build only after all enum constants exist. The server validator consults this table for every interior cell.
     private static final Map<MegastructureKind, Map<BlockPos, Internal>> NORMAL = new EnumMap<>(MegastructureKind.class);
@@ -28,8 +28,8 @@ public enum MegastructureKind {
     public final int sizeX, sizeY, sizeZ, color;
     public final long energyCapacity;
 
-    MegastructureKind(String id, int x, int y, int z, long capacity, int color) {
-        this.id = id; sizeX = x; sizeY = y; sizeZ = z; energyCapacity = capacity; this.color = color;
+    MegastructureKind(String id, int x, int y, int z, int color) {
+        this.id = id; sizeX = x; sizeY = y; sizeZ = z; energyCapacity = (long) x * y * z * 1_000_000_000L; this.color = color;
     }
 
     public String blockId(StructurePart role) { return id + "_" + role.id; }

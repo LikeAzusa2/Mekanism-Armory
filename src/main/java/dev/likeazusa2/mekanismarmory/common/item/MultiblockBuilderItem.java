@@ -1,6 +1,7 @@
 package dev.likeazusa2.mekanismarmory.common.item;
 
 import dev.likeazusa2.mekanismarmory.common.multiblock.ArmoryStructureBuilder;
+import dev.likeazusa2.mekanismarmory.common.multiblock.CodexPlan;
 import dev.likeazusa2.mekanismarmory.common.multiblock.MegastructureKind;
 import dev.likeazusa2.mekanismarmory.common.multiblock.LunarArray;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySounds;
@@ -35,23 +36,41 @@ public final class MultiblockBuilderItem extends Item {
         SYNTHESIS(MegastructureKind.SYNTHESIS),
         CONDENSER(MegastructureKind.CONDENSER),
         CORONA(MegastructureKind.CORONA),
-        LUNAR(MegastructureKind.CONDENSER);
+        LUNAR(MegastructureKind.CONDENSER),
+        CELL("electrolytic", 5, 18),
+        TOWER("distillation", 13, 7),
+        ROTOR("phase_rotary", 8, 17);
+
+        private final String processing;
+        private final int height, depth;
+
+        Mode(String processing, int height, int depth) {
+            this.kind = null;
+            this.processing = processing;
+            this.height = height;
+            this.depth = depth;
+        }
 
         private final MegastructureKind kind;
 
         Mode(MegastructureKind kind) {
             this.kind = kind;
+            processing = null;
+            height = depth = 0;
         }
 
         private String id() {
+            if (processing != null) return processing;
             return this == LUNAR ? "lunar_array" : kind.id;
         }
 
         private Component title() {
+            if (processing != null) return Component.translatable("block.mekanismarmory." + processing + "_controller");
             return Component.translatable("multiblock.mekanismarmory.name." + id());
         }
 
         private Component selection() {
+            if (processing != null) return Component.translatable(TEXT + "selected", title(), 7, height, depth);
             int diameter = LunarArray.RADIUS * 2 + 1;
             return this == LUNAR ? Component.translatable(TEXT + "selected", title(), diameter, LunarArray.HEIGHT, diameter)
                   : Component.translatable(TEXT + "selected", title(), kind.sizeX, kind.sizeY, kind.sizeZ);
@@ -69,6 +88,7 @@ public final class MultiblockBuilderItem extends Item {
         throw new IllegalArgumentException("Unknown test builder structure: " + id);
     }
 
+    @org.jetbrains.annotations.Nullable
     public static MegastructureKind selected(ItemStack stack) {
         return selectedMode(stack).kind;
     }
@@ -93,7 +113,10 @@ public final class MultiblockBuilderItem extends Item {
         if (player.isShiftKeyDown()) return cycle(level, player, stack);
         if (!level.isClientSide) {
             Mode mode = selectedMode(stack).effective(player);
-            var result = ArmoryStructureBuilder.build((ServerLevel) level, player, mode.kind,
+            var result = mode.processing != null
+                  ? ArmoryStructureBuilder.processing((ServerLevel) level, player, CodexPlan.Kind.valueOf(mode.name()),
+                        context.getClickedPos().relative(context.getClickedFace()), player.getDirection())
+                  : ArmoryStructureBuilder.build((ServerLevel) level, player, mode.kind,
                   context.getClickedPos().relative(context.getClickedFace()), player.getDirection(),
                   mode == Mode.LUNAR);
             player.displayClientMessage(Component.translatable(TEXT + result.message(), mode.title(),

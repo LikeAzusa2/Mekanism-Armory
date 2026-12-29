@@ -12,6 +12,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class CellMenu extends ProcessingMenu<Cell> {
+    @Override public int tankCapacity() { return Cell.tankCapacity(length()); }
+
     public static final int EXTRA_HEIGHT = 56;
     private final int[] data = new int[12];
     private final ChemicalStack[] products = {ChemicalStack.EMPTY, ChemicalStack.EMPTY};

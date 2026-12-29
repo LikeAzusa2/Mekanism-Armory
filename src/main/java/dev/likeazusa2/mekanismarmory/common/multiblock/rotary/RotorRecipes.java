@@ -57,20 +57,20 @@ public final class RotorRecipes {
             if (feed.gas()) {
                 if (!r.hasChemicalToFluid() || !r.getChemicalInput().testType(feed.chemical())) continue;
                 long n = r.getChemicalInput().getNeededAmount(feed.chemical());
-                if (n <= 0 || n > Rotor.CAPACITY) continue;
+                if (n <= 0 || n > Rotor.MAX_TANK) continue;
                 ChemicalStack input = feed.chemical().copyWithAmount(n);
                 if (!r.test(input)) continue;
                 var out = r.getFluidOutput(input);
-                if (!out.isEmpty() && out.getAmount() <= Rotor.CAPACITY)
+                if (!out.isEmpty() && out.getAmount() <= Rotor.MAX_TANK)
                     found.add(new Plan(holder.id(), (int)n, out.getAmount(), Product.of(out)));
             } else {
                 if (!r.hasFluidToChemical() || !r.getFluidInput().testType(feed.fluid())) continue;
                 long n = r.getFluidInput().getNeededAmount(feed.fluid());
-                if (n <= 0 || n > Rotor.CAPACITY) continue;
+                if (n <= 0 || n > Rotor.MAX_TANK) continue;
                 FluidStack input = feed.fluid().copyWithAmount((int)n);
                 if (!r.test(input)) continue;
                 var out = r.getChemicalOutput(input);
-                if (!out.isEmpty() && out.getAmount() <= Rotor.CAPACITY)
+                if (!out.isEmpty() && out.getAmount() <= Rotor.MAX_TANK)
                     found.add(new Plan(holder.id(), (int)n, (int)out.getAmount(), Product.of(out)));
             }
         }

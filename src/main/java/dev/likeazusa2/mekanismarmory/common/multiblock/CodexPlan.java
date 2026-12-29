@@ -105,6 +105,7 @@ public final class CodexPlan {
             case TOWER -> spec.size + 3;
             default -> 8;
         };
+        int portIndex = 0;
         for (int z = 0; z < length; z++) for (int x = -3; x <= 3; x++) for (int y = 0; y < height; y++) {
             var pos = BlockPos.ZERO.relative(spec.front.getClockWise(), x).relative(spec.front.getOpposite(), z).above(y);
             int side = Math.abs(x);
@@ -142,7 +143,12 @@ public final class CodexPlan {
                     else block = (spec.full ? PhaseRotary.RESONANT : PhaseRotary.RADIANT).get();
                 }
             }
-            states.put(pos, block.defaultBlockState());
+            var state = block.defaultBlockState();
+            // Assign the front inputs first, then provide one port for each output.
+            if (block == Electrolysis.PORT.get()) state = state.setValue(Electrolysis.MODE, portIndex++);
+            else if (block == Distillation.PORT.get()) state = state.setValue(Distillation.MODE, portIndex++);
+            else if (block == PhaseRotary.PORT.get()) state = state.setValue(PhaseRotary.MODE, portIndex++);
+            states.put(pos, state);
         }
     }
 

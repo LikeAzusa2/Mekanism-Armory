@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.rotary;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import mekanism.common.capabilities.Capabilities;
@@ -99,7 +100,7 @@ public final class PhaseRotary {
             var first = pos.relative(front.getOpposite()).above();
             if (!level.hasChunkAt(first)) return false;
             var coil = level.getBlockState(first);
-            if (!coil.is(RADIANT.get()) && !coil.is(RESONANT.get()) || !level.isEmptyBlock(pos.above())) return false;
+            if (!coil.is(RADIANT.get()) && !coil.is(RESONANT.get()) || !isClear(level.getBlockState(pos.above()))) return false;
             return RotorShape.find(level, pos, front) != null;
         }
 

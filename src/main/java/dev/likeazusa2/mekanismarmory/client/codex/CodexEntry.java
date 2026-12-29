@@ -41,6 +41,61 @@ record CodexEntry(String id, int x, int y, String shape, String icon, String vie
           new CodexEntry("ch6_outpost", 4, 2, "OCT", "emergency_return_beacon", "GALLERY", 0x58c8ff, List.of("ch6_crossing")),
           new CodexEntry("ch6_signal", 6, 1, "PULSE", "observation_terminal", "GALLERY", 0xb878ff, List.of("ch6_dimension", "ch6_outpost")));
 
+    // Suggested reading only. A detour never grants discovery or gates crafting.
+    String next() {
+        return switch(id) {
+            case "ch1_intro" -> "ch1_alloys_branch";
+            case "ch1_alloys_branch" -> "ch1_processor";
+            case "ch1_processor" -> "ch1_assembler";
+            case "ch1_assembler" -> "ch2_ammo_craft";
+            case "ch1_ammo_packs" -> "ch3_tier_alloys";
+            case "ch2_ammo_craft" -> "ch2_pistol";
+            case "ch2_pistol" -> "ch2_rifle";
+            case "ch2_rifle" -> "ch2_sniper";
+            case "ch2_sniper" -> "ch1_ammo_packs";
+            case "ch2_edge" -> "ch5_phase_inertia";
+            case "ch3_tier_alloys" -> "ch3_factories";
+            case "ch3_factories" -> "ch3_storage";
+            case "ch3_storage" -> "ch3_pipes";
+            case "ch3_pipes" -> "ch3_wireless";
+            case "ch3_wireless" -> "ch3_pump";
+            case "ch3_pump" -> "ch3_electrolysis";
+            case "ch3_electrolysis" -> "ch3_distill_rotary";
+            case "ch3_distill_rotary" -> "ch4_multiblock_basics";
+            case "ch4_multiblock_basics" -> "ch4_fusion";
+            case "ch4_fusion" -> "ch4_synthesis";
+            case "ch4_synthesis" -> "ch4_condenser";
+            case "ch4_condenser" -> "ch4_lunar";
+            case "ch4_lunar" -> "ch4_corona";
+            case "ch4_corona" -> "ch5_omega_suit";
+            case "ch5_omega_suit" -> "ch5_horizon_anchor";
+            case "ch5_horizon_anchor" -> "ch5_phase_inertia";
+            case "ch5_phase_inertia" -> "ch5_fold";
+            case "ch5_fold" -> "ch5_tactical_servo";
+            case "ch5_tactical_servo" -> "ch5_full_kit";
+            case "ch6_anomaly" -> "ch6_crossing";
+            case "ch6_crossing" -> "ch6_dimension";
+            case "ch6_dimension" -> "ch6_outpost";
+            case "ch6_outpost" -> "ch6_signal";
+            default -> "signal";
+        };
+    }
+
+    static int answer(int chapter) {
+        return switch(chapter) { case 1,4,5 -> 1; default -> 0; };
+    }
+
+    static String focus(int chapter) {
+        return switch(chapter) {
+            case 1 -> "ch1_processor";
+            case 2 -> "ch2_pistol";
+            case 3 -> "ch3_pump";
+            case 4 -> "ch4_corona";
+            case 5 -> "ch5_phase_inertia";
+            default -> "ch6_outpost";
+        };
+    }
+
     int chapter() { return id.charAt(2) - '0'; }
     String text(String part) { return I18n.get("codex.mekanismarmory." + id + "." + part); }
 }

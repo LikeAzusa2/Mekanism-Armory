@@ -26,6 +26,12 @@ public abstract class ProcessingMenu<T extends ProcessingController> extends Mek
         track(SyncableBoolean.create(this::muted, value -> clientMuted = value));
     }
 
+    public abstract int tankCapacity();
+
+    public final int energyCapacity() {
+        return ProcessingController.POWER + tankCapacity();
+    }
+
     public final boolean muted() { return controller == null ? clientMuted : controller.muted(); }
 
     @Override public final boolean stillValid(Player player) {

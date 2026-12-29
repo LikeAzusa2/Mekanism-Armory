@@ -234,6 +234,7 @@ public final class HorizonTransit {
             var tag = data(p);
             if ("read".equals(action)) {
                 new dev.likeazusa2.mekanismarmory.common.codex.CodexProgress(p).signal(5);
+                dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(p, "ch6_signal");
                 if (!tag.getBoolean("archive")) {
                     tag.putBoolean("archive", true);
                     award(p, "silent_ring");
@@ -280,6 +281,7 @@ public final class HorizonTransit {
             abort(p);
         } else if (++elapsed >= 40) {
             boolean success = goHome(p);
+            if (success) dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(p, "ch6_outpost");
             if (!success && p.level().dimension() == LEVEL) shelterAtStation(p);
             if (success && beacon == null) data(p).putLong("cooldown", p.server.overworld().getGameTime() + 600);
             finish(p, success);

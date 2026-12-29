@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.distillation;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,14 +40,14 @@ public record TowerShape(BlockPos min, int layers, int weight, List<BlockPos> po
             if (floor.is(PORT.get()) && edgeX != edgeZ) ports.add(pos.immutable());
             else if (!pos.equals(controller) && !available(floor, CASING.get())) return null;
             var roof = level.getBlockState(pos.setWithOffset(min, x, layers + 1, z));
-            if (center ? !roof.isAir() : !roof.is(CASING.get())) return null;
+            if (center ? !isClear(roof) : !roof.is(CASING.get())) return null;
             if (!edgeX && !edgeZ && !level.getBlockState(pos.setWithOffset(min, x, layers + 2, z)).is(TOP.get())) return null;
             for (int y = 1; y <= layers; y++) {
                 var state = level.getBlockState(pos.setWithOffset(min, x, y, z));
                 if (edgeX || edgeZ) {
                     if (!state.is(edgeX && edgeZ ? CASING.get() : GeneratorsBlocks.REACTOR_GLASS.get())) return null;
                 } else if (center) {
-                    if (!state.isAir()) return null;
+                    if (!isClear(state)) return null;
                 } else if (state.is(RADIANT.get())) weight++;
                 else if (state.is(RESONANT.get())) weight += 2;
                 else return null;

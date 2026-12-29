@@ -28,7 +28,8 @@ public enum ArmorySoundGroup {
           "rotary.start", "tile.rotary", "rotary.stop",
           "lunar.start", "lunar.hum", "lunar.stop", "builder.complete"),
     POWER("power", "edge.strike", "edge.fission", "quantum.charge", "quantum.release", "omega.fold_out", "omega.fold_in",
-          "omega.shield_break", "omega.anchor", "horizon.enter", "horizon.return", "horizon.land");
+          "omega.shield_break", "omega.anchor", "horizon.scan", "horizon.interference",
+          "horizon.lock", "horizon.enter", "horizon.return", "horizon.land", "horizon.ambience");
 
     public final String key;
     public final List<String> events;

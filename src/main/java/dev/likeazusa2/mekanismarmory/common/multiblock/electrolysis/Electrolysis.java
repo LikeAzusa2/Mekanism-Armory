@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.common.multiblock.InteriorUpdates;
 import mekanism.common.capabilities.Capabilities;
@@ -117,7 +118,7 @@ public final class Electrolysis {
 
         @Override protected boolean fits(ServerLevel level, BlockPos pos, Direction front) {
             var inside = pos.relative(front.getOpposite());
-            if (!level.hasChunkAt(inside) || !level.isEmptyBlock(inside)) return false;
+            if (!level.hasChunkAt(inside) || !isClear(level.getBlockState(inside))) return false;
             var first = inside.relative(front.getClockWise());
             if (!level.hasChunkAt(first)) return false;
             var electrode = level.getBlockState(first);

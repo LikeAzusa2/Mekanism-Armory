@@ -9,12 +9,12 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /** Batch the translucent line work of one HUD layer without flushing per segment. */
-final class HoloInk implements AutoCloseable {
+public final class HoloInk implements AutoCloseable {
     private final Matrix4f pose;
     private final MultiBufferSource.BufferSource buffers;
     private final VertexConsumer vertices;
 
-    HoloInk(GuiGraphics gui) {
+    public HoloInk(GuiGraphics gui) {
         gui.flush();
         pose = gui.pose().last().pose();
         buffers = Minecraft.getInstance().renderBuffers().bufferSource();
@@ -28,11 +28,15 @@ final class HoloInk implements AutoCloseable {
         vertices.addVertex(pose, dx, dy, 0).setColor(color);
     }
 
+    public void fill(int x1, int y1, int x2, int y2, int color) {
+        rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1), color);
+    }
+
     void rect(float x, float y, float w, float h, int color) {
         quad(x, y, x, y + h, x + w, y + h, x + w, y, color);
     }
 
-    void line(float x1, float y1, float x2, float y2, float width, int color) {
+    public void line(float x1, float y1, float x2, float y2, float width, int color) {
         float dx = x2 - x1, dy = y2 - y1;
         float k = width * .5F / Math.max(.0001F, (float) Math.sqrt(dx * dx + dy * dy));
         float a = -dy * k, b = dx * k;
@@ -45,7 +49,7 @@ final class HoloInk implements AutoCloseable {
         }
     }
 
-    void arc(float cx, float cy, float r1, float r2, double from, double to, int steps, int color) {
+    public void arc(float cx, float cy, float r1, float r2, double from, double to, int steps, int color) {
         arc(cx, cy, r1, r2, from, to, steps, color, null);
     }
 

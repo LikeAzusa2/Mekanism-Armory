@@ -41,6 +41,7 @@ public final class MekanismArmory {
         //registers are attached, so the native module item ids (module_*) exist when the module deferred register resolves its
         //item suppliers. ArmoryGunItems declares its items in the existing ArmoryItems.ITEMS register, so that one register is
         //attached exactly once below and carries the sword and the rifle items together.
+        dev.likeazusa2.mekanismarmory.common.omega.OmegaConfig.register(container);
         ArmoryGunModules.register();
         ArmoryGunItems.register();
         dev.likeazusa2.mekanismarmory.common.pack.AmmoPack.register();

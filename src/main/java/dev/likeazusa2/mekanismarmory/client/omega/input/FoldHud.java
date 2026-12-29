@@ -5,6 +5,7 @@ import dev.likeazusa2.mekanismarmory.common.registry.ArmoryOmegaModules;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
 import dev.likeazusa2.mekanismarmory.client.gun.RifleAim;
 import dev.likeazusa2.mekanismarmory.client.sniper.SniperView;
+import dev.likeazusa2.mekanismarmory.client.weapon.WeaponHud;
 import dev.likeazusa2.mekanismarmory.client.weapon.WeaponHud.Icon;
 import dev.likeazusa2.mekanismarmory.common.omega.OmegaEnergy;
 import dev.likeazusa2.mekanismarmory.common.omega.ability.VectorFoldAbility;
@@ -67,7 +68,7 @@ public final class FoldHud {
 
     private static boolean enabled(Minecraft mc, LocalPlayer player) {
         return player != null && mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson()
-              && mc.screen == null && !mc.options.hideGui && player.isAlive() && !player.isSpectator()
+              && WeaponHud.hudVisible(mc) && player.isAlive() && !player.isSpectator()
               && MekanismConfig.client.enableHUD.get() && !player.isScoping()
               && ArmoryOmegaModules.flag(player, Kind.VECTOR_FOLD, "fold_hud");
     }

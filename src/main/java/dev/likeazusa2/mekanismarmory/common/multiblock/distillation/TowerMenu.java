@@ -11,6 +11,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class TowerMenu extends ProcessingMenu<Tower> {
+    @Override public int tankCapacity() { return Tower.tankCapacity(value(0)); }
+
     public static final int EXTRA_HEIGHT = 61;
     private final int[] data = new int[6 + Tower.SLOTS];
     private final Product[] products = new Product[Tower.SLOTS];
@@ -48,7 +50,7 @@ public final class TowerMenu extends ProcessingMenu<Tower> {
             products[i] = controller.products[i];
             var route = controller.plans[i];
             if (route == null) data[3] |= 1 << i;
-            else if (Tower.CAPACITY - controller.stored[i] < route.output()) data[3] |= 1 << (i + Tower.SLOTS);
+            else if (controller.tankCapacity() - controller.stored[i] < route.output()) data[3] |= 1 << (i + Tower.SLOTS);
         }
     }
     public Product product(int slot) { return products[slot]; }

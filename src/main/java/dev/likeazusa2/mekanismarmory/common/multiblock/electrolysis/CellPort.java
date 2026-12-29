@@ -29,7 +29,7 @@ final class CellPort implements IFluidHandler, IChemicalHandler, IStrictEnergyHa
     }
 
     @Override public int getTanks() { return mode >= 1 && !gas ? 1 : 0; }
-    @Override public int getTankCapacity(int tank) { return tank == 0 && mode == 1 ? Cell.INPUT : 0; }
+    @Override public int getTankCapacity(int tank) { return tank == 0 && mode == 1 ? cell.tankCapacity() : 0; }
     @Override public FluidStack getFluidInTank(int tank) {
         if (tank != 0 || getTanks() == 0 || !live()) return FluidStack.EMPTY;
         return cell.input.copyWithAmount(cell.amount);
@@ -41,7 +41,7 @@ final class CellPort implements IFluidHandler, IChemicalHandler, IStrictEnergyHa
     @Override public int fill(FluidStack stack, FluidAction action) {
         if (mode != 1 || !live()) return 0;
         if (!cell.accepts(stack)) return 0;
-        int accepted = Math.min(Cell.INPUT - cell.amount, stack.getAmount());
+        int accepted = Math.min(Math.max(0, cell.tankCapacity() - cell.amount), stack.getAmount());
         if (action.execute() && accepted > 0) {
             cell.setInput(stack);
             cell.amount += accepted;
@@ -66,7 +66,7 @@ final class CellPort implements IFluidHandler, IChemicalHandler, IStrictEnergyHa
     }
 
     @Override public int getChemicalTanks() { return gas ? 1 : 0; }
-    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && gas ? Cell.CAPACITY : 0; }
+    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && gas ? cell.tankCapacity() : 0; }
     @Override public boolean isValid(int tank, ChemicalStack stack) { return false; }
     @Override public ChemicalStack getChemicalInTank(int tank) {
         return tank == 0 && gas && live() ? cell.products[mode - 2].copyWithAmount(cell.stored[mode - 2]) : ChemicalStack.EMPTY;
@@ -87,11 +87,11 @@ final class CellPort implements IFluidHandler, IChemicalHandler, IStrictEnergyHa
     @Override public int getEnergyContainerCount() { return mode == 0 ? 1 : 0; }
     @Override public long getEnergy(int i) { return i == 0 && mode == 0 && live() ? cell.energy : 0; }
     @Override public void setEnergy(int i, long energy) { }
-    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? Cell.POWER : 0; }
-    @Override public long getNeededEnergy(int i) { return getMaxEnergy(i) - getEnergy(i); }
+    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? cell.energyCapacity() : 0; }
+    @Override public long getNeededEnergy(int i) { return Math.max(0, getMaxEnergy(i) - getEnergy(i)); }
     @Override public long insertEnergy(int i, long energy, Action action) {
         if (i != 0 || mode != 0 || energy <= 0 || !live()) return energy;
-        int accepted = (int) Math.min(Cell.POWER - cell.energy, energy);
+        int accepted = (int) Math.min(getNeededEnergy(i), energy);
         if (action.execute() && accepted > 0) {
             cell.energy += accepted;
             cell.setChanged();

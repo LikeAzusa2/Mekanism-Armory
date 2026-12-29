@@ -29,7 +29,7 @@ final class TowerPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     }
 
     @Override public int getTanks() { return mode >= 1 && !gas ? 1 : 0; }
-    @Override public int getTankCapacity(int tank) { return tank != 0 ? 0 : mode == 1 ? Tower.INPUT : Tower.CAPACITY; }
+    @Override public int getTankCapacity(int tank) { return tank != 0 ? 0 : tower.tankCapacity(); }
     @Override public FluidStack getFluidInTank(int tank) {
         if (tank != 0 || getTanks() == 0 || !live()) return FluidStack.EMPTY;
         return mode == 1 ? tower.input.copyWithAmount(tower.amount)
@@ -42,7 +42,7 @@ final class TowerPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     @Override public int fill(FluidStack stack, FluidAction action) {
         if (mode != 1 || !live()) return 0;
         if (!tower.accepts(stack)) return 0;
-        int accepted = Math.min(Tower.INPUT - tower.amount, stack.getAmount());
+        int accepted = Math.min(Math.max(0, tower.tankCapacity() - tower.amount), stack.getAmount());
         if (action.execute() && accepted > 0) {
             tower.setInput(stack);
             tower.amount += accepted;
@@ -76,7 +76,7 @@ final class TowerPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     }
 
     @Override public int getChemicalTanks() { return gas ? 1 : 0; }
-    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && gas ? Tower.CAPACITY : 0; }
+    @Override public long getChemicalTankCapacity(int tank) { return tank == 0 && gas ? tower.tankCapacity() : 0; }
     @Override public boolean isValid(int tank, ChemicalStack stack) { return false; }
     @Override public ChemicalStack getChemicalInTank(int tank) {
         return tank == 0 && gas && live() ? tower.products[mode - 2].chemical().copyWithAmount(tower.stored[mode - 2]) : ChemicalStack.EMPTY;
@@ -97,11 +97,11 @@ final class TowerPort implements IFluidHandler, IChemicalHandler, IStrictEnergyH
     @Override public int getEnergyContainerCount() { return mode == 0 ? 1 : 0; }
     @Override public long getEnergy(int i) { return i == 0 && mode == 0 && live() ? tower.energy : 0; }
     @Override public void setEnergy(int i, long energy) { }
-    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? Tower.POWER : 0; }
-    @Override public long getNeededEnergy(int i) { return getMaxEnergy(i) - getEnergy(i); }
+    @Override public long getMaxEnergy(int i) { return i == 0 && mode == 0 ? tower.energyCapacity() : 0; }
+    @Override public long getNeededEnergy(int i) { return Math.max(0, getMaxEnergy(i) - getEnergy(i)); }
     @Override public long insertEnergy(int i, long energy, Action action) {
         if (i != 0 || mode != 0 || energy <= 0 || !live()) return energy;
-        int accepted = (int) Math.min(Tower.POWER - tower.energy, energy);
+        int accepted = (int) Math.min(getNeededEnergy(i), energy);
         if (action.execute() && accepted > 0) {
             tower.energy += accepted;
             tower.setChanged();

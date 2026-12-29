@@ -42,6 +42,7 @@ public final class CodexIndex {
             case "meka_pistol", "module_pulse_amplification_unit", "module_rapid_acquisition_unit",
                  "module_wide_scan_unit" -> "ch2_pistol";
             case "atomic_edge" -> "ch2_edge";
+            case "pipeline_tuner" -> "ch3_pipes";
             case "wireless_linker" -> "ch3_wireless";
             case "industrial_electric_pump" -> "ch3_pump";
             case "multiblock_builder" -> "ch4_multiblock_basics";

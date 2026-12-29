@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import static dev.likeazusa2.mekanismarmory.common.multiblock.ProcessingCasing.available;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ record CellShape(BlockPos min, BlockPos max, int length, int weight, List<BlockP
             var min = new BlockPos(Math.min(origin.getX(), end.getX()), origin.getY(), Math.min(origin.getZ(), end.getZ()));
             var max = new BlockPos(Math.max(origin.getX(), end.getX()), end.getY(), Math.max(origin.getZ(), end.getZ()));
             if (!world.hasChunksAt(min, max)) return null;
-            boolean back = z > 0 && !world.getBlockState(controller.relative(depth, z)).isAir();
+            boolean back = z > 0 && !isClear(world.getBlockState(controller.relative(depth, z)));
             if (back && z < 4) return null;
             for (int x = 0; x <= 6; x++) for (int y = 0; y <= 4; y++) {
                 var state = world.getBlockState(pos.setWithOffset(start, across.getStepX() * x, y, across.getStepZ() * x));
@@ -41,7 +42,7 @@ record CellShape(BlockPos min, BlockPos max, int length, int weight, List<BlockP
                     else if (state.is(RESONANT.get())) weight += 2;
                     else return null;
                     if (state.getValue(AXIS) != depth.getAxis()) return null;
-                } else if (!state.isAir()) return null;
+                } else if (!isClear(state)) return null;
             }
             if (back) return new CellShape(min, max, z + 1, weight, List.copyOf(ports));
         }

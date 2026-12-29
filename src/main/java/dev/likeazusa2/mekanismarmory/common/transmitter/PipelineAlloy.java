@@ -101,6 +101,10 @@ public final class PipelineAlloy extends Item {
         }
         network.invalidate(null);
         if (upgraded == 0) return InteractionResult.FAIL;
+        if (player instanceof ServerPlayer server) {
+            dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(server, "ch3_tier_alloys");
+            dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(server, "ch3_pipes");
+        }
         if (!player.isCreative()) context.getItemInHand().shrink(1);
         if (player instanceof ServerPlayer serverPlayer) MekanismCriteriaTriggers.ALLOY_UPGRADE.value().trigger(serverPlayer);
         return InteractionResult.CONSUME;

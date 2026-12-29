@@ -168,6 +168,9 @@ public final class MagazineReloadPlan {
         for (int i = 0; i < rounds.size(); i++) rounds.get(i).write(inventory, residual.get(i));
         if (spare != null) spare.write(inventory, returned);
         inventory.setChanged();
+        if (plannedRounds > 0 && inventory.player instanceof net.minecraft.server.level.ServerPlayer player) {
+            dev.likeazusa2.mekanismarmory.common.codex.CodexEvents.verified(player, "ch2_ammo_craft");
+        }
     }
 
     /** Only for automatic reloads of the same ammunition. A different shell can change capacity. */

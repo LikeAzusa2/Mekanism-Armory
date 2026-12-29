@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import dev.likeazusa2.mekanismarmory.MekanismArmory;
+import dev.likeazusa2.mekanismarmory.common.omega.OmegaConfig;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
@@ -203,7 +204,8 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
     private final Kind kind;
     private final boolean enabled;
-    private final Map<String, Double> numbers;
+    // Keep the selected enum so server config sync/reload also updates already equipped modules.
+    private final Map<String, NumberChoice> numbers;
     private final Map<String, Boolean> flags;
 
     /**
@@ -217,7 +219,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         this.kind = Objects.requireNonNull(kind, "Omega kind cannot be null.");
         this.enabled = module.isEnabled();
         int installedCount = clampCount(kind, module.getInstalledCount());
-        Map<String, Double> selectedNumbers = new LinkedHashMap<>();
+        Map<String, NumberChoice> selectedNumbers = new LinkedHashMap<>();
         for (ResourceLocation key : kind.numericConfigKeys()) {
             ModuleConfig<?> config = module.getConfig(key);
             Object selected = config == null ? defaultConfig(kind, key, installedCount).get() : config.get();
@@ -257,12 +259,12 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
      */
     public double number(String key) {
         // The constructor populates every legal key, including defaults, before freezing the map.
-        Double selected = key == null ? null : numbers.get(key);
+        NumberChoice selected = key == null ? null : numbers.get(key);
         if (selected == null) {
             kind.requireNumericKey(key);
             return 0.0D;
         }
-        return enabled ? selected : 0.0D;
+        return enabled ? selected.number() : 0.0D;
     }
 
     /**
@@ -652,15 +654,15 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         return numericConfig(kind, key, installedCount);
     }
 
-    private static double clampNumber(Kind kind, ResourceLocation key, int installedCount, Object selected) {
+    private static NumberChoice clampNumber(Kind kind, ResourceLocation key, int installedCount, Object selected) {
         int count = clampCount(kind, installedCount);
         Object fallback = defaultConfig(kind, key, count).get();
         if (selected instanceof Enum<?> enumValue && selected instanceof NumberChoice choice && fallback instanceof Enum<?> fallbackEnum
               && enumValue.getDeclaringClass() == fallbackEnum.getDeclaringClass()
               && enumValue.ordinal() < numericChoiceCount(kind, key, count)) {
-            return choice.number();
+            return choice;
         }
-        return fallback instanceof NumberChoice choice ? choice.number() : 0.0D;
+        return (NumberChoice) fallback;
     }
 
     private static ShieldCapacity defaultShieldCapacity(int count) {
@@ -922,6 +924,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
         OFF(0, "0"),
         PERCENT_50(50, "50"),
         PERCENT_75(75, "75"),
+        // Preserve the original percent_100 save key and network ordinal for the server-defined top tier.
         PERCENT_100(100, "100");
 
         private static final IsolationPercent[] VALUES = values();
@@ -937,7 +940,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
         @Override
         public double number() {
-            return number;
+            return this == PERCENT_100 ? OmegaConfig.maxPhaseIsolationPercent() : number;
         }
 
         @Override
@@ -947,7 +950,7 @@ public class OmegaModule implements ICustomModule<OmegaModule> {
 
         @Override
         public Component getTextComponent() {
-            return text;
+            return this == PERCENT_100 ? label(Integer.toString(OmegaConfig.maxPhaseIsolationPercent())) : text;
         }
     }
 

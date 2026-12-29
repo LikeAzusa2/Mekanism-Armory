@@ -87,9 +87,9 @@ public final class CodexHands {
         float swing = Mth.sin(event.getSwingProgress() * Mth.PI);
         float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
         float size = Math.min(1, aspect / 1.3F);
-        Matrix4f mount = new Matrix4f().translation(side * (both ? .014F : .255F) * size,
+        Matrix4f mount = new Matrix4f().translation(side * (both ? 0F : .255F) * size,
               -.219F - .42F * event.getEquipProgress() + .05F * swing, -.695F)
-              .rotateY(side * (both ? -.035F : -.285F)).rotateX(-.32F + .115F * swing)
+              .rotateY(side * (both ? 0F : -.285F)).rotateX(-.32F + .115F * swing)
               .scale(size * (both ? .536F : .405F));
         PoseStack pose = event.getPoseStack();
         var buffers = event.getMultiBufferSource();
@@ -98,6 +98,7 @@ public final class CodexHands {
         try {
             pose.mulPose(mount);
             render(player, held, pose, buffers, light);
+            CodexStandby.draw(pose, buffers, Util.getMillis(), true);
         } finally {
             pose.popPose();
         }
@@ -124,13 +125,16 @@ public final class CodexHands {
         pose.pushPose();
         try {
             pose.translate(x + w * .5F, y + h * .5F, -52);
+            if (open < 1) pose.mulPose(Axis.XP.rotationDegrees(18F * (1 - open)));
             if (pressure > 0) {
                 pose.mulPose(Axis.YP.rotationDegrees(.9F * pressure * ((tapX - x) / w - .5F)));
                 pose.mulPose(Axis.XP.rotationDegrees(-.9F * pressure * ((tapY - y) / h - .5F)));
             }
             // Screen opening in the 96-pixel-wide body spans 88 x 44 pixels, centred on (8,8,8).
             pose.scale(w * 96F / 88F, -h * 96F / 44F, w);
-            render(mc.player, preview, pose, mc.renderBuffers().bufferSource(), LightTexture.FULL_BRIGHT);
+            var source = mc.renderBuffers().bufferSource();
+            render(mc.player, preview, pose, source, LightTexture.FULL_BRIGHT);
+            if (open < 1) CodexStandby.draw(pose, source, Util.getMillis(), false);
         } finally {
             pose.popPose();
             graphics.flush();
@@ -160,7 +164,7 @@ public final class CodexHands {
 
         // The pointer moves across the full glass, the player's wrist only travels
         // over its own lower corner. Keep the palm anchored while the tap rebounds.
-        float lift = dragging ? .78F : Math.max(touch, hover && now - lastMotion < 1400 ? .32F : 0);
+        float lift = open < 1 ? 0 : dragging ? .78F : Math.max(touch, hover && now - lastMotion < 1400 ? .32F : 0);
         float inward = Mth.clamp((.456F * w - (px - cx) * sign) / (.62F * w), -.28F, 1);
         float up = Mth.clamp((y + h - py) / (.7F * h), 0, 1);
         float tx = cx + sign * (.456F * w - inward * (6 + 58 * lift) * u);
@@ -177,10 +181,14 @@ public final class CodexHands {
         float pixels = Math.max(.01F, pose.last().pose().m11());
         float bottom = (graphics.guiHeight() - pose.last().pose().m31()) / pixels;
         float bend = Mth.clamp((restY - wristY) / (11 * u), 0, 1);
-        arm(pose, buffers, player, renderer.getModel(), side.getOpposite(), cx - sign * w * .465F,
-              Math.max(y + h * 1.115F, bottom - 66 * u), -sign, u, 0);
+        float grip = y + h * .84F;
+        // Both palms ride the lower corners during lift. Scale the entire hand uniformly
+        // as the perspective changes, keeping its proportions through the transition.
+        float unit = u * Mth.lerp(open, 4.35F, 1F);
+        arm(pose, buffers, player, renderer.getModel(), side.getOpposite(), cx - sign * w * Mth.lerp(open,.49F,.465F),
+              Mth.lerp(open,grip,Math.max(y + h * 1.115F, bottom - 66 * u)), -sign, unit, 0);
         float palm = Math.max(wristY, bottom - (66 + 26 * bend) * u);
-        arm(pose, buffers, player, renderer.getModel(), side, wristX, palm + (1 - open) * h, sign, u, bend);
+        arm(pose, buffers, player, renderer.getModel(), side, Mth.lerp(open,cx+sign*w*.49F,wristX), Mth.lerp(open,grip,palm), sign, unit, bend);
         graphics.flush();
     }
 

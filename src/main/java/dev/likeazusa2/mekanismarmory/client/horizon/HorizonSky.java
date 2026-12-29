@@ -62,7 +62,7 @@ public final class HorizonSky extends DimensionSpecialEffects {
     @Override public boolean renderSky(ClientLevel level, int ticks, float partialTick, Matrix4f view, Camera camera,
           Matrix4f projection, boolean foggy, Runnable setupFog) {
         setupFog.run();
-        if (!LATE && !foggy) draw(view, projection, level);
+        if (!LATE && !foggy) draw(camera, projection, level);
         return true;
     }
 
@@ -72,7 +72,7 @@ public final class HorizonSky extends DimensionSpecialEffects {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && ID.equals(mc.level.dimension().location()) && mc.getMainRenderTarget().useDepth
               && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
-            draw(event.getModelViewMatrix(), event.getProjectionMatrix(), mc.level);
+            draw(event.getCamera(), event.getProjectionMatrix(), mc.level);
         }
     }
 
@@ -95,9 +95,17 @@ public final class HorizonSky extends DimensionSpecialEffects {
         resident = false;
     }
 
-    private static void draw(Matrix4f view, Matrix4f projection, ClientLevel level) {
+    private static void draw(Camera camera, Matrix4f projection, ClientLevel level) {
         if (sky == null) return;
-        inverse.set(projection).mul(view).invert();
+        // Vanilla applies walking sway to the projection. The first two row lengths
+        // retain the live focal scales under that rotation, without the step offset.
+        float fx = net.minecraft.util.Mth.sqrt(projection.m00() * projection.m00() + projection.m10() * projection.m10()
+              + projection.m20() * projection.m20());
+        float fy = net.minecraft.util.Mth.sqrt(projection.m01() * projection.m01() + projection.m11() * projection.m11()
+              + projection.m21() * projection.m21());
+        if (fx <= 0 || fy <= 0) return;
+        // Iris can also put walking rotations in the model-view matrix.
+        inverse.rotation(camera.rotation()).scale(1F / fx, 1F / fy, 1F);
         sky.safeGetUniform("InverseView").set(inverse);
         float time = (level.getGameTime() % 72000 + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) / 20f;
         sky.safeGetUniform("Phase").set(time);

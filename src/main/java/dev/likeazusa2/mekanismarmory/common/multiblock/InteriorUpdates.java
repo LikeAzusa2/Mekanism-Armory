@@ -1,5 +1,6 @@
 package dev.likeazusa2.mekanismarmory.common.multiblock;
 
+import static dev.likeazusa2.mekanismarmory.common.multiblock.StructureClearance.isClear;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import dev.likeazusa2.mekanismarmory.common.multiblock.distillation.Tower;
 import dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.Cell;
@@ -138,6 +139,7 @@ public final class InteriorUpdates {
     final ProcessingCasing.Assembly assembly = new ProcessingCasing.Assembly();
 
     public void changed(ServerLevel level, BlockPos pos, BlockState before, BlockState after) {
+        if (isClear(before) && isClear(after)) return;
         if (!before.is(after.getBlock()) || after.hasProperty(BlockStateProperties.HORIZONTAL_AXIS) && before != after) {
             assembly.changed(pos, after);
         }
@@ -159,10 +161,10 @@ public final class InteriorUpdates {
         if (chunks.isEmpty()) return;
         var local = chunks.get(ChunkPos.asLong(pos));
         if (local == null) return;
-        boolean airChanged = before.isAir() != after.isAir();
-        if (!airChanged && !internalChanged(before, after)) return;
+        boolean clearanceChanged = isClear(before) != isClear(after);
+        if (!clearanceChanged && !internalChanged(before, after)) return;
         for (var watch : local) {
-            if ((watch.lunarBase != null || watch.coronaCenter != null) && !airChanged || !watch.contains(pos)) continue;
+            if ((watch.lunarBase != null || watch.coronaCenter != null) && !clearanceChanged || !watch.contains(pos)) continue;
             var controller = watch.controller;
             var structure = controller.getStructure();
             if (!controller.isRemoved() && structure.isValid() && structure.getController() == controller) {

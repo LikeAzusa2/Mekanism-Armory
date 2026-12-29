@@ -22,7 +22,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class WirelessLinker extends Item {
-    public enum Role { AUTO, FOLLOW, SEND, RECEIVE, CHANNEL }
+    public enum Role { AUTO, FOLLOW, SEND, RECEIVE, CHANNEL, MANAGE }
     private record Session(InteractionHand hand, ItemStack stack, long token, long expires) {}
     private record Change(GlobalPos pos, int port, int revision, String old, String next, Role role, Kind kind) {}
     private record Pending(Change change, long tick) {}
@@ -41,12 +41,34 @@ public final class WirelessLinker extends Item {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound("armory_linker");
     }
 
-    private static void save(ItemStack stack, String name, Kind kind, Role role, Port port) {
+    public static String slot(Role role) {
+        return switch (role) {
+            case SEND -> "tx";
+            case RECEIVE -> "rx";
+            default -> "quick";
+        };
+    }
+
+    // Store only validated selection fields, never the session, directory, or arbitrary client NBT.
+    private static CompoundTag selection(String name, Kind kind, Port port) {
         var tag = new CompoundTag();
         tag.putString("name", name);
         if (kind != null) tag.putString("kind", kind.id);
-        tag.putString("role", role.name());
         if (port != null) tag.putString("port", port.key);
+        return tag;
+    }
+
+    private static void save(ItemStack stack, String name, Kind kind, Role role, Port port) {
+        save(stack,name,kind,role,port,settings(stack));
+    }
+
+    private static void save(ItemStack stack, String name, Kind kind, Role role, Port port, CompoundTag profiles) {
+        var tag = selection(name,kind,port);
+        tag.putString("role", role.name());
+        for (String key : List.of("tx","rx","quick")) {
+            if (key.equals(slot(role))) tag.put(key,selection(name,kind,port));
+            else if (profiles.contains(key)) tag.put(key,profiles.getCompound(key).copy());
+        }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> data.put("armory_linker", tag));
     }
 
@@ -87,24 +109,58 @@ public final class WirelessLinker extends Item {
         var session = editors.get(player);
         if (session == null || session.token != data.getLong("token") || player.getItemInHand(session.hand) != session.stack
               || !player.isAlive() || player.isSpectator() || player.level().getGameTime() > session.expires) return;
-        String name = data.getString("name");
+        String name = data.getString("name").strip();
         var port = port(data);
         var kind = kind(data);
         var role = role(data);
-        if (name.length() > 24 || name.chars().anyMatch(Character::isISOControl)
-              || !role.name().equals(data.getString("role")) || kind == null && !data.getString("kind").isEmpty()
-              || port == null && !data.getString("port").isEmpty()) return;
+        if (!role.name().equals(data.getString("role")) || !valid(data, role)) return;
+        var draft = selection(name,kind,port);
+        draft.putString("role",role.name());
+        for (Role option : List.of(Role.SEND,Role.RECEIVE,Role.AUTO)) {
+            String key = slot(option);
+            var profile = key.equals(slot(role)) ? data : data.getCompound(key);
+            if (!valid(profile,option)) return;
+            draft.put(key,selection(profile.getString("name").strip(),kind(profile),port(profile)));
+        }
         editors.remove(player);
         if (data.contains("page")) {
+            String action = data.getString("action");
+            int page = data.getInt("page");
+            if (!action.isEmpty()) {
+                boolean remove = action.equals("remove");
+                if ((!remove && !action.equals("create")) || name.isEmpty() || kind == null) return;
+                if (!WirelessDirectory.reserve(player.getServer(),player.getUUID(),kind,name,remove)) {
+                    draft.putString("error",remove?"occupied":"limit");
+                } else if (remove) {
+                    for (String key : List.of("tx","rx","quick")) {
+                        var profile = draft.getCompound(key);
+                        if (kind(profile)==kind && profile.getString("name").equals(name)) draft.remove(key);
+                    }
+                    draft.remove("name");
+                } else {
+                    page = WirelessDirectory.pageOf(player.getServer(),player.getUUID(),kind,name);
+                }
+            }
             var next = new Session(session.hand, session.stack, player.getRandom().nextLong(), session.expires);
             editors.put(player, next);
-            var draft = new CompoundTag();
-            for (String key : List.of("role", "port", "kind", "name")) draft.putString(key, data.getString(key));
-            open(player, next, draft, data.getInt("page"));
+            open(player, next, draft, page);
             return;
         }
-        save(session.stack, name.strip(), kind, role, port);
-        message(player, "saved", name.isBlank() ? text("generate") : name.strip());
+        if ((role==Role.SEND || role==Role.RECEIVE) && name.isEmpty()) return;
+        save(session.stack, name, kind, role, port, draft);
+        message(player, "saved", name.isEmpty() ? text("generate") : name);
+    }
+
+    private static boolean valid(CompoundTag data, Role role) {
+        var name = data.getString("name");
+        var kind = kind(data);
+        var port = port(data);
+        if (name.length()>24 || name.chars().anyMatch(c -> Character.isISOControl(c) || c==167)
+              || kind==null && !data.getString("kind").isEmpty()
+              || port==null && !data.getString("port").isEmpty()) return false;
+        if (port==null) return true;
+        return (kind==null || port.kind()==kind) && (role!=Role.SEND || port.sends())
+              && (role!=Role.RECEIVE || !port.sends());
     }
 
     @Override
@@ -149,6 +205,11 @@ public final class WirelessLinker extends Item {
         var data = settings(stack);
         boolean read = player.isShiftKeyDown();
         var role = role(data);
+        if(!read && role==Role.MANAGE){
+            if(pipe!=null && player instanceof ServerPlayer server) PipelinePackets.panel(server,pos,ctx.getClickedFace(),true);
+            else return message(player,"port");
+            return InteractionResult.SUCCESS;
+        }
         boolean send = role == Role.AUTO || role == Role.SEND;
         Kind kind = kind(data);
         Port port = port(data);
@@ -212,6 +273,7 @@ public final class WirelessLinker extends Item {
             return message(player, "copied", old);
         }
 
+        if ((role==Role.SEND || role==Role.RECEIVE) && name.isBlank()) return message(player,"select");
         if (!old.isEmpty() && name.isEmpty()) return message(player, "existing");
         if (name.isBlank()) name = "MA-" + UUID.randomUUID().toString().substring(0, 8);
         if (!old.isEmpty() && !old.equals(name)) {

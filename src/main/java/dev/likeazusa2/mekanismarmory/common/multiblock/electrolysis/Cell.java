@@ -23,7 +23,16 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class Cell extends ProcessingController {
-    public static final int INPUT = 8_000_000, CAPACITY = 4_000_000, POWER = 1_000_000_000;
+    // Native cache and NBT retain the largest legal inventory across disassembly and downsizing.
+    public static final int MAX_TANK = tankCapacity(18);
+
+    public static int tankCapacity(int length) {
+        int size = Math.clamp(length, 5, 18);
+        return 7 * 5 * size * MB_PER_BLOCK;
+    }
+
+    @Override public int tankCapacity() { return tankCapacity(length); }
+
     public static final int PER_ELECTRODE = 1_800;
     final int[] stored = new int[2];
     final ChemicalStack[] products = {ChemicalStack.EMPTY, ChemicalStack.EMPTY};
@@ -172,6 +181,11 @@ public final class Cell extends ProcessingController {
     @Override public void setRemoved() { detach(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { detach(); super.onChunkUnloaded(); }
 
+    @Override public void writeDiagnostics(CompoundTag out) {
+        writeDiagnostics(out, status, !paused, energy >= (plan == null ? 1 : plan.cost()),
+              amount >= (plan == null ? 1 : plan.input()));
+    }
+
     @Override protected boolean processingVisual() { return length > 0 && (visual & 128) != 0; }
 
     void tick() {
@@ -197,7 +211,7 @@ public final class Cell extends ProcessingController {
         } else status = 0;
         if (visual == -1 || --syncDelay <= 0) {
             syncDelay = 5;
-            int next = (amount == 0 ? 0 : Math.ceilDiv(amount * 100, INPUT)) | (rate > 0 ? 128 : 0) | inletBits();
+            int next = (amount == 0 ? 0 : fillPercent(amount)) | (rate > 0 ? 128 : 0) | inletBits();
             if (next != visual || lastPlan != plan || visualInput != input) {
                 visual = next;
                 visualInput = input;
@@ -213,8 +227,8 @@ public final class Cell extends ProcessingController {
     private int limit(int i) {
         return switch (modes[i]) {
             case DUMPING -> 0;
-            case DUMPING_EXCESS -> (int) (CAPACITY * MekanismConfig.general.dumpExcessKeepRatio.get());
-            default -> CAPACITY;
+            case DUMPING_EXCESS -> (int) (tankCapacity() * MekanismConfig.general.dumpExcessKeepRatio.get());
+            default -> tankCapacity();
         };
     }
 
@@ -222,7 +236,7 @@ public final class Cell extends ProcessingController {
     private int process() {
         for (int i = 0; i < 2; i++) {
             int keep = limit(i);
-            if (stored[i] > keep) {
+            if (modes[i] != GasMode.IDLE && stored[i] > keep) {
                 stored[i] = keep;
                 setChanged();
             }
@@ -236,15 +250,15 @@ public final class Cell extends ProcessingController {
         if (energy < cost) return 6;
         int count = Math.min(weight() * PER_ELECTRODE, Math.min(amount / plan.input(), energy / cost));
         for (int i = 0; i < 2; i++) {
-            if (modes[i] == GasMode.IDLE) count = (int) Math.min(count, (CAPACITY - stored[i]) / plan.output(i).getAmount());
+            if (modes[i] == GasMode.IDLE) count = (int) Math.min(count, (tankCapacity() - stored[i]) / plan.output(i).getAmount());
         }
-        if (count == 0) return 7;
+        if (count <= 0) return 7;
         rate = count;
         amount -= count * plan.input();
         energy -= count * cost;
         for (int i = 0; i < 2; i++) {
             products[i] = plan.output(i);
-            long per = Math.min(CAPACITY, products[i].getAmount());
+            long per = Math.min(tankCapacity(), products[i].getAmount());
             stored[i] = (int) Math.min(limit(i), stored[i] + per * count);
         }
         setChanged();
@@ -293,15 +307,15 @@ public final class Cell extends ProcessingController {
             return;
         }
         input = FluidStack.parseOptional(lookup, tag.getCompound("Feed"));
-        amount = input.isEmpty() ? 0 : Math.clamp(tag.getInt("Amount"), 0, INPUT);
-        energy = Math.clamp(tag.getInt("Energy"), 0, POWER);
+        amount = input.isEmpty() ? 0 : Math.clamp(tag.getInt("Amount"), 0, MAX_TANK);
+        energy = Math.clamp(tag.getInt("Energy"), 0, POWER + MAX_TANK);
         paused = tag.getBoolean("Paused");
         selected = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
         for (int i = 0; i < 2; i++) {
             int mode = tag.getInt("Mode" + i);
             modes[i] = mode < 0 || mode >= GasMode.values().length ? GasMode.IDLE : GasMode.values()[mode];
             products[i] = ChemicalStack.parseOptional(lookup, tag.getCompound("Stock" + i));
-            stored[i] = Math.clamp(products[i].getAmount(), 0, CAPACITY);
+            stored[i] = Math.clamp(products[i].getAmount(), 0, MAX_TANK);
         }
         dirty = replan = true;
     }

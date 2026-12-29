@@ -31,6 +31,7 @@ public final class CodexProgress {
     private static final List<String> MASKS = List.of(FOUND, MADE, VERIFIED, UNREAD);
     private final CompoundTag tag;
     private final ServerPlayer owner;
+    private boolean restoring;
 
     public CodexProgress(ServerPlayer player) {
         owner = player;
@@ -53,19 +54,30 @@ public final class CodexProgress {
         return true;
     }
 
-    boolean manufacture(String id) {
+    private boolean milestone(String key, String id) {
+        long bit = CodexIndex.bit(id);
+        if (bit == 0 || (tag.getLong(key) & bit) != 0) return false;
         discover(id);
-        return mark(MADE, CodexIndex.bit(id));
+        mark(key, bit);
+        if (!restoring && !id.equals("ch1_intro") && (!id.startsWith("ch6_") || arrivedAlready())) {
+            tag.putLong("milestones", tag.getLong("milestones") | bit);
+            tag.putString("recent", id);
+        }
+        return true;
+    }
+
+    boolean manufacture(String id) {
+        return milestone(MADE, id);
     }
 
     public boolean verify(String id) {
-        discover(id);
-        return mark(VERIFIED, CodexIndex.bit(id));
+        return milestone(VERIFIED, id);
     }
 
     boolean item(String path, boolean crafted) {
         String node = CodexIndex.node(path);
-        if (node.isEmpty() || node.startsWith("ch6_") || node.equals("ch1_intro")) return false;
+        if (node.isEmpty() || node.startsWith("ch6_")) return false;
+        if (node.equals("ch1_intro")) return crafted && manufacture(node);
         boolean change = (path.equals("dark_matter_seed") || path.equals("enriched_dark_matter")) && signal(1);
         // Related modules and components reveal the parent entry, but don't count as a finished weapon or megastructure.
         boolean complete = crafted && !node.startsWith("ch4_") && (!path.startsWith("module_") || node.startsWith("ch5_"))
@@ -88,6 +100,18 @@ public final class CodexProgress {
         return true;
     }
 
+    boolean fullLoad() {
+        if (tag.getBoolean("fullLoad")) return false;
+        tag.putBoolean("fullLoad", true);
+        return true;
+    }
+
+    private boolean arrivedAlready() {
+        // The first release wrote crossing verification on arrival, signal 4 alone only meant a ready suit.
+        return signal() >= 5 || (tag.getLong(VERIFIED) & CodexIndex.bit("ch6_crossing")) != 0
+              || (tag.getLong(FOUND) & CodexIndex.bit("ch6_dimension")) != 0;
+    }
+
     boolean equipment(ServerPlayer player) {
         boolean full = true, changed = false;
         for (var slot : OmegaEnergy.ORDER) {
@@ -96,10 +120,15 @@ public final class CodexProgress {
             full &= worn;
             if (worn) changed |= discover("ch5_omega_suit");
         }
-        if (full) changed |= discover("ch5_full_kit");
+        if (full) {
+            changed |= verify("ch5_omega_suit");
+            changed |= discover("ch5_full_kit");
+        }
         for (var kind : OmegaModule.Kind.values()) {
-            if (ArmoryOmegaModules.installed(player, kind) != null) {
-                changed |= discover(CodexIndex.node("module_" + kind.moduleId()));
+            var module = ArmoryOmegaModules.installed(player, kind);
+            if (module != null) {
+                String node = CodexIndex.node("module_" + kind.moduleId());
+                changed |= module.isEnabled() && kind != OmegaModule.Kind.VECTOR_FOLD ? verify(node) : discover(node);
             }
         }
         if (full && HorizonTransit.missing(player) == 0) {
@@ -110,8 +139,9 @@ public final class CodexProgress {
     }
 
     void initialize(ServerPlayer player) {
-        discover("ch1_intro");
-        if (!tag.getBoolean("initialized")) {
+        restoring = !tag.getBoolean("initialized");
+        verify("ch1_intro");
+        if (restoring) {
             var inv = player.getInventory();
             for (int i = 0; i < inv.getContainerSize(); i++) item(CodexIndex.path(inv.getItem(i)), false);
             for (var advancement : player.server.getAdvancements().getAllAdvancements()) {
@@ -140,17 +170,22 @@ public final class CodexProgress {
             }
             var old = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound("mekanismarmory:horizon");
             if (old.getBoolean("archive")) signal(5);
-            if (player.level().dimension() == HorizonTransit.LEVEL) arrived();
             if (signal() >= 5) tag.putBoolean("shown", true);
         }
+        if (arrivedAlready() || player.level().dimension() == HorizonTransit.LEVEL) arrived();
         equipment(player);
         tag.putBoolean("initialized", true);
+        restoring = false;
     }
 
     void arrived() {
         signal(4);
-        verify("ch6_crossing");
         discover("ch6_dimension");
+        verify("ch6_anomaly");
+        verify("ch6_crossing");
+        verify("ch6_dimension");
+        discover("ch6_outpost");
+        if (signal() >= 5) verify("ch6_signal");
         tag.putBoolean("shown", true);
     }
 
@@ -180,8 +215,25 @@ public final class CodexProgress {
             }
             out.put(key, list);
         }
+        boolean arrived = arrivedAlready();
+        out.putBoolean("arrived", arrived);
+        out.putBoolean("fullLoad", signal() >= 3 || tag.getBoolean("fullLoad"));
+        long pending = tag.getLong(UNREAD) & tag.getLong("milestones");
+        String recent = tag.getString("recent");
+        if ((pending & CodexIndex.bit(recent)) == 0) {
+            recent = "";
+            for (int i = CodexIndex.IDS.size() - 1; i > 0; --i) {
+                String candidate = CodexIndex.IDS.get(i);
+                if ((pending & (1L << i)) != 0 && (arrived || !candidate.startsWith("ch6_"))) {
+                    recent = candidate;
+                    break;
+                }
+            }
+        }
+        out.putString("recent", recent);
         out.putInt("signal", signal());
         out.putBoolean("browse", tag.getBoolean("browse"));
+        CodexEvents.appendMachine(owner, out);
         return out;
     }
 

@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import org.jetbrains.annotations.Nullable;
@@ -104,6 +105,19 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
     private Map<Direction, BlockCapabilityCache<IChemicalHandler, @Nullable Direction>> chemicalTargets;
 
     public ArmoryMultiblockTile(Holder<Block> block, BlockPos pos, BlockState state) { super(block, pos, state); }
+
+    @Override
+    public void onNeighborChange(Block source, BlockPos pos) {
+        // Native multiblocks invalidate on any empty interior neighbor, even a melting snow layer.
+        if (!isRemote() && (source == Blocks.SNOW || source == Blocks.AIR)) {
+            var current = level.getBlockState(pos);
+            if (current.is(Blocks.SNOW) || source == Blocks.SNOW && current.isAir()) {
+                updatePower();
+                return;
+            }
+        }
+        super.onNeighborChange(source, pos);
+    }
     public MegastructureKind kind() { return ArmoryMegastructures.part(getBlockState()).family.kind; }
     public boolean isPort() { return ArmoryMegastructures.part(getBlockState()).role == StructurePart.PORT; }
     public ArmoryPortMode mode() { return PORT_MODES[portMode]; }

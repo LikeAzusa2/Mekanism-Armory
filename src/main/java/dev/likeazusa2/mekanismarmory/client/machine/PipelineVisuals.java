@@ -5,8 +5,6 @@ import dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines;
 import dev.likeazusa2.mekanismarmory.common.transmitter.ArmoryPipelines.Kind;
 import dev.likeazusa2.mekanismarmory.common.transmitter.PipelineTier;
 import dev.likeazusa2.mekanismarmory.common.transmitter.routing.PipeConfig;
-import dev.likeazusa2.mekanismarmory.common.transmitter.routing.PipelinePackets;
-import dev.likeazusa2.mekanismarmory.mixin.client.ArmoryAmmoRadialAccessor;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -17,12 +15,10 @@ import java.util.Map;
 import java.util.UUID;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiMekanism;
-import mekanism.client.gui.GuiRadialSelector;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.common.block.states.TransmitterType;
 import mekanism.common.config.MekanismConfig;
-import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,11 +31,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -47,7 +40,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -60,6 +52,10 @@ public final class PipelineVisuals {
 
     private static final EnumMap<TransmitterType, ModConfigSpec.EnumValue<Mode>> TYPES = new EnumMap<>(TransmitterType.class);
     private static final ModConfigSpec.ConfigValue<List<? extends String>> PINS;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SEGMENTS;
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Mode> local = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private static final Map<Long,Integer> undo = new HashMap<>();
+    private static int dirty;
     private static final ModConfigSpec.IntValue RADIUS;
     private static final ModConfigSpec.BooleanValue HIGHLIGHT;
     private static final ModConfigSpec SPEC;
@@ -82,6 +78,7 @@ public final class PipelineVisuals {
         HIGHLIGHT = builder.define("highlightSelectedPorts", false);
         PINS = builder.comment("World, pipe position, kind and visibility. Edit from the pipeline display page.")
               .defineListAllowEmpty("networks", List.<String>of(), () -> "", value -> value instanceof String);
+        SEGMENTS = builder.defineListAllowEmpty("segments", List.<String>of(), () -> "", value -> value instanceof String);
         SPEC = builder.build();
     }
 
@@ -89,8 +86,7 @@ public final class PipelineVisuals {
         container.registerConfig(ModConfig.Type.CLIENT, SPEC, "mekanismarmory-pipelines-client.toml");
         NeoForge.EVENT_BUS.addListener(PipelineVisuals::tick);
         NeoForge.EVENT_BUS.addListener(PipelineVisuals::highlight);
-        NeoForge.EVENT_BUS.addListener(PipelineVisuals::radial);
-        NeoForge.EVENT_BUS.addListener(PipelineVisuals::click);
+
     }
 
     public static boolean visible(TileEntityTransmitter tile, Vec3 camera) {
@@ -99,6 +95,7 @@ public final class PipelineVisuals {
         if (entry == null) return true;
         Mode mode = entry.get();
         if (!NETWORKS.isEmpty()) mode = NETWORKS.getOrDefault(network(tile), mode);
+        if (!local.isEmpty()) mode=local.getOrDefault(tile.getBlockPos().asLong(),mode);
         if (mode == Mode.FOLLOW || mode == Mode.SHOW || ArmoryPipelines.tier(tile) == null) return true;
         int radius = RADIUS.getAsInt();
         return mode == Mode.NEAR && tile.getBlockPos().distToCenterSqr(camera) <= radius * radius;
@@ -126,12 +123,15 @@ public final class PipelineVisuals {
 
     private static void tick(ClientTickEvent.Post event) {
         syncWorld();
+        if (dirty>0 && --dirty==0) persist();
         if (world != null && SPEC.isLoaded() && --refresh <= 0) refreshNetworks();
     }
 
     private static void syncWorld() {
         var mc = Minecraft.getInstance();
         if (mc.level == world) return;
+        if(dirty>0)persist();
+        local.clear(); undo.clear();
         world = mc.level;
         selected = null;
         refresh = 0;
@@ -143,7 +143,43 @@ public final class PipelineVisuals {
             String id = integrated != null ? integrated.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().toString()
                   : remote == null ? "local" : remote.ip;
             prefix = UUID.nameUUIDFromBytes((id + "|" + world.dimension().location()).getBytes(StandardCharsets.UTF_8)) + "/";
+            if(SPEC.isLoaded())for(String row:SEGMENTS.get())if(row.startsWith(prefix)){
+                try {
+                    int split=row.lastIndexOf('/');
+                    local.put(Long.parseLong(row.substring(prefix.length(),split)),Mode.valueOf(row.substring(split+1)));
+                } catch(IllegalArgumentException | IndexOutOfBoundsException ignored) {}
+            }
         }
+    }
+    private static void persist(){
+        dirty=0;
+        if(prefix==null || !SPEC.isLoaded())return;
+        var list=new ArrayList<String>(SEGMENTS.get());
+        list.removeIf(row->row.startsWith(prefix));
+        local.forEach((k,v)->list.add(prefix+k+"/"+v.name()));
+        SEGMENTS.set(list);
+        SPEC.save();
+    }
+    static int read(long point){
+        var mode=local.get(point);
+        if(mode==null && world!=null && world.hasChunkAt(BlockPos.of(point)) && world.getBlockEntity(BlockPos.of(point)) instanceof TileEntityTransmitter t){
+            var type=TYPES.get(t.getTransmitterType());
+            if(type!=null)mode=NETWORKS.getOrDefault(network(t),type.get());
+        }
+        return mode==null?0:mode.ordinal();
+    }
+    static void batch(String action,long[] points,int[] values){
+        syncWorld();
+        if(action.equals("tBegin")){undo.clear();return;}
+        for(int i=0;i<points.length;i++){
+            long k=points[i];
+            int v=values[i];
+            if(action.equals("tUndo"))v=undo.getOrDefault(k,0);
+            else undo.putIfAbsent(k,local.getOrDefault(k,Mode.FOLLOW).ordinal());
+            if(v==0)local.remove(k);
+            else local.put(k,Mode.values()[v&3]);
+        }
+        dirty=10;
     }
 
     // Resolve anchors once a second. A network UUID can change after an upgrade or split.
@@ -189,49 +225,6 @@ public final class PipelineVisuals {
         return PORT_MODES[side.ordinal()];
     }
 
-    // Mek's selector intentionally leaves a ten-pixel dead zone. Use only an explicit click
-    // inside it so neither the normal eight slices nor the mode-change packet need overriding.
-    private static BlockHitResult target(Screen screen) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!(screen instanceof GuiRadialSelector wheel) || mc.player == null || mc.level == null
-              || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
-        var tool = MekanismItems.CONFIGURATOR.value();
-        var main = mc.player.getMainHandItem();
-        var off = mc.player.getOffhandItem();
-        if (!(main.is(tool) && wheel.hasMatchingData(EquipmentSlot.MAINHAND, tool.getRadialData(main)))
-              && !(off.is(tool) && wheel.hasMatchingData(EquipmentSlot.OFFHAND, tool.getRadialData(off)))) return null;
-        return mc.level.getBlockEntity(hit.getBlockPos()) instanceof TileEntityTransmitter tile
-              && ArmoryPipelines.tier(tile) != null ? hit : null;
-    }
-
-    private static boolean centered(Screen screen, double x, double y) {
-        double dx = x - screen.width / 2D, dy = y - screen.height / 2D;
-        return dx * dx + dy * dy <= 100;
-    }
-
-    private static void radial(ScreenEvent.Render.Post event) {
-        var screen = event.getScreen();
-        var hit = target(screen);
-        if (hit == null) return;
-        var g = event.getGuiGraphics();
-        int x = screen.width / 2, y = screen.height / 2;
-        boolean hover = centered(screen, event.getMouseX(), event.getMouseY());
-        var mc = Minecraft.getInstance();
-        g.fill(x - 10, y - 10, x + 10, y + 10, hover ? 0xB535695E : 0xB82D343A);
-        g.renderItem(new ItemStack(mc.level.getBlockState(hit.getBlockPos()).getBlock()), x - 8, y - 8);
-        g.drawCenteredString(mc.font, text("radial"), x, y + 12, hover ? 0xFF91FFCA : 0xFFEEEEEE);
-    }
-
-    private static void click(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (event.getButton() != 0 || !centered(event.getScreen(), event.getMouseX(), event.getMouseY())) return;
-        BlockHitResult hit = target(event.getScreen());
-        if (hit != null) {
-            event.setCanceled(true);
-            ((ArmoryAmmoRadialAccessor) event.getScreen()).armory$setSelection(null);
-            PipelinePackets.open(hit.getBlockPos(), hit.getDirection());
-        }
-    }
-
     private static void highlight(RenderLevelStageEvent event) {
         if (Minecraft.getInstance().screen instanceof GuiPipeline gui) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) gui.capture(event);
@@ -241,7 +234,7 @@ public final class PipelineVisuals {
               || !SPEC.isLoaded() || !HIGHLIGHT.getAsBoolean()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = event.getCamera().getPosition();
-        if (mc.level != world || mc.player == null || mc.options.hideGui || !mc.player.isHolding(MekanismItems.CONFIGURATOR.value())
+        if (mc.level != world || mc.player == null || mc.options.hideGui || !mc.player.isHolding(stack -> stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.transmitter.routing.PipelineTuner || stack.getItem() instanceof dev.likeazusa2.mekanismarmory.common.transmitter.routing.WirelessLinker)
               || selected.distToCenterSqr(eye) > 24 * 24 || !world.hasChunkAt(selected)
               || !(world.getBlockEntity(selected) instanceof TileEntityTransmitter tile) || ArmoryPipelines.tier(tile) == null) return;
         var source = mc.renderBuffers().bufferSource();

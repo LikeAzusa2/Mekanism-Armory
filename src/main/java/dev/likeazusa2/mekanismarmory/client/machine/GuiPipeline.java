@@ -80,7 +80,7 @@ public final class GuiPipeline extends Screen {
         unit = heat ? "K" : energy ? "J" : items ? "" : "mB";
         config = PipeConfig.read(snapshot.getCompound("config"));
         recent = lastTransfer();
-        if(snapshot.getInt("wirelessTier")>0) {
+        if(snapshot.getBoolean("radioPanel")) {
             page=Page.WIRELESS;
             selectQuickFace();
         }
@@ -275,23 +275,24 @@ public final class GuiPipeline extends Screen {
             left = Math.min(left, 34);
         }
         top = (height - HEIGHT) / 2;
-        tab(0, Page.PORTS, "configuration");
-        if (!heat) tab(1, Page.RULES, "sorting");
-        tab(heat ? 1 : 2, Page.STORAGE, switch (kind) {
-            case "mechanical_pipe" -> "fluids";
-            case "pressurized_tube" -> "chemicals";
-            case "thermodynamic_conductor" -> "heat";
-            case "universal_cable" -> "energy";
-            default -> "items";
-        });
-        tab(heat ? 2 : 3, Page.STATUS, "stats");
-        if (snapshot.getInt("wirelessTier")>0) {
+        if (!snapshot.getBoolean("radioPanel")) {
+            tab(0, Page.PORTS, "configuration");
+            if (!heat) tab(1, Page.RULES, "sorting");
+            tab(heat ? 1 : 2, Page.STORAGE, switch (kind) {
+                case "mechanical_pipe" -> "fluids";
+                case "pressurized_tube" -> "chemicals";
+                case "thermodynamic_conductor" -> "heat";
+                case "universal_cable" -> "energy";
+                default -> "items";
+            });
+            tab(heat ? 2 : 3, Page.STATUS, "stats");
+        } else {
             hint(button(WIDTH-1,41,26,26,tr("wireless"),() -> go(Page.WIRELESS))
                   .tab(false).icon("frequency",18),tr("wireless")).accent(page==Page.WIRELESS || page==Page.DIRECTORY || config.wireless ? SELECTED : 0);
         }
-        hint(button(WIDTH - 1, 14, 26, 26, tr("visuals"), () -> PipelineVisuals.open(this, pos))
+        if (!snapshot.getBoolean("radioPanel")) hint(button(WIDTH - 1, 14, 26, 26, tr("visuals"), () -> PipelineVisuals.open(this, pos))
               .tab(false).icon("button/skin", 18), tr("visuals"));
-        if (page!=Page.DIRECTORY && page!=Page.PICK && page!=Page.VERIFY && page!=Page.WIRELESS) hint(button(161, 6, 56, 16, tr(config.enabled ? "enabled" : "disabled"),
+        if ((!config.wireless || snapshot.getBoolean("radioPanel")) && page!=Page.DIRECTORY && page!=Page.PICK && page!=Page.VERIFY && page!=Page.WIRELESS) hint(button(161, 6, 56, 16, tr(config.enabled ? "enabled" : "disabled"),
               () -> edit(() -> config.enabled = !config.enabled)), tr("enable_tip")).accent(config.enabled ? SELECTED : 0);
         icon(220, 5, "close", 12, "close", this::onClose);
         switch (page) {
@@ -944,7 +945,7 @@ public final class GuiPipeline extends Screen {
             line(g,mx,my,120,138,112,state,true);
             line(g,mx,my,120,152,112,liveRate,true);
         });
-        button(8,198,72,18,tr("ports"),()->go(Page.PORTS));
+
         button(82,198,72,18,tr("reset"),this::reset);
         button(156,198,82,18,tr("apply"),this::applyQuick).accent(dirty?SELECTED:0).active=dirty;
     }
