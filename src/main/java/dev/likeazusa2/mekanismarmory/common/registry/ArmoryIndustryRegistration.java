@@ -115,5 +115,8 @@ public final class ArmoryIndustryRegistration {
         MENUS.register(bus);
         ArmoryIndustryRecipes.TYPES.register(bus);
         ArmoryIndustryRecipes.SERIALIZERS.register(bus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent event) -> {
+            if (event.getPlayer() == null) dev.likeazusa2.mekanismarmory.common.recipe.StationRecipes.invalidate(event.getPlayerList().getServer().getRecipeManager());
+        });
     }
 }

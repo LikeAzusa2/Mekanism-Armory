@@ -1,0 +1,24 @@
+{
+  "type": "mekanismarmory:plant",
+  "machine": "fusion",
+  "inputs": [
+    {
+      "id": "mekanismgenerators:deuterium",
+      "amount": 50
+    },
+    {
+      "id": "mekanismgenerators:tritium",
+      "amount": 50
+    }
+  ],
+  "energy_per_tick": 250000000,
+  "ticks": 1,
+  "catalyst": {
+    "input": {
+      "id": "mekanism:antimatter",
+      "amount": 1
+    },
+    "ticks": 200,
+    "energy_per_tick": 1000000000
+  }
+}

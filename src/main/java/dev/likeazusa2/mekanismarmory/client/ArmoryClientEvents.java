@@ -34,6 +34,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class ArmoryClientEvents {
     @SubscribeEvent
     public static void distillationRecipes(net.neoforged.neoforge.client.event.RecipesUpdatedEvent event) {
+        dev.likeazusa2.mekanismarmory.common.recipe.StationRecipes.invalidate(event.getRecipeManager());
         dev.likeazusa2.mekanismarmory.common.multiblock.distillation.DistillationRoutes.invalidate(event.getRecipeManager());
         dev.likeazusa2.mekanismarmory.common.multiblock.electrolysis.CellRecipes.invalidate(event.getRecipeManager());
         dev.likeazusa2.mekanismarmory.common.multiblock.rotary.RotorRecipes.invalidate(event.getRecipeManager());

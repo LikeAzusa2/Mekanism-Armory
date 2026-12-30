@@ -32,17 +32,17 @@ final class CoronaOutput extends BasicEnergyContainer {
     @Override public long extract(long requested, Action action, AutomationType type) {
         if (pushing && type != AutomationType.INTERNAL) return 0;
         if (owner.getLevel() != null) beginTick(owner.getLevel().getGameTime());
-        long amount = super.extract(Math.min(requested, ArmoryMultiblockData.CORONA_RATE - transferred), action, type);
+        long amount = super.extract(Math.min(requested, Math.max(0, data.coronaRate() - transferred)), action, type);
         if (action.execute()) transferred += amount;
         return amount;
     }
 
     void emit(Collection<BlockEnergyCapabilityCache> targets) {
-        if (pushing || targets.isEmpty() || transferred >= ArmoryMultiblockData.CORONA_RATE) return;
+        if (pushing || targets.isEmpty() || transferred >= data.coronaRate()) return;
         pushing = true;
         try {
             // CableUtils simulates INTERNAL extraction, offers it, then extracts only the accepted amount.
-            CableUtils.emit(targets, this, ArmoryMultiblockData.CORONA_RATE - transferred);
+            CableUtils.emit(targets, this, Math.max(0, data.coronaRate() - transferred));
         } finally {
             pushing = false;
         }

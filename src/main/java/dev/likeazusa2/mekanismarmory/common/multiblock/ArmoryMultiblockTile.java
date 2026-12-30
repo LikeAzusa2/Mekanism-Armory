@@ -142,7 +142,7 @@ public final class ArmoryMultiblockTile extends TileEntityMultiblock<ArmoryMulti
                 visualIgnition = Math.min(paid, visualIgnition + 1);
             }
             if (active && data.lastEnergy > 0) {
-                target = Math.clamp(0.35F + 0.65F * data.lastEnergy / ArmoryMultiblockData.CORONA_RATE, 0.35F, 1F);
+                target = Math.clamp(0.35F + 0.65F * data.lastEnergy / data.coronaRate(), 0.35F, 1F);
             }
         }
         effect += Math.clamp(target - effect, lunar ? -1F / 26 : -0.08F, step);

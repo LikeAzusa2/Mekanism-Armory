@@ -1,0 +1,21 @@
+{
+  "type": "mekanismarmory:plant",
+  "machine": "condenser",
+  "inputs": [
+    {
+      "id": "mekanism:antimatter",
+      "amount": 1000
+    },
+    {
+      "id": "mekanism:lithium",
+      "amount": 10000
+    }
+  ],
+  "energy_per_tick": 50000000,
+  "ticks": 200,
+  "lunar_ticks": 60,
+  "output": {
+    "id": "mekanismarmory:dark_matter",
+    "amount": 1
+  }
+}

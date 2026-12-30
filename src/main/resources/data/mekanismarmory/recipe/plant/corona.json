@@ -1,0 +1,12 @@
+{
+  "type": "mekanismarmory:plant",
+  "machine": "corona",
+  "inputs": [
+    {
+      "id": "mekanismarmory:dark_matter",
+      "amount": 1
+    }
+  ],
+  "energy_per_tick": 200000000000,
+  "ticks": 6
+}

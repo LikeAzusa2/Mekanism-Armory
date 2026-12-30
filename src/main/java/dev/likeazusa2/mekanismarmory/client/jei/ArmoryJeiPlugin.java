@@ -24,6 +24,7 @@ import dev.likeazusa2.mekanismarmory.common.pistol.PistolState;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmoryPistolItems;
 import dev.likeazusa2.mekanismarmory.common.registry.ArmorySniperItems;
 import dev.likeazusa2.mekanismarmory.common.sniper.SniperState;
+import dev.likeazusa2.mekanismarmory.common.recipe.StationRecipes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -148,9 +149,12 @@ public final class ArmoryJeiPlugin implements IModPlugin {
         registration.addRecipes(PRECISION, recipes.stream().filter(recipe -> !recipe.assembler()).toList());
         recipes.addAll(IndustryRecipeView.magazineRecipes());
         registration.addRecipes(ASSEMBLY, recipes.stream().filter(IndustryRecipeView::assembler).toList());
-        for (MegastructureKind kind : MegastructureKind.values()) {
-            registration.addRecipes(MULTIBLOCKS.get(kind), Arrays.stream(MultiblockRecipeView.values())
-                  .filter(recipe -> recipe.kind == kind).toList());
+        if (level != null) {
+            var catalog = StationRecipes.get(level.getRecipeManager());
+            var views = MultiblockRecipeView.from(catalog);
+            for (MegastructureKind kind : MegastructureKind.values()) {
+                registration.addRecipes(MULTIBLOCKS.get(kind), views.stream().filter(recipe -> recipe.kind == kind).toList());
+            }
         }
         registration.addRecipes(CANISTER_FILLING, List.of(CanisterRecipeView.values()));
         if (mekanism.common.config.MekanismConfig.general.transmitterAlloyUpgrade.get()) {

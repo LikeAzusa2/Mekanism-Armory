@@ -107,10 +107,10 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
                   Component.translatable("jei.mekanismarmory.energy_output", EnergyDisplay.of(recipe.energy()).getTextComponent()),
                   MekanismLang.TICKS_REQUIRED.translate(recipe.ticks));
         }
-        return List.of(Component.translatable("jei.mekanismarmory.multiblock.label.synthesis", SynthesisCoils.BASE_RATE),
-              Component.translatable("jei.mekanismarmory.synthesis.boost", SynthesisCoils.PER_COIL),
-              Component.translatable("jei.mekanismarmory.synthesis.full", SynthesisCoils.SLOTS, SynthesisCoils.FULL_BONUS),
-              Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE));
+        return List.of(Component.translatable("jei.mekanismarmory.multiblock.label.synthesis", SynthesisCoils.BASE_RATE * recipe.recipe.product().amount()),
+              Component.translatable("jei.mekanismarmory.synthesis.boost", SynthesisCoils.PER_COIL * recipe.recipe.product().amount()),
+              Component.translatable("jei.mekanismarmory.synthesis.full", SynthesisCoils.SLOTS, SynthesisCoils.FULL_BONUS * recipe.recipe.product().amount()),
+              Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE * recipe.recipe.product().amount()));
     }
 
     @Override
@@ -131,7 +131,7 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
         currentRecipe = recipe;
         boolean hasOptionalInput = recipe.kind == MegastructureKind.FUSION;
         if (hasOptionalInput) {
-            inputs.get(2).visible = recipe == MultiblockRecipeView.FUSION_CATALYZED;
+            inputs.get(2).visible = recipe.boosted;
         }
         try {
             super.draw(recipe, slots, graphics, mouseX, mouseY);
@@ -168,7 +168,7 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
                 tooltip.add(Component.translatable("jei.mekanismarmory.ignition_energy",
                       EnergyDisplay.of(cost * ticks).getTextComponent()));
             } else if (recipe.kind == MegastructureKind.SYNTHESIS) {
-                tooltip.add(Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE));
+                tooltip.add(Component.translatable("jei.mekanismarmory.max_rate", SynthesisCoils.MAX_RATE * recipe.recipe.product().amount()));
                 tooltip.add(Component.translatable("jei.mekanismarmory.max_consumption",
                       EnergyDisplay.of(recipe.energyPerTick * SynthesisCoils.MAX_RATE).getTextComponent()));
             }
@@ -183,7 +183,7 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
             }
             if (recipe.kind == MegastructureKind.CONDENSER) {
                 tooltip.add(Component.translatable("jei.mekanismarmory.lunar_rate",
-                      ArmoryMultiblockData.LUNAR_TICKS, ArmoryMultiblockData.LUNAR_MAX_PARALLEL));
+                      recipe.recipe.lunarTicks(), ArmoryMultiblockData.LUNAR_MAX_PARALLEL));
             }
         }
     }
@@ -195,6 +195,10 @@ final class MultiblockRecipeCategory extends BaseRecipeCategory<MultiblockRecipe
 
     @Override
     public Codec<MultiblockRecipeView> getCodec(ICodecHelper codecHelper, IRecipeManager recipeManager) {
-        return MultiblockRecipeView.CODEC;
+        return MultiblockRecipeView.codec(() -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return level == null ? List.of() : MultiblockRecipeView.from(
+                  dev.likeazusa2.mekanismarmory.common.recipe.StationRecipes.get(level.getRecipeManager()));
+        });
     }
 }

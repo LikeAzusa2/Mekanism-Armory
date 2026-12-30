@@ -1,0 +1,16 @@
+{
+  "type": "mekanismarmory:plant",
+  "machine": "synthesis",
+  "inputs": [
+    {
+      "id": "mekanism:hydrogen",
+      "amount": 100
+    }
+  ],
+  "energy_per_tick": 40000000,
+  "ticks": 1,
+  "output": {
+    "id": "mekanism:antimatter",
+    "amount": 1
+  }
+}
